@@ -1,5 +1,7 @@
 # Comment tester les vrais agents avec la sonde ACP
 
+> **Remplacé (2026-12-04 18:20)** par [Comment tester les vrais agents avec `sbx env`](test-2026-12-04-1820-comment-tester-les-vrais-agents-avec-sbx-env.md) : les commandes ci-dessous utilisent `sbx exec` et un nom de sandbox ; le projet part maintenant du `sbxenv.yaml` de chaque agent avec `sbx env`.
+
 > **Guide de test — 2026-12-04 17:55 CET**, pour le dépôt au commit `074f724` (branche `20-store-spike`, qui porte `spikes/acp-probe` avec `ACP_CWD`). Il fait suite à [Comment tester les spikes](test-2026-12-04-1650-comment-tester-les-spikes.md), dont les commandes pour les vrais agents n'ont pas `ACP_CWD` et échouent avec `cwd does not exist on the machine running the agent` ; utilisez ce guide pour elles. Quand la sonde ou les agents changent, écrivez un nouveau fichier `test-<date>-<heure>-…`.
 
 Ce guide montre comment lancer la sonde ACP (ticket #19, ADR 0003) contre chaque agent de démo de `agents/` : Claude, Antigravity, Codex et mini-me. Chaque agent tourne dans son propre sandbox Docker ; la sonde le démarre avec `sbx exec -i <sandbox> <programme>`, parle ACP (`initialize`, `session/new`, un prompt) et affiche ce qui est revenu. Il s'adresse aux personnes qui développent Sidekicks, sur une machine où `sbx` est installé (le sandbox de développement n'en a pas).

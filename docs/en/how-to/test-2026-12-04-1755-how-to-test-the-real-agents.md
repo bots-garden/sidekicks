@@ -1,5 +1,7 @@
 # How to test the real agents with the ACP probe
 
+> **Superseded (2026-12-04 18:20)** by [How to test the real agents with `sbx env`](test-2026-12-04-1820-how-to-test-the-real-agents-with-sbx-env.md): the commands below use `sbx exec` and a sandbox name; the project now starts everything from each agent's `sbxenv.yaml` with `sbx env`.
+
 > **Test guide — 2026-12-04 17:55 CET**, for the repository at commit `074f724` (branch `20-store-spike`, which carries `spikes/acp-probe` with `ACP_CWD`). It follows [How to test the spikes](test-2026-12-04-1650-how-to-test-the-spikes.md), whose commands for the real agents lack `ACP_CWD` and fail with `cwd does not exist on the machine running the agent`; use this guide for them. When the probe or the agents change, write a new `test-<date>-<time>-…` file.
 
 This guide shows how to run the ACP probe (issue #19, ADR 0003) against each demo agent of `agents/`: Claude, Antigravity, Codex and mini-me. Each agent runs in its own Docker sandbox; the probe starts it with `sbx exec -i <sandbox> <program>`, speaks ACP (`initialize`, `session/new`, one prompt) and prints what came back. It is for the people who develop Sidekicks, on a machine where `sbx` is installed (the development sandbox has none).

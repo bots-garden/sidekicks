@@ -8,7 +8,8 @@ Pour les personnes qui développent Sidekicks :
 
 - [Comment préparer le sandbox de développement](how-to/preparer-le-sandbox-de-developpement.md) : les hôtes réseau à autoriser, le secret à définir et le script d'installation.
 - [Comment tester les spikes (guide de test, 2026-12-04 16:50)](how-to/test-2026-12-04-1650-comment-tester-les-spikes.md) : lancer les trois sondes, ce qu'il faut voir, et les vérifications que seul le propriétaire peut faire sur une vraie machine.
-- [Comment tester les vrais agents (guide de test, 2026-12-04 17:55)](how-to/test-2026-12-04-1755-comment-tester-les-vrais-agents.md) : la sonde ACP contre Claude, Antigravity, Codex et mini-me, commande par commande.
+- [Comment tester les vrais agents (guide de test, 2026-12-04 17:55)](how-to/test-2026-12-04-1755-comment-tester-les-vrais-agents.md) : la sonde ACP contre Claude, Antigravity, Codex et mini-me, commande par commande (remplacé par l'entrée suivante).
+- [Comment tester les vrais agents avec `sbx env` (guide de test, 2026-12-04 18:20)](how-to/test-2026-12-04-1820-comment-tester-les-vrais-agents-avec-sbx-env.md) : la même chose, en partant du `sbxenv.yaml` de chaque agent avec `sbx env create`, `exec` et `rm`.
 
 ## Décisions d'architecture
 
