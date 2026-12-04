@@ -31,3 +31,6 @@ Also open: #117 (study how to simplify the local CI), Ready.
 
 ## Done: issue #20 (history store spike), branch `20-store-spike`
 ADR 0005 accepted by the owner (redb, no Go-history import); #20 closed, #67 closed not planned, #65 updated. `spikes/store-probe` stays until #65 ports its kill test and trait, then #65 deletes it. Remaining spike: #21 (async runtime), only with the owner's go. Traps: save measurement output to files; `bc` is absent; the branch chain is long and all local (… → `120-setup-script-macos` → `20-store-spike`), nothing pushed.
+
+## Work in flight: issue #21 (async runtime spike), branch `21-async-runtime-spike`
+Probe `spikes/async-probe` and ADR 0006 (proposed) committed. **Waiting for the owner**: run guide `test-2026-12-04-1900-…` on the Mac (`cargo run --release --bin window`: idle window redraw, `RATE=5000`, close flow) and report in #21; then accept ADR 0006, close #21, then #23 (Cargo workspace) can start (it depended on #18/#21; #18 is still open: ADR 0002 proposed, Windows/Linux deferred to #121). Trap: `spikes/acp-probe` must have `fake_agent` built (`cargo build --bin fake_agent`) before the async-probe tests.
