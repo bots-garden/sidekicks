@@ -1,5 +1,6 @@
 //! `acp-probe <agent command…>` runs `initialize`, `session/new` and one prompt against a real
-//! ACP agent (set `PROMPT` to change the text) and prints what came back.
+//! ACP agent (set `PROMPT` to change the text, and `ACP_CWD` to name the folder sent in
+//! `session/new`: for an agent in an `sbx` sandbox, its workspace) and prints what came back.
 
 use acp_probe::{Scenario, run};
 
