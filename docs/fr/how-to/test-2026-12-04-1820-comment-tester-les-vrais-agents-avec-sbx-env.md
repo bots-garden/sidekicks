@@ -76,13 +76,21 @@ sbx env exec "$REPO/agents/codex" -- sh -c 'command -v codex-acp codex; ls /usr/
 mini-me est traité à part (epic #118) ; ici c'est un quatrième agent qui parle ACP. Son dossier de travail est son propre dossier, et `.mm/` est monté en lecture seule par-dessus.
 
 1. **Créez le sandbox** : `sbx env create --force "$REPO/agents/mini-me"`.
-2. **La commande qui le démarre en mode ACP est `mm --acp`** (confirmée par le propriétaire, 18h35). Pour voir la version de `mm` du sandbox : `sbx env exec "$REPO/agents/mini-me" -- mm --version`. Le commentaire de son `sbxenv.yaml` dit que `mm` trouve seul `.mm/agent.yaml` depuis le dossier de travail, ou qu'on le lui indique avec `-config` ; s'il ne le trouve pas, ajoutez `-config` et rapportez.
-3. **Lancez la sonde** :
+2. **La commande qui le démarre en mode ACP est `mm --acp`** (confirmée par le propriétaire, 18h35). Pour voir la version de `mm` du sandbox : `sbx env exec "$REPO/agents/mini-me" -- mm --version`. Sa configuration est `agents/mini-me/.mm/agent.yaml` (monté en lecture seule dans le sandbox). Le commentaire de son `sbxenv.yaml` dit que le `mm` du kit la trouve seul quand il démarre **dans le dossier de travail**, et qu'un programme lancé avec `exec` reçoit `-config`. Docker ne documente pas le dossier dans lequel `sbx env exec` démarre : essayez donc les deux variantes dans cet ordre et rapportez laquelle marche.
+3. **Lancez la sonde**, variante A : démarrer `mm` dans le dossier de travail avec `-w`, pour qu'il trouve seul `.mm/agent.yaml` :
 
    ```bash
    cd "$REPO/spikes/acp-probe"
-   ACP_CWD="$REPO/agents/mini-me" cargo run -q -- sbx env exec -i "$REPO/agents/mini-me" -- mm --acp
+   ACP_CWD="$REPO/agents/mini-me" cargo run -q -- sbx env exec -i -w "$REPO/agents/mini-me" "$REPO/agents/mini-me" -- mm --acp
    ```
+
+   Variante B, si `mm` répond qu'il ne trouve aucune configuration : désigner le fichier, en chemin absolu :
+
+   ```bash
+   ACP_CWD="$REPO/agents/mini-me" cargo run -q -- sbx env exec -i "$REPO/agents/mini-me" -- mm --acp -config "$REPO/agents/mini-me/.mm/agent.yaml"
+   ```
+
+   Aucune des deux lignes n'a encore été lancée.
 4. **Le modèle.** `.mm/agent.yaml` utilise le fournisseur `llamacpp` avec un modèle local et essaie `http://host.docker.internal:9931/v1` quand rien ne répond dans le sandbox. Le premier prompt peut être lent (téléchargement) ou échouer avec une erreur de connexion si aucun serveur de modèle n'est joignable. Cela relève de l'agent, pas d'ACP : si `initialize` et `session/new` réussissent et que seul le prompt échoue, la partie protocole est vérifiée ; rapportez les deux.
 
 ## Provoquer une demande de permission (n'importe quel agent)

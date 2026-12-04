@@ -76,13 +76,21 @@ sbx env exec "$REPO/agents/codex" -- sh -c 'command -v codex-acp codex; ls /usr/
 mini-me is handled apart (epic #118); here it is a fourth agent that speaks ACP. Its workspace is its folder, and `.mm/` is mounted read-only over it.
 
 1. **Create the sandbox**: `sbx env create --force "$REPO/agents/mini-me"`.
-2. **The command that starts it in ACP mode is `mm --acp`** (confirmed by the owner, 18:35 CET). To see which version of `mm` the sandbox has: `sbx env exec "$REPO/agents/mini-me" -- mm --version`. The comment of its `sbxenv.yaml` says `mm` finds `.mm/agent.yaml` from the workspace on its own, or is told with `-config`; if it does not find it, add `-config` and report.
-3. **Run the probe**:
+2. **The command that starts it in ACP mode is `mm --acp`** (confirmed by the owner, 18:35 CET). To see which version of `mm` the sandbox has: `sbx env exec "$REPO/agents/mini-me" -- mm --version`. Its configuration is `agents/mini-me/.mm/agent.yaml` (mounted read-only in the sandbox). The comment of its `sbxenv.yaml` says the kit's `mm` finds it on its own when it starts **in the workspace**, and that a program started with `exec` is told with `-config`. Docker does not document the directory `sbx env exec` starts in, so try the two variants in this order and report which one works.
+3. **Run the probe**, variant A: start `mm` in the workspace with `-w`, so it finds `.mm/agent.yaml` itself:
 
    ```bash
    cd "$REPO/spikes/acp-probe"
-   ACP_CWD="$REPO/agents/mini-me" cargo run -q -- sbx env exec -i "$REPO/agents/mini-me" -- mm --acp
+   ACP_CWD="$REPO/agents/mini-me" cargo run -q -- sbx env exec -i -w "$REPO/agents/mini-me" "$REPO/agents/mini-me" -- mm --acp
    ```
+
+   Variant B, if `mm` answers that it finds no configuration: name the file, as an absolute path:
+
+   ```bash
+   ACP_CWD="$REPO/agents/mini-me" cargo run -q -- sbx env exec -i "$REPO/agents/mini-me" -- mm --acp -config "$REPO/agents/mini-me/.mm/agent.yaml"
+   ```
+
+   Neither line has been run yet.
 4. **The model.** `.mm/agent.yaml` uses the `llamacpp` provider with a local model and tries `http://host.docker.internal:9931/v1` when nothing answers in the sandbox. The first prompt may be slow (download) or fail with a connection error if no model server is reachable. That belongs to the agent, not to ACP: if `initialize` and `session/new` succeed and only the prompt fails, the protocol part is verified; report both.
 
 ## Ask for a permission request (any agent)
