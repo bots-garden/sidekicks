@@ -57,7 +57,7 @@ All numbers: release build, one run, a Linux sandbox (arm64). Reproduce with `st
 | fjall | refused: `Locked` (after 210 ms) | reopens, data kept |
 | SQLite | **opens** (shared access: two instances would both write) | reopens, data kept |
 
-**Dependencies added** (crates beyond the probe's common 21 — `ulid`, `serde`, `serde_json`… — counted from `cargo tree`): redb **+1** (pure Rust), SQLite **+9** (including `libsqlite3-sys`, a C build of SQLite), fjall **+37** (including `lsm-tree`). All licences are permissive; `self_cell` (fjall) is `Apache-2.0 OR GPL-2.0-only`, which `deny.toml` would have to accept as the Apache-2.0 alternative. redb and SQLite need nothing special.
+**Dependencies added** (crates beyond the probe's common 21 — `ulid`, `serde`, `serde_json`… — counted from `cargo tree`): redb **+1** (pure Rust), SQLite **+9** (including `libsqlite3-sys`, a C build of SQLite), fjall **+37** (including `lsm-tree`). **Clean release build of the probe** (18 cores, registry already downloaded, one run): no engine 1.5 s, redb 3.0 s, fjall 3.2 s, SQLite **21.3 s** (compiling the C amalgamation); binary size 0.47 MiB without an engine, +1.5 MiB redb, +2.0 MiB fjall, +2.4 MiB SQLite. All licences are permissive; `self_cell` (fjall) is `Apache-2.0 OR GPL-2.0-only`, which `deny.toml` would have to accept as the Apache-2.0 alternative. redb and SQLite need nothing special.
 
 **What the numbers say.** Nothing separates the three on speed: a turn commits in well under a millisecond, opening a channel takes tens of microseconds, and a full scan of 100 000 messages for a search takes 40–70 ms. None lost a message in 20 `SIGKILL` rounds. The decision therefore rests on the other columns: dependencies and build, behaviour with a second instance, and fit with the access pattern.
 
@@ -65,7 +65,7 @@ All numbers: release build, one run, a Linux sandbox (arm64). Reproduce with `st
 
 ### 1. Use redb
 
-- **Pure Rust, one dependency**: no C build, no extra system library, the smallest addition to the dependency graph and to `cargo deny`. SQLite is C (it builds with the C toolchain the zgui libraries already require, so this is not decisive, but fjall's +37 crates are not worth it for this volume).
+- **Pure Rust, one dependency**: no C build, no extra system library, the smallest addition to the dependency graph and to `cargo deny`. SQLite is C (it builds with the C toolchain the zgui libraries already require, so this is not decisive; it adds about 18 s to a clean build on 18 cores, more on a laptop or in CI. fjall's +37 crates are not worth it for this volume).
 - **It refuses a second instance** with a clear error (`DatabaseAlreadyOpen`). SQLite would let two instances write the same file; for an application that keeps unseen-context state in memory, that must be an error the person can read, not a silent shared database.
 - **The access pattern is key ranges** (`msg/<channel>/…`): last N is a reverse range, "after id" is a forward range from the id, count is a range length. This is a key-value shape; nothing in the application needs joins or ad-hoc queries.
 - It is copy-on-write and ACID: it passed the kill test with no repair step.
