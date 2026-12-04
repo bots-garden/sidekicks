@@ -1,0 +1,5 @@
+prompt.init.md
+target/
+__pycache__/
+*.pyc
+.DS_Store

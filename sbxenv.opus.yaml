@@ -1,0 +1,30 @@
+schemaVersion: "1"
+
+name: sidekicks-opus
+
+agent: claude
+
+workspace: .
+
+additionalWorkspaces:
+  #- path: /Users/k33g/Documents
+
+
+# The kits bring the toolchains (Rust with rustfmt and clippy, qlty, Go for reading the original
+# project). An sbxenv file cannot run commands, so the rest of what the quality gate and the
+# zgui build need is installed by a script, once per sandbox, after `sbx env create`:
+#
+#   scripts/setup-dev-env.sh          # C toolchain, zgui system libraries, cargo-deny, cargo-nextest, qlty
+#   scripts/setup-dev-env.sh --check  # only report what is missing
+#
+# Hosts the sandbox must be allowed to reach for it (sbx policy allow network --sandbox <name> …):
+# index.crates.io, static.crates.io, github.com, qlty.sh, qlty-releases.s3.amazonaws.com.
+# To read the original Go project: git.rickub.com, rickub.com.
+kits:
+  - docker.io/k33g/go-toolchain-kit:0.2.4
+  - docker.io/k33g/rust-toolchain-kit:0.2.4
+
+env:
+  # Claude Code default model
+  ANTHROPIC_MODEL: claude-opus-5-5
+
