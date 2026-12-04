@@ -1,0 +1,36 @@
+# Sidekicks configuration — edited by hand, keep my comments!
+version: 1
+
+ui:
+  theme: dark      # dark | light | system
+  language: fr
+
+limits:
+  maxRunningAgents: 2
+  stopIdleAgentsAfter: 10m
+
+agents:
+  # The Claude agent
+  - name: claude
+    title: "Claude 🤖"
+    icon: "🤖"
+    description: 'Writes: "texts" and code'
+    command: sbx
+    args: [exec, -i, claude, claude-agent-acp]
+    runtime:
+      type: sbx
+      sandbox: claude   # created by sbx env create
+
+  # The Codex agent
+  - name: codex
+    command: sbx
+    args:
+      - exec
+      - -i
+      - codex
+      - codex-acp
+    runtime: {type: sbx, sandbox: codex}
+
+channels:
+  - name: general
+    agents: [claude, codex]   # everybody

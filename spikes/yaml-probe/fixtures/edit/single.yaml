@@ -1,0 +1,7 @@
+version: 1
+agents:
+  # the only one
+  - name: solo
+    command: sbx
+    args: [exec, -i, solo, prog]
+channels: []
