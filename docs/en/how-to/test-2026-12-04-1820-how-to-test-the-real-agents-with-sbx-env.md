@@ -91,7 +91,13 @@ mini-me is handled apart (epic #118); here it is a fourth agent that speaks ACP.
    ```
 
    Neither line has been run yet.
-4. **The model.** `.mm/agent.yaml` uses the `llamacpp` provider with a local model and tries `http://host.docker.internal:9931/v1` when nothing answers in the sandbox. The first prompt may be slow (download) or fail with a connection error if no model server is reachable. That belongs to the agent, not to ACP: if `initialize` and `session/new` succeed and only the prompt fails, the protocol part is verified; report both.
+4. **The model server and the firewall.** `.mm/agent.yaml` uses the `llamacpp` provider with a local model, and the agent reaches the `llama-server` of your computer at `http://host.docker.internal:9931/v1`. Start `llama-server` on your computer (`curl -si http://localhost:9931/v1/models` must answer `200`), and **allow that port for this sandbox**, once:
+
+   ```bash
+   sbx policy allow network --sandbox developer-sbx localhost:9931
+   ```
+
+   Without it, the sandbox firewall refuses the connection (`sbx policy log developer-sbx` shows `localhost:9931 … No matching allow rule (default deny)`), and `mm` reports it as `llamacpp: authentication failed at http://host.docker.internal:9931/v1 — is $LLAMA_API_KEY set and valid?`. No key is needed: that message is misleading here. If `initialize` and `session/new` succeed and only the prompt fails, the protocol part is verified; report both.
 
 ## Ask for a permission request (any agent)
 

@@ -91,7 +91,13 @@ mini-me est traité à part (epic #118) ; ici c'est un quatrième agent qui parl
    ```
 
    Aucune des deux lignes n'a encore été lancée.
-4. **Le modèle.** `.mm/agent.yaml` utilise le fournisseur `llamacpp` avec un modèle local et essaie `http://host.docker.internal:9931/v1` quand rien ne répond dans le sandbox. Le premier prompt peut être lent (téléchargement) ou échouer avec une erreur de connexion si aucun serveur de modèle n'est joignable. Cela relève de l'agent, pas d'ACP : si `initialize` et `session/new` réussissent et que seul le prompt échoue, la partie protocole est vérifiée ; rapportez les deux.
+4. **Le serveur de modèle et le pare-feu.** `.mm/agent.yaml` utilise le fournisseur `llamacpp` avec un modèle local, et l'agent joint le `llama-server` de votre ordinateur à `http://host.docker.internal:9931/v1`. Démarrez `llama-server` sur votre ordinateur (`curl -si http://localhost:9931/v1/models` doit répondre `200`), et **autorisez ce port pour ce sandbox**, une fois :
+
+   ```bash
+   sbx policy allow network --sandbox developer-sbx localhost:9931
+   ```
+
+   Sans cela, le pare-feu du sandbox refuse la connexion (`sbx policy log developer-sbx` montre `localhost:9931 … No matching allow rule (default deny)`), et `mm` la signale par `llamacpp: authentication failed at http://host.docker.internal:9931/v1 — is $LLAMA_API_KEY set and valid?`. Aucune clé n'est nécessaire : ce message est trompeur ici. Si `initialize` et `session/new` réussissent et que seul le prompt échoue, la partie protocole est vérifiée ; rapportez les deux.
 
 ## Provoquer une demande de permission (n'importe quel agent)
 
