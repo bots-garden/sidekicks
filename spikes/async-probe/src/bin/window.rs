@@ -176,7 +176,7 @@ fn Hud(rx: async_channel::Receiver<Event>) -> impl IntoView {
 }
 
 const STYLE: &str = css!(
-    ".hud { gap: 8px; padding: 12px; height: 100%; }
+    ".hud { gap: 8px; padding: 12px; height: 100%; background: #1e1e1e; color: #e6e6e6; }
      .title { font-weight: 700; }
      .stream { flex: 1; min-height: 0; overflow: hidden; }
      .quit { white-space: pre; font-family: monospace; }"
