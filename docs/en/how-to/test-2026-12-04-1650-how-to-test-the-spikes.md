@@ -4,6 +4,8 @@
 
 This guide shows how to run and check the three probes in `spikes/`: what to run, what you should see, and what only a person on a real machine can check. It is for the people who develop Sidekicks. The spikes are throw-away programs that back ADRs 0002, 0003 and 0004; they are not the application.
 
+> **Superseded in part (2026-12-04 17:55).** The commands of the section "#19 — run the ACP probe on the real demo agents" lack `ACP_CWD` and fail; use [How to test the real agents](test-2026-12-04-1755-how-to-test-the-real-agents.md), which also gives the command of each agent. The rest of this guide is unchanged.
+
 ## What can be checked where
 
 | Probe | ADR | In the sandbox (automated) | Needs you, on a real machine |

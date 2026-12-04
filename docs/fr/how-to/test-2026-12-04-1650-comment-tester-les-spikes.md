@@ -4,6 +4,8 @@
 
 Ce guide montre comment lancer et vérifier les trois sondes de `spikes/` : quoi lancer, ce que vous devez voir, et ce que seule une personne sur une vraie machine peut contrôler. Il s'adresse aux personnes qui développent Sidekicks. Les spikes sont des programmes jetables qui appuient les ADR 0002, 0003 et 0004 ; ce n'est pas l'application.
 
+> **Remplacé en partie (2026-12-04 17:55).** Les commandes de la section « #19 — lancer la sonde ACP sur les vrais agents de démo » n'ont pas `ACP_CWD` et échouent ; utilisez [Comment tester les vrais agents](test-2026-12-04-1755-comment-tester-les-vrais-agents.md), qui donne aussi la commande de chaque agent. Le reste de ce guide est inchangé.
+
 ## Ce qui se vérifie où
 
 | Sonde | ADR | Dans le sandbox (automatique) | Demande une personne, sur une vraie machine |
