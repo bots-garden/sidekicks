@@ -1,6 +1,6 @@
 # ADR 0006 — Async runtime and the bridge between worker tasks and the UI thread
 
-- **Status**: proposed (2026-12-04) — measured headless on Linux, then run in a real window on the owner's Mac (macOS 27.2): see "Verified on the Mac". Waiting for the owner's acceptance
+- **Status**: accepted (2026-12-04) — measured headless on Linux, then run in a real window on the owner's Mac (macOS 27.2): see "Verified on the Mac"
 - **Date**: 2026-12-04
 - **Issue**: [#21 — Spike: async runtime and the bridge between worker tasks and the zgui UI thread](https://github.com/bots-garden/sidekicks/issues/21)
 - **Builds on**: ADR 0002 (zgui), ADR 0003 (ACP client library)
