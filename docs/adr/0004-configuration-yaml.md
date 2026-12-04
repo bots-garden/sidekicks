@@ -1,6 +1,6 @@
 # ADR 0004 — The configuration file: reading, validating and editing YAML
 
-- **Status**: proposed — verified on Linux with the fixtures of the Go version; nothing runs on macOS or Windows yet (the stack is pure Rust, see "Not verified")
+- **Status**: accepted (2026-12-04) — verified on Linux with the fixtures of the Go version; nothing runs on macOS or Windows yet (the stack is pure Rust, see "Not verified")
 - **Date**: 2026-12-04
 - **Issue**: [#22 — Spike: comment-preserving YAML edits and schema validation with line numbers](https://github.com/bots-garden/sidekicks/issues/22)
 - **Replaces**: `gopkg.in/yaml.v3` (`yaml.Node`) and the Go JSON Schema validator of the Go version
@@ -70,4 +70,4 @@ Reading (`serde_yaml_ng`) and editing (`yaml-edit`) are two implementations of Y
 - `schema/config.schema.json` is copied unchanged from the Go version and kept as the contract (#33).
 - `append_agent` and `remove_agent` are built on `yaml-edit` and re-validate their result (#35); the orphan comment above a removed entry is a known, accepted difference.
 - The positions and hints code of the probe (`src/validate.rs`) and its fixtures are the seed of #33; the model (`src/model.rs`) is the seed of #32.
-- `spikes/yaml-probe` is deleted once this ADR is accepted.
+- `spikes/yaml-probe` stays as the seed of #32, #33 and #35 and is deleted by the last of them.
