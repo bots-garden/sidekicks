@@ -11,7 +11,7 @@ Ce guide montre comment lancer la sonde ACP (ticket #19, ADR 0003) contre chaque
 | Claude | `agents/claude` | `claude-agent-acp` | a fonctionné avec `sbx exec -i` (2026-12-04, macOS : protocole 1, texte en flux, `EndTurn`) ; à refaire avec `sbx env exec` |
 | Antigravity | `agents/antigravity` | `agy acp` | à lancer |
 | Codex | `agents/codex` | `codex-acp` | à lancer (nom du programme repris du ticket #19, pas encore lancé) |
-| mini-me | `agents/mini-me` | `mm --acp` | à lancer ; les arguments ne sont **pas vérifiés** (voir plus bas) |
+| mini-me | `agents/mini-me` | `mm --acp` | à lancer ; `mm --acp` est la commande, **confirmée par le propriétaire** (18h35) |
 
 Le sandbox visé par une commande est décidé par le dossier (un chemin de dossier désigne `<dossier>/sbxenv.yaml`), donc les noms de sandbox (`claude`, `developer-sbx`…) n'apparaissent jamais. Sans dossier, `sbx env` lit le `sbxenv.yaml` du dossier courant ; `--name` remplace le nom.
 
@@ -76,15 +76,8 @@ sbx env exec "$REPO/agents/codex" -- sh -c 'command -v codex-acp codex; ls /usr/
 mini-me est traité à part (epic #118) ; ici c'est un quatrième agent qui parle ACP. Son dossier de travail est son propre dossier, et `.mm/` est monté en lecture seule par-dessus.
 
 1. **Créez le sandbox** : `sbx env create --force "$REPO/agents/mini-me"`.
-2. **Trouvez la commande qui le démarre en mode ACP** (non consignée dans ce dépôt) :
-
-   ```bash
-   sbx env exec "$REPO/agents/mini-me" -- mm --version
-   sbx env exec "$REPO/agents/mini-me" -- mm --help
-   ```
-
-   L'assistant de création de la version Go lance `mm --acp-create …` (mm 1.0.9 ou plus) et `agents/mini-me/.mm/agent.yaml` a une section `acp:` : l'option est donc très probablement `--acp`. Le commentaire de son `sbxenv.yaml` dit que `mm` trouve seul `.mm/agent.yaml` depuis le dossier de travail, ou qu'on le lui indique avec `-config`. Rapportez la commande qui marche.
-3. **Lancez la sonde** (remplacez les arguments par ce que l'étape 2 a montré ; cette ligne est la plus probable, **non vérifiée**) :
+2. **La commande qui le démarre en mode ACP est `mm --acp`** (confirmée par le propriétaire, 18h35). Pour voir la version de `mm` du sandbox : `sbx env exec "$REPO/agents/mini-me" -- mm --version`. Le commentaire de son `sbxenv.yaml` dit que `mm` trouve seul `.mm/agent.yaml` depuis le dossier de travail, ou qu'on le lui indique avec `-config` ; s'il ne le trouve pas, ajoutez `-config` et rapportez.
+3. **Lancez la sonde** :
 
    ```bash
    cd "$REPO/spikes/acp-probe"

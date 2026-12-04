@@ -11,7 +11,7 @@ This guide shows how to run the ACP probe (issue #19, ADR 0003) against each dem
 | Claude | `agents/claude` | `claude-agent-acp` | worked through `sbx exec -i` (2026-12-04, macOS: protocol 1, streamed text, `EndTurn`); to repeat through `sbx env exec` |
 | Antigravity | `agents/antigravity` | `agy acp` | to run |
 | Codex | `agents/codex` | `codex-acp` | to run (program name taken from issue #19, not yet run) |
-| mini-me | `agents/mini-me` | `mm --acp` | to run; the arguments are **not verified** (see below) |
+| mini-me | `agents/mini-me` | `mm --acp` | to run; `mm --acp` is the command, **confirmed by the owner** (18:35 CET) |
 
 Which sandbox a command acts on is decided by the folder (a directory path means `<folder>/sbxenv.yaml`), so the sandbox names (`claude`, `developer-sbx`…) never appear. Without a folder, `sbx env` reads the `sbxenv.yaml` of the current directory; `--name` overrides the name.
 
@@ -76,15 +76,8 @@ sbx env exec "$REPO/agents/codex" -- sh -c 'command -v codex-acp codex; ls /usr/
 mini-me is handled apart (epic #118); here it is a fourth agent that speaks ACP. Its workspace is its folder, and `.mm/` is mounted read-only over it.
 
 1. **Create the sandbox**: `sbx env create --force "$REPO/agents/mini-me"`.
-2. **Find the command that starts it in ACP mode** (not recorded in this repository):
-
-   ```bash
-   sbx env exec "$REPO/agents/mini-me" -- mm --version
-   sbx env exec "$REPO/agents/mini-me" -- mm --help
-   ```
-
-   The creation assistant of the Go version runs `mm --acp-create …` (mm 1.0.9 or later) and `agents/mini-me/.mm/agent.yaml` has an `acp:` section, so the flag is most likely `--acp`. The comment of its `sbxenv.yaml` says `mm` finds `.mm/agent.yaml` from the workspace on its own, or is told with `-config`. Report the command that works.
-3. **Run the probe** (replace the arguments with what step 2 showed; this line is the likeliest, **not verified**):
+2. **The command that starts it in ACP mode is `mm --acp`** (confirmed by the owner, 18:35 CET). To see which version of `mm` the sandbox has: `sbx env exec "$REPO/agents/mini-me" -- mm --version`. The comment of its `sbxenv.yaml` says `mm` finds `.mm/agent.yaml` from the workspace on its own, or is told with `-config`; if it does not find it, add `-config` and report.
+3. **Run the probe**:
 
    ```bash
    cd "$REPO/spikes/acp-probe"
