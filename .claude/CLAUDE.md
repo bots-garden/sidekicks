@@ -11,7 +11,8 @@
 5. **The original Go project is the behavioural reference, not a template.** Read what a feature does there, then write idiomatic Rust. The configuration file format is **unchanged** (a Go-era configuration loads as is).
 6. **Documentation is bilingual** (`docs/en`, `docs/fr`, Diátaxis, `diataxis-doc` skill); ADRs are English only.
 7. **Check the sandbox before building.** Before the first `cargo` command of a session, run `scripts/setup-dev-env.sh --check`; if it reports something missing, run `scripts/setup-dev-env.sh` (it uses `sudo apt-get` and `cargo install`; if the network blocks a host, tell the user which one — see the comments in `sbxenv.*.yaml`). Do not work around a missing linker or library by other means, and do not run it when nothing is missing.
-8. Creating things on GitHub (issues in bulk, tags, releases) and pushing are outward-facing: do them when asked, or when the workflow of the task plainly calls for them; show a plan before a batch.
+8. **mini-me is handled apart.** The core product depends on nothing specific to the mini-me agent: it is an ordinary ACP agent, added through the configuration, and a Go-era configuration that declares one must load as is (strict parsing accepts its keys). Its creation assistant, its `org.mini-me/tools` protocol and its skills layout live in epic #118, milestone `v1.1.0 · mini-me`, after 1.0.0. Do not add mini-me special cases to the core crates.
+9. Creating things on GitHub (issues in bulk, tags, releases) and pushing are outward-facing: do them when asked, or when the workflow of the task plainly calls for them; show a plan before a batch.
 
 ## Architecture (planned; the ADRs decide)
 
