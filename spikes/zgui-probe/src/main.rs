@@ -1,6 +1,12 @@
 //! Opens one window with the pieces Sidekicks needs: a themed card with a button, a YAML editor
 //! and a terminal on a local shell. Run it with `cargo run` on each platform and report what you see
 //! in issue #18. On Linux under a compositor-less X session, set `ZGUI_PLATFORM=winit`.
+//!
+//! Two variables, to find out who decides the colours (issue #18, macOS: dark text on a dark
+//! background and no reaction to the system appearance):
+//!
+//! * `PROBE_SCHEME=system|light|dark`: the scheme the `ThemeProvider` presents (default `system`);
+//! * `PROBE_WINDOW=light|dark`: asks the window itself for a theme (default: the desktop's).
 
 use portable_pty::CommandBuilder;
 use zgui::prelude::*;
@@ -23,7 +29,7 @@ fn Probe() -> impl IntoView {
     let transport = Pty::spawn(CommandBuilder::new(SHELL)).expect("a shell");
 
     view! {
-        ThemeProvider(scheme = ColorScheme::System) {
+        ThemeProvider(scheme = scheme()) {
             column(class = "probe") {
                 Card {
                     CardHeader { CardTitle {"Sidekicks probe"} }
@@ -45,9 +51,23 @@ const STYLE: &str = css!(
     .probe-editor { height: 160px; }"
 );
 
+/// The scheme named by `PROBE_SCHEME`; anything else is `system`.
+fn scheme() -> ColorScheme {
+    match std::env::var("PROBE_SCHEME").as_deref() {
+        Ok("light") => ColorScheme::Light,
+        Ok("dark") => ColorScheme::Dark,
+        _ => ColorScheme::System,
+    }
+}
+
 fn main() -> Result<(), zgui::Error> {
-    app()
+    let mut application = app()
         .with_title("Sidekicks — zgui probe")
-        .with_stylesheet(STYLE)
-        .run(|| view! { Probe() })
+        .with_stylesheet(STYLE);
+    match std::env::var("PROBE_WINDOW").as_deref() {
+        Ok("light") => application = application.with_theme(zgui::platform::ColorScheme::Light),
+        Ok("dark") => application = application.with_theme(zgui::platform::ColorScheme::Dark),
+        _ => {}
+    }
+    application.run(|| view! { Probe() })
 }
