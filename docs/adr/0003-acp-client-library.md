@@ -1,0 +1,73 @@
+# ADR 0003 — ACP client: the `agent-client-protocol` crate
+
+- **Status**: proposed — verified against a fake agent and a hand-written agent; the real agents (`mm`, `claude-agent-acp`, `codex-acp`, `vibe-acp`, `agy acp`, `copilot --acp --stdio`) are still to be run by the owner (see "Not verified")
+- **Date**: 2026-12-04
+- **Issue**: [#19 — Spike: choose the ACP client library for Rust](https://github.com/bots-garden/sidekicks/issues/19)
+- **Replaces**: `github.com/coder/acp-go-sdk` v0.13.5 of the Go version (its ADR 0001 targets protocol v1)
+
+## Context
+
+Every agent is reached through the Agent Client Protocol: JSON-RPC 2.0 over the agent's stdin and stdout. The Go version wraps an SDK and targets **protocol v1**; the facts it recorded about real agents (unknown `session/update` kinds are ignored, a prompt may end with a JSON-RPC error, `session/cancel` ends a turn with `cancelled`) are the test oracle here. The spike (`spikes/acp-probe`) drives the official Rust crate with a fake agent built on the crate's own agent side, and with a hand-written agent (`tests/odd_agent.py`) for what a foreign implementation can do on the wire. Its tests are in `tests/scenario.rs`, and pass (also in parallel, five runs in a row).
+
+mini-me is handled apart (epic #118): nothing here depends on it, but the extension mechanism has to carry its `org.mini-me/tools` protocol later.
+
+## Decisions
+
+### 1. Use `agent-client-protocol` 5.x, protocol v1, no unstable feature
+
+[`agent-client-protocol`](https://crates.io/crates/agent-client-protocol) (5.6.1, 2026-11-25; it re-exports the generated types of `agent-client-protocol-schema` 1.22.0) is the official Rust SDK. Against what Sidekicks needs:
+
+| Need | In the crate | Verified |
+| --- | --- | --- |
+| Protocol v1 client | `Client.v1()`; v2 is *Preview*, behind `unstable_protocol_v2`, and must be chosen explicitly (`ProtocolVersion::LATEST` disappears when it is enabled) | yes |
+| `initialize`, `session/new`, `session/prompt` | typed requests, `send_request(..).block_task().await` | yes |
+| Streaming | `session/update` notifications, delivered in order, before the prompt response resolves | yes |
+| Permission request | typed `RequestPermissionRequest`, options carry a `kind` | yes |
+| `session/cancel` | typed notification; the turn ends with `StopReason::Cancelled` | yes |
+| A prompt ending with a JSON-RPC error | an `Err` value on that request; the connection lives on | yes |
+| Elicitation | **typed and stable** in the schema (`CreateElicitationRequest`, form and URL modes, `_`-prefixed custom modes preserved): no extension method needed | yes (form) |
+| Extension methods | any struct with `#[derive(JsonRpcRequest)]` and `#[request(method = "_x/y", response = …)]`; notifications through `UntypedMessage` or a derived notification | yes, both directions |
+| A request nobody handles | answered automatically with `Method not found` | yes |
+| Agent side, for the fake agent | `Agent.v1()` with the same builder | yes |
+
+The Rust crate is therefore adopted, not a hand-written JSON-RPC layer: it covers the whole v1 schema, including parts the Go version had to leave aside (elicitation), it is maintained by the protocol's authors with a release every few days, and the layer we would write would only be a subset of it. The cost is a dependency tree of about 98 crates (no TLS, no HTTP client; permissive licences: MIT, Apache-2.0, Zlib, Unicode, Unlicense; `r-efi` also offers LGPL-2.1-or-later as one of three alternatives and is only used on UEFI targets; `cargo-deny` evaluates SPDX expressions, so it should pass as long as MIT or Apache-2.0 is allowed, to be confirmed with the real `deny.toml`).
+
+Rules that follow:
+
+- **The crate stays confined to `sidekicks-acp`** (library types never leave that crate, see `CLAUDE.md`): no crate type crosses its API. `sidekicks-acp` exposes Sidekicks events and requests of its own; replacing the crate, or adding v2, touches one crate.
+- Sidekicks sends `protocolVersion: 1` and uses **no** `unstable_*` feature. v2 is a later, separate change.
+- The dependency is `agent-client-protocol = "5"` in the workspace manifest and **`Cargo.lock` is committed**; the crate adopts new schema versions in minor releases, so a bump (`cargo update -p agent-client-protocol`) is its own change with the tests below, as for zgui (ADR 0002).
+
+### 2. `sidekicks-acp` starts the process itself, from a command that others build
+
+The crate can start a process itself (`AcpAgent`, feature `process`), but it offers **no way to choose the working directory** of that process, and Sidekicks needs it: mm reads `AGENTS.md` and `skills/` relative to its `cwd` (Go ADR 0001, fact 7), the Go version starts it in the agent's workspace, and the other launch modes are `docker exec -i …` and `sbx exec -i …`. So `AcpAgent` is not used. The stdio transport of `sidekicks-acp` (issue #39) takes a **command specification built by its callers** (program, arguments, working directory, environment: `sidekicks-workspace` and `sidekicks-agents` know how to wrap it in `docker exec` or `sbx exec`), starts the child with `async-process`, and gives its stdin and stdout to the crate through `ByteStreams::new(stdin, stdout)` (`futures` I/O types, no adapter needed). It will also yield stderr line by line, for the per-agent logs of #45. A test starts the fake agent that way, in a chosen directory, and the agent reports it.
+
+What `AcpAgent` does that this transport must then do itself, and is the stop sequence of #39: start the child in its own process group (`process_group(0)`) and, at stop, close stdin, send `SIGTERM` to the group, then `SIGKILL` after a grace period, because agents are often behind launchers (`npx`, `uvx`, `sbx exec`) whose children would otherwise be orphaned; on Windows, the equivalent (job object or `taskkill /T`). Not verified here.
+
+### 3. Behaviours to rely on, and to design around
+
+- **A v1 client refuses an agent that answers another version**, with an error that names it (`unsupported ACP protocol version 0 …`, `required ACP protocol version 1 but peer negotiated 2 …`); tested with answers 0, 2 and 3 from a hand-written agent. Sidekicks turns it into a plain message ("this agent speaks a version of ACP this application does not support"). The fake agent built on the crate's agent side cannot be used for this check: that side normalises the version it answers.
+- **An unknown `session/update` kind is dropped, not fatal**: `SessionUpdate` has no catch-all variant, so the typed handler is not called for it, and the connection and the following updates are unaffected (tested). The cost is that such an update is invisible, even to logs. If the logs need it, a raw dispatch handler has to be added (not verified).
+- **Handlers must not wait for the user.** A handler that returns at once, with the `Responder` moved to a task (`cx.spawn`) that answers later, keeps the connection dispatching: `session/cancel` got through while a permission request was still open, and the turn ended before the dialog was answered (tested with a 300 ms delay). A handler that awaited the user would block every other message of that connection. The permission dialogs, elicitation forms and the "client tools" all follow this pattern.
+- **Order is preserved**: updates that the agent sent before answering the prompt are all delivered before the prompt resolves (the streamed text, an elicitation and a permission in the middle of a turn arrive in order).
+- **The crate does not depend on a runtime**: it uses `futures` and `async-io`, and `tokio` is only one of its development dependencies. The tests ran under `tokio` (current-thread). The choice of the runtime for the application is spike #21.
+
+### 4. The probe is the seed of the test kit
+
+`spikes/acp-probe/src/bin/fake_agent.rs` (prompts: a normal turn with chunks, an unknown update, an elicitation, a permission, a client extension call and an unhandled method; `boom` ends with an error; `hang` waits for a cancel; `permwait` waits on a permission or a cancel; `cwd` reports its working directory) and `tests/scenario.rs` are the model of the fake ACP agent of `sidekicks-testkit` (issue #28). The hand-written agent (`tests/odd_agent.py`) stays the way to check a wire behaviour the crate's agent side would hide.
+
+## Not verified
+
+- **No real agent was run.** None of `mm`, `claude-agent-acp`, `codex-acp`, `vibe-acp`, `agy acp`, `copilot --acp --stdio` is installed in the sandbox, and most need an account. `spikes/acp-probe` is also a command for this: `cd <the agent's folder> && cargo run --manifest-path <repo>/spikes/acp-probe/Cargo.toml -- mm --acp --config agent.yaml` (the crate starts the command in the current directory) runs `initialize`, `session/new` and one prompt (`PROMPT="…"` changes the text) and prints the agent name, the protocol version answered, the streamed text and the stop reason. The owner is asked to run it for each agent and report in #19.
+- Windows and macOS: the probe was built and tested on Linux only. The crate has Windows-specific code (it hides the console window of the child) that was not exercised.
+- Client capabilities (`fs/*`, `terminal/*`), `session/load`, modes and config options, and the client capability that tells an agent that elicitation is supported: typed in the crate, not exercised.
+- Protocol v2 (Preview), and the rendering of very long streamed messages.
+- A raw handler for unknown updates (decision 3).
+
+## Consequences
+
+- `sidekicks-acp` depends on `agent-client-protocol = "5"` (no feature) and exposes its own types; `Cargo.lock` is committed; a bump is a deliberate change.
+- `sidekicks-acp` owns the stdio transport: it starts the process from a command specification (working directory, environment, process group, stop sequence, stderr lines) and talks to it with the crate over `ByteStreams`; `sidekicks-agents` and `sidekicks-workspace` build the command (`docker exec`, `sbx exec`) and manage states and limits.
+- Elicitation uses the standard schema types; the extension mechanism is kept for `_trust/decision` and, later, `org.mini-me/tools` (epic #118).
+- Every handler that needs the user answers from a spawned task.
+- `spikes/acp-probe` is deleted once the owner has reported on the real agents; its fake agent and scenario move into `sidekicks-testkit` (#28).
