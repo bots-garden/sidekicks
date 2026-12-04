@@ -8,10 +8,10 @@ Ce guide montre comment lancer la sonde ACP (ticket #19, ADR 0003) contre chaque
 
 | Agent | Dossier | Programme | État |
 | --- | --- | --- | --- |
-| Claude | `agents/claude` | `claude-agent-acp` | a fonctionné avec `sbx exec -i` (2026-12-04, macOS : protocole 1, texte en flux, `EndTurn`) ; à refaire avec `sbx env exec` |
-| Antigravity | `agents/antigravity` | `agy acp` | à lancer |
-| Codex | `agents/codex` | `codex-acp` | à lancer (nom du programme repris du ticket #19, pas encore lancé) |
-| mini-me | `agents/mini-me` | `mm --acp` | à lancer ; `mm --acp` est la commande, **confirmée par le propriétaire** (18h35) |
+| Claude | `agents/claude` | `claude-agent-acp` | **fonctionne** (2026-12-04, macOS ; d'abord avec `sbx exec -i`, puis avec `sbx env exec` d'après le propriétaire) |
+| Antigravity | `agents/antigravity` | `agy acp` | **fonctionne** (rapporté par le propriétaire, 2026-12-04) |
+| Codex | `agents/codex` | `codex-acp` | **fonctionne** (rapporté par le propriétaire, 2026-12-04) |
+| mini-me | `agents/mini-me` | `mm --acp` | **fonctionne** avec `-w <dossier>` et la règle de pare-feu de la section mini-me (rapport collé, 2026-12-04) |
 
 Le sandbox visé par une commande est décidé par le dossier (un chemin de dossier désigne `<dossier>/sbxenv.yaml`), donc les noms de sandbox (`claude`, `developer-sbx`…) n'apparaissent jamais. Sans dossier, `sbx env` lit le `sbxenv.yaml` du dossier courant ; `--name` remplace le nom.
 

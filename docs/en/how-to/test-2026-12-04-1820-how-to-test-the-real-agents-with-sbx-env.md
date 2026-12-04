@@ -8,10 +8,10 @@ This guide shows how to run the ACP probe (issue #19, ADR 0003) against each dem
 
 | Agent | Folder | Program | Status |
 | --- | --- | --- | --- |
-| Claude | `agents/claude` | `claude-agent-acp` | worked through `sbx exec -i` (2026-12-04, macOS: protocol 1, streamed text, `EndTurn`); to repeat through `sbx env exec` |
-| Antigravity | `agents/antigravity` | `agy acp` | to run |
-| Codex | `agents/codex` | `codex-acp` | to run (program name taken from issue #19, not yet run) |
-| mini-me | `agents/mini-me` | `mm --acp` | to run; `mm --acp` is the command, **confirmed by the owner** (18:35 CET) |
+| Claude | `agents/claude` | `claude-agent-acp` | **works** (2026-12-04, macOS; first through `sbx exec -i`, then through `sbx env exec` as reported by the owner) |
+| Antigravity | `agents/antigravity` | `agy acp` | **works** (reported by the owner, 2026-12-04) |
+| Codex | `agents/codex` | `codex-acp` | **works** (reported by the owner, 2026-12-04) |
+| mini-me | `agents/mini-me` | `mm --acp` | **works** with `-w <folder>` and the firewall rule of the mini-me section (report pasted, 2026-12-04) |
 
 Which sandbox a command acts on is decided by the folder (a directory path means `<folder>/sbxenv.yaml`), so the sandbox names (`claude`, `developer-sbx`…) never appear. Without a folder, `sbx env` reads the `sbxenv.yaml` of the current directory; `--name` overrides the name.
 
