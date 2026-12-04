@@ -1,0 +1,72 @@
+# ADR 0002 — UI stack: zgui, zgui-ui and the zgui ecosystem
+
+- **Status**: proposed — verified headless on Linux (aarch64); opening a real window on macOS, Windows and Linux is still to be checked by the owner (see "Not verified")
+- **Date**: 2026-12-04
+- **Issue**: [#18 — Spike: validate zgui on macOS, Windows and Linux and pin the toolchain](https://github.com/bots-garden/sidekicks/issues/18)
+- **Replaces**: the UI stack of the Go version (Wails v3, Svelte 5, paneforge, markdown-it, Shiki, DOMPurify, CodeMirror 6, xterm.js)
+
+## Context
+
+The interface of the Rust port is built with [zgui](https://zgui.zortax.de), a native Rust UI framework with fine-grained reactivity, real CSS and a retained wgpu renderer; there is no webview. zgui is pre-1.0 and changes often. This spike builds a probe (`spikes/zgui-probe`) against it and answers: how does the project depend on it, which toolchain, which pieces exist for what Sidekicks needs, and how is the interface tested without a display.
+
+## Decisions
+
+### 1. Depend on zgui through its git source, with no `rev`, pinned by `Cargo.lock`
+
+The core crates (`zgui`, `zgui-ui`, `zgui-ui-tokens`, the testkits) are on crates.io at 0.1.0, but `zgui-editor` and `zgui-terminal` are **git only**, and both depend on `zgui` from `git = "https://github.com/zortax/zgui"` (the default branch). Cargo treats a different source (a `rev`, a branch, crates.io) as a different package, so mixing them links **two copies of zgui whose types do not match** — the `zgui` skill's "keep testkit crates at the same revision" rule, applied to the whole tree. So:
+
+- Every zgui crate is declared with `git = "https://github.com/zortax/zgui"` and nothing else (a `[workspace.dependencies]` entry, so it is written once).
+- The revision is **pinned by `Cargo.lock`**, which is committed. The probe resolved `zgui` to `b985e192` (2026-11-29), `zgui-editor` to `4dc57486` (2026-10-17) and `zgui-terminal` to `874c8d2f` (2026-11-06), with a single `zgui` package in the lock file.
+- **A bump is its own change**: `cargo update -p zgui` (and the ecosystem crates), `make check`, a run of the application on the three systems, then the commit — never as a side effect of another `cargo update`.
+- Moving to crates.io becomes possible when `zgui-editor` and `zgui-terminal` are published; at that point every zgui crate moves together.
+
+### 2. Stable Rust, edition 2024
+
+zgui's own repository pins `nightly-2026-04-16`, but only for its development (miri, the experimental console stack): its published crates declare `rust-version = "1.90"`. The probe, with the editor and the terminal, builds and passes its tests on **stable 1.99.0**. Sidekicks therefore uses stable, edition 2024, with `rust-version = "1.90"` in the workspace manifest and the exact toolchain in `rust-toolchain.toml` (components `rustfmt`, `clippy`). No nightly, no `wasm32` target (the browser backend is out of scope).
+
+### 3. What replaces each piece of the Go interface
+
+| Need | Go version | Rust port | Status |
+| --- | --- | --- | --- |
+| Resizable panels, dock | paneforge | `zgui-ui` `Resizable`, `Sidebar`; gallery blocks `app_shell`, `docking_workspace` | exists, not yet exercised |
+| Components (buttons, forms, dialogs, menus, tabs, toasts, command palette, lists) | hand-made Svelte | `zgui-ui`: `Button`, `Field`/`Form`, `Dialog`/`AlertDialog`, `Tabs`, `Toast`, `Command`, `VirtualList`, `Settings`… | exists |
+| Themes, tokens | CSS variables | `ThemeProvider(scheme = ColorScheme::System\|Light\|Dark)` and `--zui-*` tokens | verified (the probe mounts one) |
+| Code editor (Settings, files) | CodeMirror 6 | `zgui-editor`: tree-sitter highlighting, shared `Document` between views, marks for diagnostics; grammars behind features (`lang-yaml`, `lang-json`, `lang-markdown`, `lang-rust`, `lang-toml`, `lang-python`, `lang-bash`) | verified: mounts with a language |
+| Terminal | xterm.js + creack/pty | `zgui-terminal` with a `Transport` trait: `Pty` (local, `portable-pty`), `ReadWrite`, `Channels` | verified: mounts over a real PTY; `docker exec`/`sbx exec` terminals go through a custom `Transport` or a `Pty` running the command |
+| Markdown in answers | markdown-it + DOMPurify | **nothing ready-made**: build it with `pulldown-cmark` into zgui elements (issue #58) | to build |
+| Coloured code in answers | Shiki | `zgui-editor`'s tree-sitter, or `syntect`, to be measured (issue #59) | to decide |
+| Mermaid diagrams, SVG | Mermaid in the webview | `zgui-svg` (usvg) draws SVG; a Rust Mermaid renderer must produce it (issue #80) | to decide |
+| Native file dialog | Wails dialog | **not in zgui**: a separate crate such as `rfd` | to verify |
+| Drop of files | webview drop | window drop events exist in `zgui-platform-winit` / the event vocabulary | to verify |
+| Several windows | Wails windows | `use_windows`, `WindowOptions`, example `windows.rs` | exists |
+
+### 4. How the interface is tested
+
+Three layers exist and work in the sandbox without a display or a GPU (the probe has three passing tests):
+
+- `zgui-testkit-view`: mounts a view in a `Window`, runs frames, and exposes the tree (`text_content`, `classes`, `semantics`, `ui_state`, `node_count`), the transcript and a click/key dispatcher. This is the layer of most Sidekicks tests (issue #29).
+- `zgui-platform-headless`: the complete application pipeline without desktop or GPU: layout, accessibility, the application loop.
+- `zgui-testkit-scene`: the frame loop and a scene transcript, for painting and goldens.
+
+A view is never verified only by launching a window.
+
+### 5. Linux windowing
+
+`zgui` picks `zgui-platform-wayland` when `WAYLAND_DISPLAY` is set and `zgui-platform-winit` (X11, macOS, Windows) otherwise; `ZGUI_PLATFORM=winit|wayland` overrides it, and `ZGUI_BACKENDS=vulkan|gl|none` restricts the GPU backends. Both X11 and Wayland sessions are therefore supported by the same binary. A Linux package declares both sets of libraries.
+
+### 6. System libraries on Linux
+
+`cargo check` of the probe needed, on Debian trixie: `build-essential pkg-config libfontconfig-dev libfreetype-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libx11-dev libx11-xcb-dev libxcb1-dev libxcursor-dev libxi-dev libxrandr-dev libvulkan-dev libegl-dev libudev-dev libssl-dev` (the full set is installed by `scripts/setup-dev-env.sh`; the **minimal** subset was not bisected). Running a window additionally needs a Vulkan or GL driver at run time.
+
+## Not verified
+
+- **A real window on macOS, Windows and Linux.** In this sandbox a window cannot be shown: under Xvfb with `ZGUI_PLATFORM=winit`, zgui reaches the GPU step and fails with `GpuUnavailable`: the software Vulkan driver (lavapipe, `mesa-vulkan-drivers`) reports "Failed to detect any valid GPUs", and the GL adapter (llvmpipe) is rejected because the X11 surface is not compatible with it. This is a limit of the sandbox, not of zgui, but it means the owner has to run `spikes/zgui-probe` (`cargo run`) on the Mac, on Windows and on a Linux desktop and report in #18.
+- Native file dialogs, drop of files, `Resizable` and `Command` in a Sidekicks-like layout, performance of a long streamed Markdown message.
+
+## Consequences
+
+- The workspace manifest declares the zgui crates once, from git with no `rev`, and commits `Cargo.lock`.
+- `rust-toolchain.toml` pins stable; the sbxenv files and `scripts/setup-dev-env.sh` carry the system libraries.
+- Markdown rendering (#58), Mermaid (#80) and the native file dialog are risks that get their own spikes inside their issues, early in their milestones.
+- `spikes/zgui-probe` is deleted once the owner has reported the three systems; its three tests are the model for #29.
+- A zgui upgrade is a deliberate change (decision 1), never silent.

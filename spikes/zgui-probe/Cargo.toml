@@ -1,0 +1,24 @@
+# Throwaway probe of issue #18 (spike: validate zgui). Not part of the application: it is its own
+# workspace, and it is deleted once the decision is recorded in docs/adr/0002-ui-stack.md.
+[package]
+name = "zgui-probe"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+# No `rev`: zgui-editor and zgui-terminal depend on zgui from this same git source, and a second
+# source (a `rev`, a branch, crates.io) would link two copies of zgui whose types do not match.
+# The revision is pinned by Cargo.lock; `cargo update -p zgui` moves it.
+[dependencies]
+zgui = { git = "https://github.com/zortax/zgui" }
+zgui-ui = { git = "https://github.com/zortax/zgui" }
+zgui-ui-tokens = { git = "https://github.com/zortax/zgui" }
+zgui-editor = { git = "https://github.com/zortax/zgui-editor", features = ["lang-yaml", "lang-markdown", "lang-json", "lang-rust"] }
+zgui-terminal = { git = "https://github.com/zortax/zgui-terminal", features = ["pty"] }
+portable-pty = "0.9"
+
+[dev-dependencies]
+zgui-testkit-view = { git = "https://github.com/zortax/zgui" }
+zgui-platform-headless = { git = "https://github.com/zortax/zgui" }
