@@ -2,6 +2,10 @@
 //! and a terminal on a local shell. Run it with `cargo run` on each platform and report what you see
 //! in issue #18. On Linux under a compositor-less X session, set `ZGUI_PLATFORM=winit`.
 //!
+//! The text of the editor and of the terminal is the CSS `color` of the element and the editor's
+//! background is its `background`: with none set they draw black text (first macOS run, #18), so
+//! the probe takes them from the theme tokens.
+//!
 //! Two variables, to find out who decides the colours (issue #18, macOS: dark text on a dark
 //! background and no reaction to the system appearance):
 //!
@@ -40,15 +44,17 @@ fn Probe() -> impl IntoView {
                     }
                 }
                 Editor(class = "probe-editor", text = SAMPLE, language = "yaml")
-                Terminal(transport = transport)
+                Terminal(class = "probe-terminal", transport = transport)
             }
         }
     }
 }
 
 const STYLE: &str = css!(
-    ".probe { gap: 12px; padding: 12px; height: 100%; }
-    .probe-editor { height: 160px; }"
+    ".probe { gap: 12px; padding: 12px; height: 100%;
+        background: var(--zui-color-background); color: var(--zui-color-foreground); }
+    .probe-editor { height: 160px; background: var(--zui-color-card); }
+    .probe-terminal { background: var(--zui-color-card); --terminal-background: var(--zui-color-card); }"
 );
 
 /// The scheme named by `PROBE_SCHEME`; anything else is `system`.
