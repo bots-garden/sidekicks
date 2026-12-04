@@ -12,7 +12,8 @@
 6. **Documentation is bilingual** (`docs/en`, `docs/fr`, Diátaxis, `diataxis-doc` skill); ADRs are English only.
 7. **Check the sandbox before building.** Before the first `cargo` command of a session, run `scripts/setup-dev-env.sh --check`; if it reports something missing, run `scripts/setup-dev-env.sh` (it uses `sudo apt-get` and `cargo install`; if the network blocks a host, tell the user which one — the full list of hosts to allow and the `sbx policy allow network` command are in `docs/en/how-to/set-up-the-development-sandbox.md`). Do not work around a missing linker or library by other means, and do not run it when nothing is missing.
 8. **mini-me is handled apart.** The core product depends on nothing specific to the mini-me agent: it is an ordinary ACP agent, added through the configuration, and a Go-era configuration that declares one must load as is (strict parsing accepts its keys). Its creation assistant, its `org.mini-me/tools` protocol and its skills layout live in epic #118, milestone `v1.1.0 · mini-me`, after 1.0.0. Do not add mini-me special cases to the core crates.
-9. Creating things on GitHub (issues in bulk, tags, releases) and pushing are outward-facing: do them when asked, or when the workflow of the task plainly calls for them; show a plan before a batch.
+9. **Only agents that run in `sbx` sandboxes are handled** (decided 2026-12-04): described by an `sbxenv.yaml`, created and removed with `sbx env create/rm --force`, reached with `sbx exec -i <sandbox> <program>`. The demo agents are in `agents/`. Local agents and Docker container agents are out of scope: no `docker` code, no local-process runtime. How a Go-era configuration that declares one behaves is an open question for the owner (see `.memory/summary.md`).
+10. Creating things on GitHub (issues in bulk, tags, releases) and pushing are outward-facing: do them when asked, or when the workflow of the task plainly calls for them; show a plan before a batch.
 
 ## Architecture (planned; the ADRs decide)
 
@@ -27,8 +28,8 @@ A Cargo workspace that mirrors the Go packages, so the domain logic is testable 
 | `sidekicks-agents` | Agent processes: lazy start, limit, idle stop, states, logs. |
 | `sidekicks-acp` | ACP client over stdio; library types never leave this crate. |
 | `sidekicks-store` | History: channels, members, messages. |
-| `sidekicks-workspace` | An agent's folder, local / Docker container / sbx sandbox; terminals. |
-| `sidekicks-lifecycle`, `sidekicks-creator`, `sidekicks-sbxcreate` | Sandbox/container lifecycle and the creation assistants. |
+| `sidekicks-workspace` | An agent's folder (the host folder its sbx sandbox mounts) and its terminals (`sbx exec -it`). |
+| `sidekicks-lifecycle`, `sidekicks-creator`, `sidekicks-sbxcreate` | Sandbox lifecycle (`sbx env create/rm`) and the creation assistants. |
 | `sidekicks-config`, `sidekicks-events` | Configuration (load, validate, save, watch) and the event bus. |
 | `sidekicks-testkit` | Fake ACP agent, in-memory fakes, fixtures. |
 
