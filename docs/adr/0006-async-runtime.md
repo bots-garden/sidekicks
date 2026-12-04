@@ -1,6 +1,6 @@
 # ADR 0006 — Async runtime and the bridge between worker tasks and the UI thread
 
-- **Status**: proposed (2026-12-04) — measured headless on Linux; the parts that need a real window (wake-up of an idle window, layout and paint of a growing text, the close-request flow) are **not verified** and have a probe ready for the Mac (see "Not verified")
+- **Status**: proposed (2026-12-04) — measured headless on Linux, then run in a real window on the owner's Mac (macOS 27.2): see "Verified on the Mac". Waiting for the owner's acceptance
 - **Date**: 2026-12-04
 - **Issue**: [#21 — Spike: async runtime and the bridge between worker tasks and the zgui UI thread](https://github.com/bots-garden/sidekicks/issues/21)
 - **Builds on**: ADR 0002 (zgui), ADR 0003 (ACP client library)
@@ -72,9 +72,16 @@ Closing the window is a request (`on_close_request`, `CloseResponse::Veto`; `Win
 
 Bound: `2 × grace + afterStop timeout` whatever the agents do. With a paused clock the probe checks, with a good agent, a hung one and one with a hanging `afterStop`: every agent's `afterStop` starts after its own process ended or was killed, a hung agent is killed exactly at `grace`, a hanging `afterStop` is cut at its timeout, the whole quit lasts as long as the slowest agent, and the worst case (nothing answers) lasts exactly `5 + 5 + 30` virtual seconds for `grace = 5 s`. A second close request during the shutdown stays vetoed; the interface offers no "force quit" in 1.0.0 (to revisit if the 30 s is felt).
 
+## Verified on the Mac (owner, 2026-12-04, `cargo run --release --bin window`)
+
+- **An idle window redraws by itself when events arrive**: without touching the window, the counter climbed and the text scrolled. The platform wake-up path (`Ui` queue ping) works on macOS.
+- **The window was smooth.**
+- **The close flow works**: the first close does not close the window, "stopping agents…" appears, then the log of the three fake agents, and the application quits by itself after about 6 s.
+- **A first run showed only a black window**: the probe set no text colour or background, the same cause as in #18 (zgui draws black text unless the element sets a colour; the window is dark in dark mode). Fixed in the probe. For the application: every root element sets its colours from the theme tokens (ADR 0002, decision 7).
+
 ## Not verified
 
-- **A real window.** None can open in the sandbox. The probe `async-probe` has a binary for the Mac, `cargo run --release --bin window` (`RATE=5000` for ten times the load), which streams into a window and runs the close flow with fake agents. It is unverified there. Open points it answers: **does an idle window redraw by itself when events arrive** (the headless frames of the tests are driven by a loop, so the platform wake-up path, `ping`, is untested), the cost of layout and paint for a text that grows, and whether the veto-then-`quit` flow closes the window cleanly on macOS.
+- **The size of the window's load.** The owner reported the window smooth; the p99 latency shown in the HUD was not reported, and whether `RATE=5000` was run was not stated.
 - **macOS, Windows and Linux desktop.** Everything ran on Linux, headless.
 - **Frames at the level measured**: the flush only (no style, layout or paint, no GPU). The numbers show the bridge is not the bottleneck; they say nothing about what a conversation of long messages costs to draw (the conversation view issues).
 - **`tokio::process`** and **file watchers** (`notify`) were not tried: the ACP crate spawns its own process (ADR 0003) and zgui-terminal uses its own PTY threads. Both are expected to be thread-based and agnostic; to confirm in #45 and the configuration watcher.
