@@ -29,5 +29,5 @@ Also open: #117 (study how to simplify the local CI), Ready.
 - The original Go repo is only reachable after a firewall approval for git.rickub.com / rickub.com; clone it outside the repo.
 - Real agent tests (`mm`) must never run more than two agents at once.
 
-## Work in flight: issue #20 (history store spike), branch `20-store-spike` (added late 2026-12-04)
-Probe and ADR 0005 committed (41b7c2c). **Waiting for the owner**: (1) accept ADR 0005 (redb) or pick SQLite; (2) decide whether Go histories are imported (#67; recommend no); (3) optionally rerun `store-probe latency|crash` on the Mac. Then: flip the ADR to *accepted*, tick and close #20, move #65 to Ready if its other dependencies allow. Not done: comment on #20 and ticking its criteria (see GitHub). Traps: save measurement output to files (I lost the first run); `bc` is not installed; branch chain is long and all local (… → `120-setup-script-macos` → `20-store-spike`), nothing pushed. Remaining spike: #21 (async runtime).
+## Done: issue #20 (history store spike), branch `20-store-spike`
+ADR 0005 accepted by the owner (redb, no Go-history import); #20 closed, #67 closed not planned, #65 updated. `spikes/store-probe` stays until #65 ports its kill test and trait, then #65 deletes it. Remaining spike: #21 (async runtime), only with the owner's go. Traps: save measurement output to files; `bc` is absent; the branch chain is long and all local (… → `120-setup-script-macos` → `20-store-spike`), nothing pushed.

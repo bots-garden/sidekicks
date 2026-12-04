@@ -1,6 +1,6 @@
 # ADR 0005 — The history store: redb, behind a small trait
 
-- **Status**: proposed (2026-12-04) — measured on Linux (arm64, a sandbox); not run on macOS yet (see "Not verified"). The migration question (decision 5) is the owner's.
+- **Status**: accepted (2026-12-04) — redb chosen and no import of Go histories, both by the owner. Measured on Linux (arm64, a sandbox); not run on macOS yet (see "Not verified").
 - **Date**: 2026-12-04
 - **Issue**: [#20 — Spike: embedded store for the history](https://github.com/bots-garden/sidekicks/issues/20)
 - **Replaces**: the history store of the Go version
@@ -98,9 +98,9 @@ One ordered key space in a single table, keys are UTF-8 strings, values are JSON
 
 On `OpenError::Locked` the application shows a message that says another instance is using the history, and offers to **continue with a history held in memory only** (it is lost on exit, and the window says so) instead of refusing to start or, worse, opening the file anyway. The exact screens belong to #65 and the interface issues that follow. Any other open error is shown as is, with the path of the store.
 
-### 5. Migrating a Go-era history: recommend a clean start (owner to decide)
+### 5. No migration of Go-era histories (decided by the owner, 2026-12-04)
 
-The Go store is not readable by the Rust one; moving existing conversations means an export tool on the Go side and an importer here. **Recommendation: no migration for 1.0.0.** The configuration, which people spend time on, loads unchanged (rule 5 of the project); the history of conversations is rebuilt by the agents' own sessions and is not the part of the data people maintain. If the owner wants the history kept, it is a separate ticket (an exporter in the Go version writing JSON lines, an importer in `sidekicks-store` using the same key layout) and that ticket already exists: **#67 — Import of histories written by the Go application (if decided)**. **This is the owner's decision and is open**; the layout above must be fixed before #67 can be written either way.
+The Go store (Pebble) is not readable by the Rust one, and **histories written by the Go application are not imported**: the Rust version starts with an empty history. The configuration, which people spend time on, still loads unchanged (rule 5 of the project). Issue #67 (import of Go histories) is closed as not planned. If the need comes back, it is a new ticket: an exporter in the Go version writing JSON lines, and an importer in `sidekicks-store` using the key layout above.
 
 ## Not verified
 
@@ -117,4 +117,4 @@ The Go store is not readable by the Rust one; moving existing conversations mean
 - `deny.toml` needs nothing beyond the permissive licences already accepted.
 - The `Store` trait, the key helpers and the data generator of `spikes/store-probe` are the seed of #65 (store), #66 (search) and `sidekicks-testkit`'s in-memory store (#28); the crash, lock and latency commands remain a useful regression harness while #65 is built. `spikes/store-probe` is deleted by #65 once they are ported.
 - The application sets an explicit redb cache size and handles `OpenError::Locked` (decision 4).
-- #65, #66 (search) and #68 (unseen context) are adjusted to the key layout above. The migration question (decision 5) gates #67 only; it does not block #65.
+- #65, #66 (search) and #68 (unseen context) are adjusted to the key layout above. #67 is closed (decision 5).
