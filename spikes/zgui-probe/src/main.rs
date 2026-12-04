@@ -53,8 +53,8 @@ fn Probe() -> impl IntoView {
 const STYLE: &str = css!(
     ".probe { gap: 12px; padding: 12px; height: 100%;
         background: var(--zui-color-background); color: var(--zui-color-foreground); }
-    .probe-editor { height: 160px; background: var(--zui-color-card); }
-    .probe-terminal { background: var(--zui-color-card); --terminal-background: var(--zui-color-card); }"
+    .probe-editor { height: 160px; min-height: 160px; flex-shrink: 0; background: var(--zui-color-card); }
+    .probe-terminal { flex: 1; min-height: 0; background: var(--zui-color-card); --terminal-background: var(--zui-color-card); }"
 );
 
 /// The scheme named by `PROBE_SCHEME`; anything else is `system`.
