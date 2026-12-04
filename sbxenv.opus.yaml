@@ -17,9 +17,10 @@ additionalWorkspaces:
 #   scripts/setup-dev-env.sh          # C toolchain, zgui system libraries, cargo-deny, cargo-nextest, qlty
 #   scripts/setup-dev-env.sh --check  # only report what is missing
 #
-# Hosts the sandbox must be allowed to reach for it (sbx policy allow network --sandbox <name> …):
-# index.crates.io, static.crates.io, github.com, qlty.sh, qlty-releases.s3.amazonaws.com.
-# To read the original Go project: git.rickub.com, rickub.com.
+# Hosts the sandbox must be allowed to reach (sbx policy allow network --sandbox <name> …):
+# github.com, api.github.com, index.crates.io, static.crates.io, qlty.sh, qlty-releases.s3.amazonaws.com.
+# The full list, the reasons, the optional hosts and the GitHub secret:
+# docs/en/how-to/set-up-the-development-sandbox.md
 kits:
   - docker.io/k33g/go-toolchain-kit:0.2.4
   - docker.io/k33g/rust-toolchain-kit:0.2.4

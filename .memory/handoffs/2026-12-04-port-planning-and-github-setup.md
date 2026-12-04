@@ -12,7 +12,7 @@ Planning is done and on GitHub; no code exists. Read `summary.md` for the tracki
 Probe, ADR 0002 and the #18 comment are done and committed on the branch. **Waiting for the owner**: run `cd spikes/zgui-probe && cargo run` on macOS, Windows and a Linux desktop and report in #18; then flip ADR 0002 to *accepted*, close #18, delete `spikes/zgui-probe`, and move #23/#21 (they depend on #18) to Ready. A real window cannot open in this sandbox (GPU), see summary.
 mini-me is now apart (milestone v1.1.0, epic #118): see summary. Branch `chore/mini-me-scope` carries the doc changes, not pushed. Before #32, read the mini-me config keys from the Go `internal/config`.
 ## Work in flight: issue #19 (ACP spike), branch `19-acp-spike`
-Probe and ADR 0003 are committed. **Waiting for the owner**: run `spikes/acp-probe` against the real agents (commands in the #19 comment) and report in #19; then flip ADR 0003 to *accepted*, close #19, delete `spikes/acp-probe` (its fake agent moves to #28), and move #39 to Ready if #28 allows. Also ask the owner to allow `qlty.sh` in the sandbox policy (see summary).
+Probe and ADR 0003 are committed. **Waiting for the owner**: run `spikes/acp-probe` against the real agents (commands in the #19 comment) and report in #19; then flip ADR 0003 to *accepted*, close #19, delete `spikes/acp-probe` (its fake agent moves to #28), and move #39 to Ready if #28 allows.
 Also open: #117 (study how to simplify the local CI), Ready.
 
 ## Next steps
