@@ -19,6 +19,9 @@ CHECK=0
 [ "${1:-}" = "--check" ] && CHECK=1
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+
+# `cargo install` puts its binaries here; a fresh shell does not always have the folder on PATH.
+export PATH="$HOME/.cargo/bin:$HOME/.qlty/bin:$PATH"
 missing=0
 
 say() { printf 'setup-dev-env: %s\n' "$*" >&2; }
@@ -68,7 +71,7 @@ if ! command -v qlty >/dev/null 2>&1 && [ ! -x "$HOME/.qlty/bin/qlty" ]; then
   missing=1
   say "qlty missing"
   if [ "$CHECK" -eq 0 ]; then
-    "$ROOT/.claude/skills/quality/scripts/install_qlty.sh"
+    bash "$ROOT/.claude/skills/quality/scripts/install_qlty.sh"
   fi
 fi
 
