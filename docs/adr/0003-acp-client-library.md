@@ -1,6 +1,6 @@
 # ADR 0003 — ACP client: the `agent-client-protocol` crate
 
-- **Status**: proposed — verified against a fake agent and a hand-written agent; the real agents of `agents/` (run with `sbx exec -i …`) are still to be run by the owner (see "Not verified")
+- **Status**: proposed — verified against a fake agent, a hand-written agent and, on the owner's Mac (2026-12-04), the real Claude agent through `sbx exec -i`; the other demo agents, a permission request and `session/cancel` on a real agent are still to be run (see "Not verified")
 - **Date**: 2026-12-04
 - **Issue**: [#19 — Spike: choose the ACP client library for Rust](https://github.com/bots-garden/sidekicks/issues/19)
 - **Replaces**: `github.com/coder/acp-go-sdk` v0.13.5 of the Go version (its ADR 0001 targets protocol v1)
@@ -46,6 +46,11 @@ Rules that follow:
 
 What `AcpAgent` brings: the child starts in its own process group and is stopped with `SIGTERM` to the group then `SIGKILL` after a grace period (so a wrapper such as `sbx exec` does not leave orphans); a non-zero exit is reported with the tail of stderr; `with_debug` hands every line, stderr included, to a callback, which feeds the per-agent logs of #45. The probe's `run()` uses it with the fake agent and the hand-written agent.
 
+**Verified with a real agent (2026-12-04, the owner's Mac, `agents/claude`, `sbx exec -i claude claude-agent-acp`).** `initialize`, `session/new` and a prompt run through `AcpAgent` over `sbx exec -i`; the agent identifies itself as `@agentclientprotocol/claude-agent-acp`, answers protocol version **1**, streams three chunks (`Hello! How` / ` can` / ` I help you today?`) and stops with `EndTurn`. Two facts for the code that builds the session:
+
+- **The `cwd` of `session/new` must be a folder that exists inside the sandbox.** The agent checks it on its side and answers a typed error (`Invalid params: cwd does not exist on the machine running the agent`) otherwise: the probe's own working directory was refused, and so was a path through `..` (it goes through folders the sandbox does not mount). The agent's workspace as an absolute, normalised path was accepted, so on this Mac the sandbox sees the mounted folder at the same path as the host. `sidekicks-workspace` (#87) and `sidekicks-acp` pass that path and never a relative or `..` path.
+- The error came back as an ordinary JSON-RPC error on one request and the connection was intact: the "an error is a normal outcome" rule holds with a real agent.
+
 Two limits to design around, both for the issues that follow:
 
 - Ending the `sbx exec` client does not necessarily end the program it started inside the sandbox (the Go version found the same with `docker exec`, ADR 0007). The stop sequence of #39 closes stdin first, and the sandbox lifecycle (#86) is where a stuck agent is dealt with.
@@ -65,8 +70,8 @@ Two limits to design around, both for the issues that follow:
 
 ## Not verified
 
-- **No real agent was run, and `sbx` is not installed in the sandbox.** Whether `sbx exec -i <sandbox> <program>` carries the stdio of an ACP agent unchanged (it did in the Go version) is therefore not checked here. The demo agents in `agents/` are the ones to test: after `cd agents/<name> && sbx env create --force`, `cargo run --manifest-path <repo>/spikes/acp-probe/Cargo.toml -- sbx exec -i <name> <program>` runs `initialize`, `session/new` and one prompt (`PROMPT="…"` changes the text) and prints the agent name, the protocol version answered, the streamed text and the stop reason. The owner is asked to run it for each agent and report in #19.
-- Windows and macOS: the probe was built and tested on Linux only. The crate has Windows-specific code (it hides the console window of the child) that was not exercised.
+- **Only one real agent was run: Claude (`claude-agent-acp`), on macOS.** `sbx` is not installed in the development sandbox, so everything real goes through the owner's Mac. Still to run, each with `ACP_CWD=<absolute path of the agent's workspace> cargo run -q -- sbx exec -i <sandbox> <program>` from `spikes/acp-probe`: `antigravity` (`agy acp`), `codex` and `mini-me` (the program is not recorded yet), and the other agents named in #19 if available. Also not run on a real agent: a **permission request** (a prompt that makes the agent write a file shows it in the report), **`session/cancel`**, an agent that answers another protocol version, and whether the `sbx exec` process and the program inside end when the client ends.
+- Windows: the probe was built and tested on Linux and macOS (the three tests pass on both). The crate has Windows-specific code (it hides the console window of the child) that was not exercised; Windows is verified after 1.0.0 (#121).
 - Client capabilities (`fs/*`, `terminal/*`), `session/load`, modes and config options, and the client capability that tells an agent that elicitation is supported: typed in the crate, not exercised.
 - Protocol v2 (Preview), and the rendering of very long streamed messages.
 - A raw handler for unknown updates (decision 3).
