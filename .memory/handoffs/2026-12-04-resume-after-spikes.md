@@ -12,7 +12,7 @@ Written because the owner is leaving and stopping the sandbox. Read `summary.md`
 3. Then #25 (events, seed `spikes/async-probe`), #28 (testkit, seed `spikes/acp-probe` fake agent), #45/#39 as the issues say.
 
 ## Waiting on the owner
-- **#120** (macOS setup script): run `scripts/setup-dev-env.sh` on the Mac and tick its criteria, then PR/close. Open.
+- **#120** (macOS setup script): the owner ran it on the Mac ("everything is in place"); criteria macOS path, Linux unchanged and how-to ticked. Still open: `--check` reporting of missing items and the blocked-registry message (only stub-tested, failure paths not reproduced on the Mac) and the definition of done (`make check`). Owner to decide whether to close it on the stub evidence; needs a PR (`Closes #120`) since nothing is pushed.
 - **ADR 0002** acceptance (needs Windows/Linux, or a decision to accept on macOS only) and closing #18.
 - **#26** licence question; the 31 December deadline realism; Project views (Board, Table by milestone, Epics) not created in the UI; stale Start/Target dates of #88/#93 to clear in the UI.
 - **Not done, awaiting the owner's go**: move #96 (Windows packages) and #97 (Linux packages) out of v1.0.0, adjust #31 (CI on three OSes, v0.2.0) and #18's criteria after the macOS-only decision.
