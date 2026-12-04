@@ -1,6 +1,6 @@
 # ADR 0003 — ACP client: the `agent-client-protocol` crate
 
-- **Status**: proposed — verified against a fake agent, a hand-written agent and, on the owner's Mac (2026-12-04), the four demo agents through `sbx exec -i` / `sbx env exec -i`; a permission request and `session/cancel` on a real agent are not verified (see "Not verified")
+- **Status**: accepted (2026-12-04) — verified against a fake agent, a hand-written agent and, on the owner's Mac (2026-12-04), the four demo agents through `sbx exec -i` / `sbx env exec -i`; a permission request and `session/cancel` on a real agent are not verified (see "Not verified")
 - **Date**: 2026-12-04
 - **Issue**: [#19 — Spike: choose the ACP client library for Rust](https://github.com/bots-garden/sidekicks/issues/19)
 - **Replaces**: `github.com/coder/acp-go-sdk` v0.13.5 of the Go version (its ADR 0001 targets protocol v1)
@@ -90,4 +90,4 @@ Two limits to design around, both for the issues that follow:
 - `sidekicks-acp` starts the agent with `AcpAgent` from a command that `sidekicks-agents` and `sidekicks-workspace` build (`sbx exec -i <sandbox> <program>`); `ByteStreams` stays the escape hatch.
 - Elicitation uses the standard schema types; the extension mechanism is kept for `_trust/decision` and, later, `org.mini-me/tools` (epic #118).
 - Every handler that needs the user answers from a spawned task.
-- `spikes/acp-probe` is deleted once the owner has reported on the real agents; its fake agent and scenario move into `sidekicks-testkit` (#28).
+- `spikes/acp-probe` stays as the seed of #28 and #39 (its fake agent and scenario move into `sidekicks-testkit`, #28) and is deleted by the last of them. A permission request and `session/cancel` against a real agent are checked in #39.
