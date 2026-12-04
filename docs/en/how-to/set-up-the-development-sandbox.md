@@ -33,6 +33,15 @@ The sandbox firewall blocks every host that is not allowed, so a missing rule sh
 
 5. **Check.** Inside the sandbox, run `scripts/setup-dev-env.sh --check`. It prints nothing missing and exits with 0 when the sandbox is ready.
 
+## On a Mac
+
+The steps above are for the Docker sandbox. On a Mac, which runs the application itself, run `scripts/setup-dev-env.sh` straight on the machine:
+
+1. **Command line tools.** zgui needs only the compiler and the linker of the Xcode command line tools. If the script says they are missing, run `xcode-select --install`, wait for the dialog to finish, then run the script again. No other system library is needed, and none of the firewall rules above applies.
+2. **Rust.** `rustc --version` must answer; install a stable toolchain with `rustup` otherwise.
+3. **The tools.** `scripts/setup-dev-env.sh` installs `cargo-deny`, `cargo-nextest` and qlty; `scripts/setup-dev-env.sh --check` only reports what is missing.
+4. **If `cargo install` or `cargo build` cannot reach its registry.** Some company machines send every crates.io download through a registry of their own (`[source.crates-io] replace-with = …` in `~/.cargo/config.toml`). Such a registry needs the company network or VPN: connect to it, then run `cargo fetch` in a probe or the workspace to check. Do not remove the replacement; ask whoever set it up if the registry stays unreachable.
+
 ## Variants
 
 - **Several sandboxes.** Drop `--sandbox <sandbox-name>` from the `allow` command (or from the `secret set` command) to apply the rule to all of them.

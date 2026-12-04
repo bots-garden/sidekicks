@@ -33,6 +33,15 @@ Le pare-feu du sandbox bloque tout hôte qui n'est pas autorisé : une règle ma
 
 5. **Vérifiez.** Dans le sandbox, lancez `scripts/setup-dev-env.sh --check`. Il n'affiche rien de manquant et se termine avec le code 0 quand le sandbox est prêt.
 
+## Sur un Mac
+
+Les étapes ci-dessus concernent le sandbox Docker. Sur un Mac, qui exécute l'application lui-même, lancez `scripts/setup-dev-env.sh` directement sur la machine :
+
+1. **Outils en ligne de commande.** zgui n'a besoin que du compilateur et de l'éditeur de liens des outils en ligne de commande Xcode. Si le script dit qu'ils manquent, lancez `xcode-select --install`, attendez la fin de la boîte de dialogue, puis relancez le script. Aucune autre bibliothèque système n'est nécessaire, et aucune des règles de pare-feu ci-dessus ne s'applique.
+2. **Rust.** `rustc --version` doit répondre ; sinon installez une chaîne stable avec `rustup`.
+3. **Les outils.** `scripts/setup-dev-env.sh` installe `cargo-deny`, `cargo-nextest` et qlty ; `scripts/setup-dev-env.sh --check` signale seulement ce qui manque.
+4. **Si `cargo install` ou `cargo build` n'atteint pas son registre.** Certaines machines d'entreprise envoient tous les téléchargements de crates.io vers un registre à elles (`[source.crates-io] replace-with = …` dans `~/.cargo/config.toml`). Un tel registre demande le réseau de l'entreprise ou le VPN : connectez-vous, puis lancez `cargo fetch` dans une sonde ou dans le workspace pour vérifier. Ne retirez pas le remplacement ; demandez à la personne qui l'a mis en place si le registre reste injoignable.
+
 ## Variantes
 
 - **Plusieurs sandboxes.** Retirez `--sandbox <nom-du-sandbox>` de la commande `allow` (ou de la commande `secret set`) pour appliquer la règle à tous.
