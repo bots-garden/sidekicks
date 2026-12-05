@@ -10,6 +10,7 @@ For people who develop Sidekicks:
 - [How to test the spikes (test guide, 2026-12-04 16:50)](how-to/test-2026-12-04-1650-how-to-test-the-spikes.md): run the three probes, what you should see, and the checks only the owner can do on a real machine.
 - [How to test the real agents (test guide, 2026-12-04 17:55)](how-to/test-2026-12-04-1755-how-to-test-the-real-agents.md): the ACP probe against Claude, Antigravity, Codex and mini-me, command by command (superseded by the next entry).
 - [How to test the real agents with `sbx env` (test guide, 2026-12-04 18:20)](how-to/test-2026-12-04-1820-how-to-test-the-real-agents-with-sbx-env.md): the same, started from each agent's `sbxenv.yaml` with `sbx env create`, `exec` and `rm`.
+- [How to test the async probe (test guide, 2026-12-04 19:00)](how-to/test-2026-12-04-1900-how-to-test-the-async-probe.md): the automated checks of issue #21 and the real-window checks only the owner can do on a Mac.
 
 ## Architecture decisions
 

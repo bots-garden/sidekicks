@@ -1,0 +1,23 @@
+# Throwaway probe of issue #21 (spike: async runtime and the bridge between worker tasks and the
+# zgui UI thread). Not part of the application: it is its own workspace, and it is deleted once the
+# decision is recorded in docs/adr/0006-async-runtime.md.
+[package]
+name = "async-probe"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+# Same git source as spikes/zgui-probe (no `rev`: a second source would link two copies of zgui).
+[dependencies]
+zgui = { git = "https://github.com/zortax/zgui", features = ["tokio"] }
+# The "domain" side: no zgui in src/domain.rs. Channels and timers that need no runtime.
+async-channel = "2"
+futures = "0.3"
+tokio = { version = "1", features = ["rt-multi-thread", "sync", "time", "macros", "test-util"] }
+# The ACP probe of spike #19, as the stand-in for a domain crate that talks to an agent.
+acp-probe = { path = "../acp-probe" }
+
+[dev-dependencies]
+zgui-testkit-view = { git = "https://github.com/zortax/zgui" }
