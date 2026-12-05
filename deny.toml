@@ -11,7 +11,16 @@ all-features = true
 # Every advisory of the RustSec database fails the check, unmaintained crates included.
 unmaintained = "all"
 yanked = "deny"
-ignore = []
+# Unmaintained crates under zgui's dependencies, with no fixed version (owner, 2026-12-05).
+# Each is looked at again on the date given; a vulnerability (not unmaintained) still fails.
+ignore = [
+    { id = "RUSTSEC-2024-0436", reason = "paste, transitive via zgui, no fix; review 2027-03-01" },
+    { id = "RUSTSEC-2025-0141", reason = "bincode, transitive via zgui, no fix; review 2027-03-01" },
+    { id = "RUSTSEC-2026-0192", reason = "ttf-parser, transitive via zgui, no fix; review 2027-03-01" },
+    { id = "RUSTSEC-2026-0370", reason = "zvariant, transitive via zgui (winit/zbus), no fix; review 2027-03-01" },
+    { id = "RUSTSEC-2026-0371", reason = "zbus_names, transitive via zgui (winit/zbus), no fix; review 2027-03-01" },
+    { id = "RUSTSEC-2026-0372", reason = "zvariant_derive, transitive via zgui (winit/zbus), no fix; review 2027-03-01" },
+]
 
 [licenses]
 # Permissive licences only. Add one when a dependency needs it, with the dependency named in the
@@ -22,6 +31,18 @@ allow = [
     "Unicode-3.0",
     # foldhash (through serde_json, with agent-client-protocol, #28): permissive, OSI-approved.
     "Zlib",
+    # Brought by zgui (#48), all permissive and OSI-approved: arrayref (BSD-2-Clause),
+    # tiny-skia, tiny-skia-path (BSD-3-Clause), libloading (ISC), clipboard-win, error-code
+    # (BSL-1.0).
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "BSL-1.0",
+    # Servo's CSS engine under zgui-css (stylo, stylo_*, cssparser, cssparser-macros, selectors,
+    # app_units, dtoa-short, to_shmem, to_shmem_derive, uluru): a file-level copyleft. Sidekicks
+    # stays MIT; changes to those files would have to be published, and the licence ships with
+    # the packages. Accepted by the owner on 2026-12-05.
+    "MPL-2.0",
 ]
 confidence-threshold = 0.9
 
@@ -39,5 +60,5 @@ allow-wildcard-paths = true
 unknown-registry = "deny"
 unknown-git = "deny"
 allow-registry = ["https://github.com/rust-lang/crates.io-index"]
-# Git sources are added with the first crate that needs one (zgui, ADR 0002).
-allow-git = []
+# zgui (and later its editor and terminal) come from git (ADR 0002).
+allow-git = ["https://github.com/zortax/zgui"]

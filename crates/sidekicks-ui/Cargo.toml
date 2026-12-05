@@ -13,3 +13,9 @@ workspace = true
 
 [dependencies]
 sidekicks-app.workspace = true
+zgui.workspace = true
+zgui-ui.workspace = true
+zgui-ui-tokens.workspace = true
+
+[dev-dependencies]
+zgui-testkit-view.workspace = true
