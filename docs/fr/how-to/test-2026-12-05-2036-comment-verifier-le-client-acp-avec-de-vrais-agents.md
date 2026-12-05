@@ -1,5 +1,7 @@
 # Comment vérifier le client ACP avec de vrais agents (guide de test, 2026-12-05 2036)
 
+> **Remplacé en partie** (2026-12-06) : les commandes des vrais agents sont dans [le guide du 2026-12-06](./test-2026-12-06-0048-comment-reverifier-le-client-acp-avec-de-vrais-agents.md) — `mm` n'a pas d'option `-w`, et Claude ne demande jamais de permission.
+
 Ce guide s'adresse au propriétaire, sur le Mac, avec les agents de démonstration de `agents/`. Il vérifie les deux critères du ticket #39 que le faux agent ne peut pas vérifier : la poignée de main avec un vrai agent (dont `mm`), et une demande de permission répondue en retard pendant que `session/cancel` termine le tour. Il s'applique à `main` après la fusion de #39 ; il n'est pas modifié ensuite.
 
 ## Avant de commencer

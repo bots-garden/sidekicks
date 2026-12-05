@@ -1,5 +1,7 @@
 # What the owner checks before v0.1.0 (test guide, 2026-12-05)
 
+> **Superseded in part** (2026-12-06): the real-agent commands are in [the guide of 2026-12-06](./test-2026-12-06-0048-how-to-recheck-the-acp-client-with-real-agents.md) — `mm` has no `-w` option, and Claude never asks a permission.
+
 Everything the sandbox cannot check, in one place, in the order to do it. It applies to `main` after the merge of #116; it is not edited afterwards. Each part says what to report and where. Once parts 1 to 3 are reported, the release 0.1.0 (#109) can be published.
 
 ## 0. Before you start (on the Mac)

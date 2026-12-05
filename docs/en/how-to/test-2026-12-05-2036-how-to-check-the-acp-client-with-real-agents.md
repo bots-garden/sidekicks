@@ -1,5 +1,7 @@
 # How to check the ACP client with real agents (test guide, 2026-12-05 2036)
 
+> **Superseded in part** (2026-12-06): the real-agent commands are in [the guide of 2026-12-06](./test-2026-12-06-0048-how-to-recheck-the-acp-client-with-real-agents.md) — `mm` has no `-w` option, and Claude never asks a permission.
+
 This guide is for the owner, on the Mac, with the demo agents of `agents/`. It checks the two criteria of issue #39 that the fake agent cannot: the handshake with a real agent (`mm` among them), and a permission request answered late while `session/cancel` ends the turn. It applies to commit `main` after the merge of #39; it is not edited afterwards.
 
 ## Before you start
