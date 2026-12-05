@@ -1,5 +1,7 @@
 # Ce que le propriétaire vérifie avant la v0.1.0 (guide de test, 2026-12-05)
 
+> **Remplacé en partie** (2026-12-06) : les commandes des vrais agents sont dans [le guide du 2026-12-06](./test-2026-12-06-0048-comment-reverifier-le-client-acp-avec-de-vrais-agents.md) — `mm` n'a pas d'option `-w`, et Claude ne demande jamais de permission.
+
 Tout ce que le sandbox ne peut pas vérifier, en un seul endroit, dans l'ordre où le faire. Ce guide s'applique à `main` après la fusion de #116 ; il n'est pas modifié ensuite. Chaque partie dit quoi rapporter et où. Une fois les parties 1 à 3 rapportées, la version 0.1.0 (#109) peut être publiée.
 
 ## 0. Avant de commencer (sur le Mac)

@@ -6,6 +6,7 @@ Organised with the [Diátaxis](https://diataxis.fr) method, in four kinds of pag
 
 For people who develop Sidekicks:
 
+- [How to re-check the ACP client with real agents (test guide, 2026-12-06)](how-to/test-2026-12-06-0048-how-to-recheck-the-acp-client-with-real-agents.md): replaces part 1 of the next entry (`--workdir`, a cancel that works with Claude).
 - [What the owner checks before v0.1.0 (test guide, 2026-12-05)](how-to/test-2026-12-05-2324-what-the-owner-checks-before-v0.1.0.md): **start here** — real agents (#39), the window (#48, #49), the development kit (#116), in one page.
 - [How to run the tests](how-to/run-the-tests.md): `make check`, focused runs, and what to do when a check fails.
 - [How to check the window on the Mac (test guide, 2026-12-05)](how-to/test-2026-12-05-2132-how-to-check-the-window-on-the-mac.md): title bar, colours, resizing, panels and the saved layout (issues #48, #49).

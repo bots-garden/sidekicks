@@ -47,14 +47,50 @@ impl AgentCommand {
 
     /// The command that runs `program` (with `args`) inside the sandbox of the agent whose
     /// folder is `folder`: `sbx env exec -i <folder> -- <program> <args>…`. `sbx` finds the
-    /// sandbox from the `sbxenv.yaml` of the folder (ADR 0003).
+    /// sandbox from the `sbxenv.yaml` of the folder (ADR 0003). The program starts in the
+    /// sandbox's default folder; see [`AgentCommand::sbx_in`] to choose it.
     pub fn sbx<I, S>(folder: &Path, program: &str, args: I) -> Self
     where
         I: IntoIterator<Item = S>,
         S: Into<String>,
     {
-        Self::new("sbx")
-            .args(["env", "exec", "-i"])
+        Self::sbx_command(folder, None, program, args)
+    }
+
+    /// The same, with the program started in `workdir`: `sbx env exec -i -w <workdir> <folder>
+    /// -- <program> <args>…`. `workdir` must exist inside the sandbox (the sandbox mounts the
+    /// agent's workspace at the same path). `mm` needs it: it reads `.mm/agent.yaml` from the
+    /// folder it starts in.
+    ///
+    /// ```
+    /// use sidekicks_acp::AgentCommand;
+    /// use std::path::Path;
+    ///
+    /// let folder = Path::new("/agents/mini-me");
+    /// let mm = AgentCommand::sbx_in(folder, folder, "mm", ["--acp"]);
+    /// assert_eq!(
+    ///     mm.to_string(),
+    ///     "sbx env exec -i -w /agents/mini-me /agents/mini-me -- mm --acp"
+    /// );
+    /// ```
+    pub fn sbx_in<I, S>(folder: &Path, workdir: &Path, program: &str, args: I) -> Self
+    where
+        I: IntoIterator<Item = S>,
+        S: Into<String>,
+    {
+        Self::sbx_command(folder, Some(workdir), program, args)
+    }
+
+    fn sbx_command<I, S>(folder: &Path, workdir: Option<&Path>, program: &str, args: I) -> Self
+    where
+        I: IntoIterator<Item = S>,
+        S: Into<String>,
+    {
+        let mut command = Self::new("sbx").args(["env", "exec", "-i"]);
+        if let Some(workdir) = workdir {
+            command = command.arg("-w").arg(workdir.display().to_string());
+        }
+        command
             .arg(folder.display().to_string())
             .arg("--")
             .arg(program)
@@ -119,11 +155,7 @@ mod tests {
 
     #[test]
     fn the_sbx_command_puts_the_program_after_the_double_dash() {
-        let mm = AgentCommand::sbx(
-            Path::new("/agents/mini-me"),
-            "mm",
-            ["--acp", "-w", "/agents/mini-me"],
-        );
+        let mm = AgentCommand::sbx(Path::new("/agents/mini-me"), "mm", ["--acp", "--debug"]);
         assert_eq!(mm.program(), "sbx");
         assert_eq!(
             mm.arguments(),
@@ -135,8 +167,30 @@ mod tests {
                 "--",
                 "mm",
                 "--acp",
+                "--debug"
+            ]
+        );
+    }
+
+    #[test]
+    fn the_working_folder_goes_to_sbx_before_the_sandbox_folder() {
+        let claude = AgentCommand::sbx_in(
+            Path::new("/agents/claude"),
+            Path::new("/agents/claude/workspace"),
+            "claude-agent-acp",
+            Vec::<String>::new(),
+        );
+        assert_eq!(
+            claude.arguments(),
+            [
+                "env",
+                "exec",
+                "-i",
                 "-w",
-                "/agents/mini-me"
+                "/agents/claude/workspace",
+                "/agents/claude",
+                "--",
+                "claude-agent-acp"
             ]
         );
     }
