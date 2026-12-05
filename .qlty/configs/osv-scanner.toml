@@ -7,3 +7,33 @@
 id = "RUSTSEC-2026-0543"
 ignoreUntil = 2027-03-01
 reason = "chrono is unmaintained (no fixed version). It is in Cargo.lock only as an optional dependency of serde_with (through agent-client-protocol-schema) and is not built: `cargo tree -i chrono --target all -e all` prints nothing (checked 2026-12-05, #28)."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2024-0436"
+ignoreUntil = 2027-03-01
+reason = "paste is unmaintained, with no fixed version; it is a transitive dependency of zgui (ADR 0002). Accepted by the owner on 2026-12-05, same entry in deny.toml."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2025-0141"
+ignoreUntil = 2027-03-01
+reason = "bincode is unmaintained, with no fixed version; it is a transitive dependency of zgui (ADR 0002). Accepted by the owner on 2026-12-05, same entry in deny.toml."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0192"
+ignoreUntil = 2027-03-01
+reason = "ttf-parser is unmaintained, with no fixed version; it is a transitive dependency of zgui (ADR 0002). Accepted by the owner on 2026-12-05, same entry in deny.toml."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0370"
+ignoreUntil = 2027-03-01
+reason = "zvariant is unmaintained, with no fixed version; it is a transitive dependency of zgui (ADR 0002). Accepted by the owner on 2026-12-05, same entry in deny.toml."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0371"
+ignoreUntil = 2027-03-01
+reason = "zbus_names is unmaintained, with no fixed version; it is a transitive dependency of zgui (ADR 0002). Accepted by the owner on 2026-12-05, same entry in deny.toml."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0372"
+ignoreUntil = 2027-03-01
+reason = "zvariant_derive is unmaintained, with no fixed version; it is a transitive dependency of zgui (ADR 0002). Accepted by the owner on 2026-12-05, same entry in deny.toml."

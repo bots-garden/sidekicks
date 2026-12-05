@@ -18,6 +18,7 @@ Pour les personnes qui développent Sidekicks :
 
 - [Les cibles du Makefile](reference/cibles-make.md) : chaque cible, les fichiers de configuration, les lints et l'en-tête de licence.
 - [Les événements](reference/evenements.md) : le bus d'événements, le catalogue et les événements qui fusionnent.
+- [Le thème et le logo](reference/theme-et-logo.md) : `ui.theme`, les couleurs, les règles de contraste, les fichiers du logo et des icônes.
 
 ## Explication
 
