@@ -1,6 +1,6 @@
 # Sidekicks documentation (English)
 
-Organised with the [Diátaxis](https://diataxis.fr) method. Pages are added as features land; this index lists what exists.
+Organised with the [Diátaxis](https://diataxis.fr) method, in four kinds of pages: **tutorials** teach by doing, **how-to guides** solve one task, **reference** pages describe exactly, **explanation** pages say why. Pages are added as features land, in English and in French at the same time (`make lint-docs` checks that both languages have the same pages); this index lists what exists. Tutorials will come with the first version people can use.
 
 ## How-to guides
 
