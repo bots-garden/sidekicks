@@ -8,6 +8,10 @@ Planning is done and on GitHub; no code exists. Read `summary.md` for the tracki
 - **`sbxenv.sonnet.yaml` could not be edited** (read-only mount). Add the comment block that is in `sbxenv.opus.yaml` above `kits:` if wanted.
 - Licence decision (#26); nothing was committed or pushed: the user decides when (`./git.sh` is theirs).
 
+## Work in flight: issue #18 (zgui spike), branch `18-zgui-spike`
+Probe, ADR 0002 and the #18 comment are done and committed on the branch. **Waiting for the owner**: run `cd spikes/zgui-probe && cargo run` on macOS, Windows and a Linux desktop and report in #18; then flip ADR 0002 to *accepted*, close #18, delete `spikes/zgui-probe`, and move #23/#21 (they depend on #18) to Ready. A real window cannot open in this sandbox (GPU), see summary.
+Also open: #117 (study how to simplify the local CI), Ready.
+
 ## Next steps
 1. Run `scripts/setup-dev-env.sh` in a fresh sandbox, then start #18 (zgui spike): the probe lives only in the old scratchpad, recreate it (git dependency on zortax/zgui, a `column { "hello" }` view).
 2. Spikes #19-#22 in any order; each ends in an ADR or an issue comment and adjusts the follow-up issues.
