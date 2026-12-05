@@ -1,0 +1,45 @@
+# Every key the schema allows, at every level, in a valid file: the parity test of the model
+# (src/raw/parity.rs) reads it. The two agents together cover the runtime keys, which the schema
+# does not allow in one entry.
+version: 1
+ui:
+  theme: dark
+  language: fr
+limits:
+  maxRunningAgents: 3
+  stopIdleAgentsAfter: 1h30m
+  maxAgentHandoffs: 2
+agentTools:
+  enabled: true
+  offer: [memory_pressure, list_agents]
+agentsFolder: ~/Documents/Sidekicks-Agents
+agents:
+  - name: milo
+    title: Milo
+    icon: "🤖"
+    description: Every key of an agent
+    command: sbx
+    args: [env, exec, -i, ., --, mm, --acp]
+    env:
+      LANG: fr_FR.UTF-8
+    afterStop: [./scripts/unload.sh, milo]
+    workspace: agents/milo
+    protect: [notes/**]
+    runtime:
+      type: sbx
+      sandbox: milo-sbx
+      workspacePath: /home/agent/work
+      lifecycle:
+        folder: agents/milo
+        create: [sbx, env, create, --force]
+        stop: [sbx, stop, milo-sbx]
+        remove: [sbx, env, rm, --force]
+  - name: scout
+    command: docker
+    runtime:
+      type: container
+      container: team-scout-1
+channels:
+  - name: general
+    description: Every key of a channel
+    agents: [milo, scout]

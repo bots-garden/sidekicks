@@ -1,9 +1,59 @@
 // Copyright (c) 2026 Philippe Charrière — MIT License, see LICENSE
 
-//! The configuration: load, validate, save and watch the YAML file.
+//! The configuration: load, validate and save the YAML file.
 //!
 //! The file format is the one of the Go application, unchanged: a Go-era configuration loads as
-//! is, and an agent this port does not run (`runtime.type` `local` or `container`) is kept byte
-//! for byte when the file is saved (ADR 0004).
+//! is, and an agent this port does not run (`runtime.type` `local`, the default, or `container`)
+//! loads too, flagged by [`Agent::is_supported`]. Saving writes the text as it is
+//! ([`save`]), never a re-encoding of the model, so such an entry is kept byte for byte (ADR
+//! 0004, CLAUDE.md rule 9).
+//!
+//! ```
+//! use std::path::Path;
+//! use std::time::Duration;
+//! use sidekicks_config::{Config, Environment, RuntimeKind};
+//!
+//! let text = "\
+//! version: 1
+//! limits:
+//!   stopIdleAgentsAfter: 1h30m
+//! agents:
+//!   - name: claude
+//!     command: sbx
+//!     args: [env, exec, -i, ., --, claude-agent-acp]
+//!     workspace: ~/agents/claude
+//!     runtime: {type: sbx, sandbox: claude}
+//!   - name: old-local
+//!     command: mm
+//! ";
+//! let environment = Environment::default().with_home("/home/me");
+//! let config = Config::parse(text, Path::new("/home/me/team/config.yaml"), &environment)?;
+//!
+//! assert_eq!(config.limits.stop_idle_agents_after, Duration::from_mins(90));
+//! assert_eq!(config.agents[0].workspace, Path::new("/home/me/agents/claude"));
+//! assert!(config.agents[0].is_supported());
+//! assert_eq!(config.agents[1].runtime.kind, RuntimeKind::Local);
+//! assert!(!config.agents[1].is_supported());
+//! # Ok::<(), sidekicks_config::ConfigError>(())
+//! ```
 //!
 //! Go reference: `internal/config`. Depends on no other crate of the workspace.
+
+mod duration;
+mod environment;
+mod load;
+mod model;
+mod paths;
+mod problem;
+mod raw;
+mod yaml;
+
+pub use duration::{DurationError, parse_duration};
+pub use environment::Environment;
+pub use load::save;
+pub use model::{
+    Agent, AgentTools, Channel, CommandLine, Config, DEFAULT_AGENTS_FOLDER, DEFAULT_LANGUAGE,
+    DEFAULT_MAX_AGENT_HANDOFFS, DEFAULT_MAX_RUNNING_AGENTS, DEFAULT_STOP_IDLE_AGENTS_AFTER,
+    DEFAULT_THEME, Language, Lifecycle, Limits, Runtime, RuntimeKind, Theme, Ui,
+};
+pub use problem::{ConfigError, Problem, ProblemKind};
