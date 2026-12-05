@@ -118,8 +118,28 @@ expect "Debian, every package installed: --check passes" 0 "everything is in pla
 new_case Linux
 healthy_tools
 stub dpkg '[ "$2" = libvulkan-dev ] && exit 1; exit 0'
+stub pkg-config 'exit 1'
 run --check
 expect "Debian --check lists a missing system package" 1 "system packages missing: libvulkan-dev"
+
+new_case Linux
+healthy_tools
+stub dpkg 'exit 1'
+stub pkg-config '[ "$1" = --exists ]'
+stub cc 'exit 0'
+stub make 'exit 0'
+stub xz 'exit 0'
+run --check
+expect "Debian with the sbx kit: unpacked libraries count although dpkg does not know them" 0 "everything is in place"
+new_case Linux
+healthy_tools
+stub dpkg 'exit 1'
+stub pkg-config '[ "$1" = --exists ] && [ "$2" != vulkan ]'
+stub cc 'exit 0'
+stub make 'exit 0'
+stub xz 'exit 0'
+run --check
+expect "Debian with the sbx kit: a library whose pkg-config module is missing is listed" 1 "system packages missing: libvulkan-dev"
 
 if [ "$failures" -gt 0 ]; then
   echo "$failures test(s) failed" >&2

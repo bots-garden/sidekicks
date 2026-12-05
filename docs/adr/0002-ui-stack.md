@@ -56,7 +56,13 @@ A view is never verified only by launching a window.
 
 ### 6. System libraries on Linux
 
-`cargo check` of the probe needed, on Debian trixie: `build-essential pkg-config libfontconfig-dev libfreetype-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libx11-dev libx11-xcb-dev libxcb1-dev libxcursor-dev libxi-dev libxrandr-dev libvulkan-dev libegl-dev libudev-dev libssl-dev` (the full set is installed by `scripts/setup-dev-env.sh`; the **minimal** subset was not bisected). Running a window additionally needs a Vulkan or GL driver at run time.
+`cargo check` of the probe needed, on Debian trixie: `build-essential pkg-config libfontconfig-dev libfreetype-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libx11-dev libx11-xcb-dev libxcb1-dev libxcursor-dev libxi-dev libxrandr-dev libvulkan-dev libegl-dev libudev-dev libssl-dev` (the full set is installed by `scripts/setup-dev-env.sh` and by the `sidekicks-dev` sbx kit). Running a window additionally needs a Vulkan or GL driver at run time.
+
+**The minimal set (determined 2026-12-05, #116, at zgui `b985e192`, from the dependency graph for `x86_64-unknown-linux-gnu`):**
+
+- **To build and to run the headless tests**: a C linker (gcc, from `rust-toolchain-kit`), `make` (the Makefile), `pkg-config`, `libxkbcommon-dev` (smithay-client-toolkit 0.20 finds `xkbcommon` through pkg-config in its build script, and `xkbcommon` 0.8 links it) and `libfontconfig-dev` (yeslogic-fontconfig-sys links fontconfig unless `RUST_FONTCONFIG_DLOPEN` is set; it brings `libfreetype-dev`). Nothing else is linked at build time.
+- **To open a window**, loaded at run time with `dlopen`, never at build time: Wayland (`wayland-sys` with `dlopen`), X11 and xcb (`x11-dl`, `x11rb` with `dl-libxcb`), `libxkbcommon-x11` (`xkbcommon-dl`), the Vulkan loader (`ash`, `loaded`) or EGL (`khronos-egl`, `dynamic`), as the runtime packages of a desktop distribution.
+- **Not needed at all**: `libudev-dev` and `libssl-dev` (no crate of the tree links udev or OpenSSL). They stay in the setup script and the kit until the list is trimmed in its own change, verified by a build in a sandbox that has only the minimal set (this sandbox's Docker has too little disk for a zgui build in a container).
 
 ### 7. Findings of the first window, on macOS (2026-12-04)
 

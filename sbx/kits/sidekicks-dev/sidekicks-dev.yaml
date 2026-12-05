@@ -1,0 +1,49 @@
+# syntax=docker/sandbox-kit:3
+# Copyright (c) 2026 Philippe Charrière — MIT License, see LICENSE
+#
+# What the Sidekicks quality gate and the zgui build need on top of rust-toolchain-kit: the zgui
+# system libraries, make, pkg-config, cargo-deny, cargo-nextest and qlty, at pinned versions
+# (issue #116). Use both kits:  --kit docker.io/k33g/rust-toolchain-kit:<tag>
+#                               --kit docker.io/k33g/sidekicks-dev-kit:<tag>
+schemaVersion: "3"
+kind: mixin
+displayName: Sidekicks development
+description: zgui system libraries, make, pkg-config, cargo-deny, cargo-nextest and qlty for the Sidekicks quality gate
+
+licenses: [MIT]
+version: "0.1.0"
+
+args:
+  cargo_deny_version:
+    default: "0.22.3"
+    pattern: '^[0-9]+\.[0-9]+\.[0-9]+$'
+    buildArg: CARGO_DENY_VERSION
+  cargo_nextest_version:
+    default: "0.9.152"
+    pattern: '^[0-9]+\.[0-9]+\.[0-9]+$'
+    buildArg: CARGO_NEXTEST_VERSION
+  qlty_version:
+    default: "0.675.0"
+    pattern: '^[0-9]+\.[0-9]+\.[0-9]+$'
+    buildArg: QLTY_VERSION
+
+provides:
+  - "cargo-deny@${{ kit.args.cargo_deny_version }}"
+  - "cargo-nextest@${{ kit.args.cargo_nextest_version }}"
+  - "qlty@${{ kit.args.qlty_version }}"
+
+capabilities:
+  # Runtime access the tools need: cargo-deny's advisory database, qlty's plugins and the Rust
+  # toolchain it installs for clippy/rustfmt, osv-scanner's vulnerability API.
+  - type: com.docker.sandbox/network-policy@1
+    config:
+      runtime:
+        allow:
+          - github.com
+          - static.rust-lang.org
+          - qlty.sh
+          - qlty-releases.s3.amazonaws.com
+          - api.osv.dev
+  - type: com.docker.sandbox/agent-context@1
+    config:
+      contentFile: ./sidekicks-dev-context.md
