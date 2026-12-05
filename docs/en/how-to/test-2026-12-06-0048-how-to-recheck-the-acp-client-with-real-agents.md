@@ -1,5 +1,7 @@
 # How to re-check the ACP client with real agents (test guide, 2026-12-06 0048)
 
+> **Changed after the owner's second run** (2026-12-06, #39): `--cancel` now fires **300 ms** after the answer starts (Claude wrote the 300 numbers in under two seconds), and its default prompt asks for a long story; the `[cancel]` line says *the answer has started streaming*. The commands are unchanged.
+
 Replaces part 1 of the guide of 2026-12-05 23:24 (and the guide of 2026-12-05 20:36), after the owner's first run: `mm` has no `-w` option (it belongs to `sbx env exec`), and Claude in `bypassPermissions` mode never asks a permission, so the cancel test needs a long answer. It applies to `main` after this fix of #39; it is not edited afterwards.
 
 `--workdir` is where the agent starts inside its sandbox and the folder of its session: the agent's workspace (`agents/<name>/workspace` for Claude, Codex and Antigravity; the folder itself for mini-me).
