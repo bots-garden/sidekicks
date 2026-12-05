@@ -11,13 +11,14 @@
 4. When zgui enters: add its three git repos to `allow-git` in `deny.toml`.
 
 ## Open questions / blockers
-- PRs #122-#134 are open as a stack: merge from #122 (base main) upward, deleting each branch so GitHub retargets the next. The commit for this memory note is local on `27-quality-gate` and not pushed yet.
+- PRs #122-#134 are merged into `main`. The commit with this note is on local `main`, **not pushed** (no direct push to `main` without the owner's go; it can ride with the next PR).
 - Roadmap view: owner does not see the milestone markers. Check in the UI: view menu → Markers → Milestone; Date fields → Start date / Target date. To let Claude inspect the Project: on the host `gh auth refresh -s project` then `sbx secret set github --sandbox sidekicks-opus -t "$(gh auth token)"`.
 - Pushing / PRs: the owner decides; the chain of local branches should become one PR per ticket.
 - Project board: this sandbox's `gh` token lacks `read:project`, so #23/#26 statuses were not moved (owner: `gh auth refresh -s project` on the host, or move them in the UI).
 - Still waiting from the 2026-12-04 handoff: #120 closing, ADR 0002 acceptance / #18, #96/#97/#31 moves.
 
 ## Watch out for
+- Stacked PRs: never `gh pr merge --delete-branch` while another PR is based on that branch (GitHub closes it); retarget to `main` first. Never check out an old commit on this mount: `sbxenv.opus.yaml` is a busy bind mount and git cannot unlink it (use `git update-ref` + `git reset --mixed`).
 - File modes on this checkout get reset (`sed -i`, kDrive sync): run scripts through `bash` or `chmod +x scripts/*.sh` after editing.
 - `rust-toolchain.toml` pins 1.99.0; this sandbox has no rustup (system Rust 1.99.0), the Mac has rustup.
 - cargo-deny prints `license-not-encountered` warnings for MIT/Apache-2.0/Unicode-3.0 (no runtime third-party crate yet): harmless, they go away as dependencies arrive.
