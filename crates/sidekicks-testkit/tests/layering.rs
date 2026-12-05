@@ -1,0 +1,332 @@
+// Copyright (c) 2026 Philippe Charrière — MIT License, see LICENSE
+
+//! Architecture rules of the workspace, checked on the real dependency graph.
+//!
+//! 1. Every crate of the workspace has a layer in [`LAYERS`]; a new crate must be placed there.
+//! 2. A crate depends only on crates of a strictly lower layer (no upward edge, hence no cycle).
+//! 3. `sidekicks-testkit` is a dev-dependency only.
+//! 4. Only the interface crates ([`ZGUI_ALLOWED`]) reach zgui, directly or through another crate.
+//!
+//! The graph comes from `cargo metadata --locked --offline`, so the test needs no network: it reads
+//! the `Cargo.lock` and the sources cargo already downloaded to build this test.
+//!
+//! Run it alone with `cargo test -p sidekicks-testkit --test layering`.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::process::Command;
+
+use serde_json::Value;
+
+/// The layer of each crate: a crate may depend only on crates of a lower layer.
+/// It is the architecture of `docs/en/explanation/architecture.md` and of `docs/diagrams/crates.drawio`; change them together.
+const LAYERS: &[(&str, u8)] = &[
+    ("sidekicks-events", 0),
+    ("sidekicks-config", 0),
+    ("sidekicks-acp", 0),
+    ("sidekicks-store", 0),
+    ("sidekicks-workspace", 1),
+    ("sidekicks-agents", 1),
+    ("sidekicks-creator", 1),
+    ("sidekicks-testkit", 1),
+    ("sidekicks-channels", 2),
+    ("sidekicks-lifecycle", 2),
+    ("sidekicks-sbxcreate", 3),
+    ("sidekicks-app", 4),
+    ("sidekicks-ui", 5),
+    ("sidekicks", 6),
+];
+
+/// The only crates allowed to depend on zgui (ADR 0002): the views and the binary.
+const ZGUI_ALLOWED: &[&str] = &["sidekicks-ui", "sidekicks"];
+
+const TESTKIT: &str = "sidekicks-testkit";
+
+/// Kind of a dependency edge, as `cargo metadata` reports it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+enum Kind {
+    Normal,
+    Build,
+    Dev,
+}
+
+/// A package and the packages it depends on, by name.
+#[derive(Default)]
+struct Graph {
+    members: BTreeSet<String>,
+    edges: BTreeMap<String, BTreeSet<(String, Kind)>>,
+}
+
+impl Graph {
+    fn add_edge(&mut self, from: &str, to: &str, kind: Kind) {
+        self.edges
+            .entry(from.to_owned())
+            .or_default()
+            .insert((to.to_owned(), kind));
+    }
+
+    fn dependencies(&self, package: &str) -> impl Iterator<Item = &(String, Kind)> {
+        self.edges.get(package).into_iter().flatten()
+    }
+}
+
+/// Reads the workspace graph from `cargo metadata`.
+fn workspace_graph() -> Graph {
+    let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_owned());
+    let output = Command::new(cargo)
+        .args(["metadata", "--format-version", "1", "--locked", "--offline"])
+        .current_dir(env!("CARGO_MANIFEST_DIR"))
+        .output()
+        .expect("cargo metadata runs");
+    assert!(
+        output.status.success(),
+        "cargo metadata failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let metadata: Value = serde_json::from_slice(&output.stdout).expect("cargo metadata is JSON");
+    graph_from_metadata(&metadata)
+}
+
+fn graph_from_metadata(metadata: &Value) -> Graph {
+    let names: BTreeMap<&str, &str> = metadata["packages"]
+        .as_array()
+        .expect("packages")
+        .iter()
+        .map(|package| {
+            (
+                package["id"].as_str().expect("package id"),
+                package["name"].as_str().expect("package name"),
+            )
+        })
+        .collect();
+    let name_of = |id: &Value| names[id.as_str().expect("an id")];
+
+    let mut graph = Graph::default();
+    for id in metadata["workspace_members"].as_array().expect("members") {
+        graph.members.insert(name_of(id).to_owned());
+    }
+    for node in metadata["resolve"]["nodes"].as_array().expect("resolve") {
+        let from = name_of(&node["id"]);
+        for dependency in node["deps"].as_array().expect("deps") {
+            let to = name_of(&dependency["pkg"]);
+            for kind in dependency["dep_kinds"].as_array().expect("dep_kinds") {
+                let kind = match kind["kind"].as_str() {
+                    None => Kind::Normal,
+                    Some("build") => Kind::Build,
+                    Some("dev") => Kind::Dev,
+                    Some(other) => panic!("unknown dependency kind {other}"),
+                };
+                graph.add_edge(from, to, kind);
+            }
+        }
+    }
+    graph
+}
+
+/// Returns one line per broken rule; empty when the graph follows the architecture.
+fn violations(graph: &Graph, layers: &[(&str, u8)], zgui_allowed: &[&str]) -> Vec<String> {
+    let layer_of: BTreeMap<&str, u8> = layers.iter().copied().collect();
+    let mut found = Vec::new();
+
+    for member in &graph.members {
+        match layer_of.get(member.as_str()) {
+            Some(&layer) => {
+                for (dependency, kind) in graph.dependencies(member) {
+                    found.extend(edge_violation(member, layer, dependency, *kind, &layer_of));
+                }
+            }
+            None => found.push(format!("{member} has no layer in LAYERS")),
+        }
+        if !zgui_allowed.contains(&member.as_str())
+            && let Some(path) = path_to_zgui(graph, member)
+        {
+            found.push(format!("{member} reaches zgui: {}", path.join(" -> ")));
+        }
+    }
+    found
+}
+
+/// Checks one edge `member -> dependency` against the layers; third-party crates are not checked.
+fn edge_violation(
+    member: &str,
+    layer: u8,
+    dependency: &str,
+    kind: Kind,
+    layer_of: &BTreeMap<&str, u8>,
+) -> Option<String> {
+    let &dependency_layer = layer_of.get(dependency)?;
+    if dependency == TESTKIT {
+        return (kind != Kind::Dev)
+            .then(|| format!("{member} depends on {TESTKIT} outside dev-dependencies"));
+    }
+    (dependency_layer >= layer).then(|| {
+        format!("{member} (layer {layer}) depends on {dependency} (layer {dependency_layer})")
+    })
+}
+
+/// Finds a chain from `start` to a `zgui*` package: through any direct dependency of `start`
+/// (dev-dependencies included, a test must not need zgui either), then through normal and build
+/// dependencies only.
+fn path_to_zgui(graph: &Graph, start: &str) -> Option<Vec<String>> {
+    let mut seen = BTreeSet::from([start.to_owned()]);
+    let mut queue = std::collections::VecDeque::from([vec![start.to_owned()]]);
+    while let Some(path) = queue.pop_front() {
+        let current = path.last().expect("a path is never empty");
+        let is_start = path.len() == 1;
+        for (dependency, kind) in graph.dependencies(current) {
+            if !is_start && *kind == Kind::Dev {
+                continue;
+            }
+            let mut next = path.clone();
+            next.push(dependency.clone());
+            if dependency.starts_with("zgui") {
+                return Some(next);
+            }
+            if seen.insert(dependency.clone()) {
+                queue.push_back(next);
+            }
+        }
+    }
+    None
+}
+
+#[test]
+fn the_workspace_follows_the_layering_rules() {
+    let graph = workspace_graph();
+    assert!(
+        graph.members.contains("sidekicks"),
+        "the graph lists the members"
+    );
+    let found = violations(&graph, LAYERS, ZGUI_ALLOWED);
+    assert!(
+        found.is_empty(),
+        "architecture rules broken:\n{}",
+        found.join("\n")
+    );
+}
+
+#[test]
+fn every_crate_in_layers_exists_in_the_workspace() {
+    let graph = workspace_graph();
+    for (name, _) in LAYERS {
+        assert!(
+            graph.members.contains(*name),
+            "{name} is in LAYERS but not in the workspace"
+        );
+    }
+}
+
+// The rules themselves, on small hand-made graphs, so a rule that silently stopped matching
+// anything would be noticed.
+
+fn graph(members: &[&str], edges: &[(&str, &str, Kind)]) -> Graph {
+    let mut graph = Graph {
+        members: members.iter().map(|name| (*name).to_owned()).collect(),
+        ..Graph::default()
+    };
+    for (from, to, kind) in edges {
+        graph.add_edge(from, to, *kind);
+    }
+    graph
+}
+
+const TEST_LAYERS: &[(&str, u8)] = &[("low", 0), ("high", 1), (TESTKIT, 1), ("view", 2)];
+
+#[test]
+fn a_downward_dependency_is_accepted() {
+    let graph = graph(&["low", "high"], &[("high", "low", Kind::Normal)]);
+    assert_eq!(violations(&graph, TEST_LAYERS, &[]), Vec::<String>::new());
+}
+
+#[test]
+fn an_upward_dependency_is_refused() {
+    let graph = graph(&["low", "high"], &[("low", "high", Kind::Normal)]);
+    assert_eq!(
+        violations(&graph, TEST_LAYERS, &[]),
+        ["low (layer 0) depends on high (layer 1)"]
+    );
+}
+
+#[test]
+fn a_dependency_within_the_same_layer_is_refused() {
+    let graph = graph(&["high", TESTKIT], &[("high", "high", Kind::Build)]);
+    assert_eq!(
+        violations(&graph, TEST_LAYERS, &[]),
+        ["high (layer 1) depends on high (layer 1)"]
+    );
+}
+
+#[test]
+fn an_upward_dev_dependency_is_refused_unless_it_is_the_testkit() {
+    let graph = graph(
+        &["low", "high", TESTKIT],
+        &[("low", "high", Kind::Dev), ("low", TESTKIT, Kind::Dev)],
+    );
+    assert_eq!(
+        violations(&graph, TEST_LAYERS, &[]),
+        ["low (layer 0) depends on high (layer 1)"]
+    );
+}
+
+#[test]
+fn the_testkit_as_a_normal_dependency_is_refused() {
+    let graph = graph(&["view", TESTKIT], &[("view", TESTKIT, Kind::Normal)]);
+    assert_eq!(
+        violations(&graph, TEST_LAYERS, &[]),
+        ["view depends on sidekicks-testkit outside dev-dependencies"]
+    );
+}
+
+#[test]
+fn a_crate_without_a_layer_is_refused() {
+    let graph = graph(&["stray"], &[]);
+    assert_eq!(
+        violations(&graph, TEST_LAYERS, &[]),
+        ["stray has no layer in LAYERS"]
+    );
+}
+
+#[test]
+fn zgui_reached_through_a_third_party_crate_is_refused() {
+    let graph = graph(
+        &["low"],
+        &[
+            ("low", "widgets", Kind::Normal),
+            ("widgets", "zgui-core", Kind::Normal),
+        ],
+    );
+    assert_eq!(
+        violations(&graph, TEST_LAYERS, &[]),
+        ["low reaches zgui: low -> widgets -> zgui-core"]
+    );
+}
+
+#[test]
+fn zgui_in_a_direct_dev_dependency_is_refused() {
+    let graph = graph(&["low"], &[("low", "zgui-testkit-view", Kind::Dev)]);
+    assert_eq!(
+        violations(&graph, TEST_LAYERS, &[]),
+        ["low reaches zgui: low -> zgui-testkit-view"]
+    );
+}
+
+#[test]
+fn zgui_behind_a_dev_dependency_of_a_dependency_is_ignored() {
+    // Cargo does not build the dev-dependencies of a dependency.
+    let graph = graph(
+        &["low"],
+        &[
+            ("low", "helper", Kind::Normal),
+            ("helper", "zgui", Kind::Dev),
+        ],
+    );
+    assert_eq!(violations(&graph, TEST_LAYERS, &[]), Vec::<String>::new());
+}
+
+#[test]
+fn zgui_in_an_allowed_crate_is_accepted() {
+    let graph = graph(&["view"], &[("view", "zgui", Kind::Normal)]);
+    assert_eq!(
+        violations(&graph, TEST_LAYERS, &["view"]),
+        Vec::<String>::new()
+    );
+}

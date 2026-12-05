@@ -1,0 +1,8 @@
+# Copyright (c) 2026 Philippe Charrière — MIT License, see LICENSE
+#
+# Stable Rust, the version zgui and every spike were verified with (ADR 0002). Moving it is its own
+# change. Read by rustup; a toolchain installed without rustup ignores this file.
+[toolchain]
+channel = "1.99.0"
+components = ["rustfmt", "clippy"]
+profile = "minimal"

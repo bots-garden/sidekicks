@@ -1,0 +1,14 @@
+# Copyright (c) 2026 Philippe Charrière — MIT License, see LICENSE
+[package]
+name = "sidekicks-events"
+description = "The event bus between the domain and the interface."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]

@@ -24,7 +24,7 @@ Sidekicks is for the "citizen user": someone who wants to ask an assistant to tr
 
 ## How it is built
 
-A Cargo workspace that mirrors the packages of the Go application, so the domain logic is testable without a window. Dependencies point downwards only, and the domain crates never import zgui. The layout is planned; the [architecture decision records](docs/adr/) will fix it as the spikes conclude.
+A Cargo workspace that mirrors the packages of the Go application, so the domain logic is testable without a window. Dependencies point downwards only, and the domain crates never import zgui; a test checks both rules on every `make check`. The crates are in `crates/`; why they are split this way, and their layers, are in [the architecture of the workspace](docs/en/explanation/architecture.md) ([en français](docs/fr/explanation/architecture.md)). The technical decisions are in the [architecture decision records](docs/adr/).
 
 | Crate | Role |
 | --- | --- |
@@ -78,7 +78,7 @@ When an issue closes, the issues that depended on it move from *Backlog* to *Rea
 
 ## Develop
 
-The workspace is not created yet (it is one of the first issues), so there is nothing to build today. What exists is the method:
+The workspace builds, but the crates are still empty: the features arrive issue by issue. `make help` lists the commands; `make check` is the quality gate (formatting, clippy with warnings denied, licence headers, cargo-deny, every test); see [how to run the tests](docs/en/how-to/run-the-tests.md) ([en français](docs/fr/how-to/lancer-les-tests.md)). The method:
 
 1. **Create a ticket** describing what you want, in English — or pick one from the [issues](https://github.com/bots-garden/sidekicks/issues).
 2. **Implement from that ticket**: branch `<number>-<slug>`, commits ending with `Refs #N`, a pull request that says `Closes #N`.
@@ -86,7 +86,7 @@ The workspace is not created yet (it is one of the first issues), so there is no
 
 The repository is set up for [Claude Code](https://claude.com/claude-code) in a Docker sandbox: [`CLAUDE.md`](.claude/CLAUDE.md) gives the rules, and the skills in [`.claude/skills`](.claude/skills) carry the method (`methodical-dev`, `issuespec` for GitHub tickets, `quality`, `diataxis-doc`, `zgui`, `zgui-ui`). `sbxenv.*.yaml` describe the sandboxes; run `scripts/setup-dev-env.sh` once in a new sandbox to install the C toolchain, the system libraries zgui links, `cargo-deny`, `cargo-nextest` and qlty. The firewall of the sandbox must allow a few hosts first: see [how to set up the development sandbox](docs/en/how-to/set-up-the-development-sandbox.md) ([en français](docs/fr/how-to/preparer-le-sandbox-de-developpement.md)).
 
-Prerequisites on your own machine: a recent stable Rust (zgui requires 1.90 or later), a C toolchain, and on Linux the Wayland/X11, xkbcommon, fontconfig and Vulkan development packages (the exact list is settled by the zgui spike).
+Prerequisites on your own machine: Rust 1.99.0 (pinned by `rust-toolchain.toml`), a C toolchain, and on Linux the Wayland/X11, xkbcommon, fontconfig and Vulkan development packages (the exact list is settled by the zgui spike).
 
 ## Documentation
 
@@ -94,4 +94,4 @@ English and French, organised with the [Diátaxis](https://diataxis.fr) method (
 
 ## Licence
 
-See [LICENSE](LICENSE). The licence of the Rust port is an open question ([tracked in the issues](https://github.com/bots-garden/sidekicks/issues?q=is%3Aissue+label%3Aquestion+licence)); until it is answered the repository carries the MIT licence.
+MIT, see [LICENSE](LICENSE). Every hand-written source file starts with a one-line licence header, checked by `make lint-headers`.
