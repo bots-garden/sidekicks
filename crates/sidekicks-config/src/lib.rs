@@ -39,13 +39,17 @@
 //!
 //! Go reference: `internal/config`. Depends on no other crate of the workspace.
 
+mod catalogue;
 mod duration;
 mod environment;
 mod load;
+mod locate;
 mod model;
 mod paths;
 mod problem;
 mod raw;
+mod rules;
+mod schema;
 mod yaml;
 
 pub use duration::{DurationError, parse_duration};
@@ -57,3 +61,5 @@ pub use model::{
     DEFAULT_THEME, Language, Lifecycle, Limits, Runtime, RuntimeKind, Theme, Ui,
 };
 pub use problem::{ConfigError, Problem, ProblemKind};
+pub use rules::{AGENT_TOOL_NAMES, LOGO_NAMES, LOGO_PREFIX};
+pub use schema::SCHEMA;

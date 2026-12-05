@@ -39,6 +39,9 @@ sidekicks-workspace = { path = "crates/sidekicks-workspace" }
 agent-client-protocol = { version = "=5.6.1", default-features = false }
 async-channel = "2"
 futures = { version = "0.3", default-features = false, features = ["executor", "std"] }
+# The configuration schema (ADR 0004): without the default features, which resolve schemas over
+# HTTP and pull a TLS stack.
+jsonschema = { version = "0.64", default-features = false }
 serde = { version = "1", features = ["derive"] }
 # The YAML reader of the configuration (ADR 0004 named serde_yaml_ng, whose unsafe-libyaml is
 # unmaintained, RUSTSEC-2024-0449): safe Rust, typed and untyped reading with positions.
@@ -52,6 +55,9 @@ zgui = { git = "https://github.com/zortax/zgui" }
 zgui-ui = { git = "https://github.com/zortax/zgui" }
 zgui-ui-tokens = { git = "https://github.com/zortax/zgui" }
 zgui-testkit-view = { git = "https://github.com/zortax/zgui" }
+# Lossless YAML tree of the configuration: positions of the problems now, comment-keeping edits
+# in #35 (ADR 0004). Young (0.x): a bump is its own change.
+yaml-edit = "0.3"
 
 # `make check` runs clippy with `-D warnings`, so every `warn` below fails the gate.
 [workspace.lints.rust]

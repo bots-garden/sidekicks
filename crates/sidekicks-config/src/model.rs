@@ -13,6 +13,8 @@ use std::time::Duration;
 
 use serde::Deserialize;
 
+use crate::problem::Problem;
+
 /// `ui.theme` when the file does not say.
 pub const DEFAULT_THEME: Theme = Theme::System;
 /// `ui.language` when the file does not say.
@@ -61,6 +63,9 @@ pub struct Config {
     pub agents: Vec<Agent>,
     /// The channels created at startup when they do not exist yet.
     pub channels: Vec<Channel>,
+    /// What does not prevent using the configuration (an unsupported runtime, a program not
+    /// found…), in the order of the file; write them with [`Problem::describe`].
+    pub warnings: Vec<Problem>,
     pub(crate) source: String,
 }
 

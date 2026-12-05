@@ -126,9 +126,45 @@ A space, a unit spelt out (`10 minutes`), a number without unit other than `0`, 
 - `command` and the first word of `afterStop` and of the `lifecycle` commands: a bare name (`sbx`, `mm`) is looked up in `PATH` when the agent starts; anything containing `/` or starting with `~` is a path, resolved as above.
 - `args` are passed as they are, without rewriting.
 
+## Validation
+
+Sidekicks checks the file in this order, and reports every problem of the first check that fails:
+
+1. **YAML syntax**: the file must be YAML whose top level is a mapping.
+2. **The schema**: the keys, types, values and required keys above (`config.schema.json`, the same as the Go version).
+3. **The rules the schema cannot express**: agent names are unique; channel names are unique; every name in a channel's `agents` is the name of an agent.
+
+A file with errors is not used: the previous configuration stays in use, and the file is never written by Sidekicks in that state.
+
+**Warnings** do not prevent using the file; the rest works:
+
+| Warning | When |
+| --- | --- |
+| Unsupported runtime | An agent whose `runtime.type` is `local` or `container`, or that has no `runtime`. It is shown in the error state and never started; its entry is kept as written. The other agents keep working. |
+| Command not found | The `command` (or the first word of `afterStop`) of a supported agent is neither a file (for a path) nor an executable in `PATH` (for a bare name). It may be installed later. |
+| Unknown tool | A name of `agentTools.offer` is not one of the tools; the other names still work. |
+| Unknown logo | An `icon: logo:<name>` names a logo Sidekicks does not ship; the agent shows a letter. |
+
+### Messages
+
+Every problem names its line and its key, in the language of `ui.language` (English by default), and says how to fix it. An unknown key is reported on the key itself, with the closest known key when it is at most two letters away.
+
+| Problem | Message (English) | Message (French) |
+| --- | --- | --- |
+| `name: Alice Smith` | line 3 — agents[0].name: "Alice Smith" is not a valid name: lowercase letters, digits, "-" or "_", no space, starting with a letter (e.g. "alice") | ligne 3 — agents[0].name : « Alice Smith » n'est pas un nom valide : minuscules, chiffres, « - » ou « _ », sans espace, en commençant par une lettre (ex. « alice ») |
+| `comand: mm` | line 4 — agents[0].comand: unknown key "comand"; did you mean "command"? | ligne 4 — agents[0].comand : clé inconnue « comand » ; vouliez-vous dire « command » ? |
+| `command` missing | line 3 — agents[0]: the key "command" is missing | ligne 3 — agents[0] : il manque la clé « command » |
+| `stopIdleAgentsAfter: 5` | line 3 — limits.stopIdleAgentsAfter: "5" is not a valid duration (e.g. 30s, 10m, 1h30m, or 0) | ligne 3 — limits.stopIdleAgentsAfter : « 5 » n'est pas une durée valide (ex. 30s, 10m, 1h30m, ou 0) |
+| `sandbox:` with `type: local` | line 7 — agents[0].runtime.sandbox: the key "sandbox" makes no sense with this runtime type | ligne 7 — agents[0].runtime.sandbox : la clé « sandbox » n'a pas de sens avec ce type de runtime |
+| two agents called `a` | line 5 — agents[1].name: there is already an agent called "a"; names must be unique | ligne 5 — agents[1].name : il y a déjà un agent nommé « a » ; les noms doivent être uniques |
+| `agents: [bob]` in a channel, no agent `bob` | line 5 — channels[0].agents[0]: no agent is called "bob" | ligne 5 — channels[0].agents[0] : aucun agent ne s'appelle « bob » |
+| `type: container` (warning) | line 8 — agents[1].runtime.type: the agent "box" runs with the runtime "container", which Sidekicks does not support: only agents in an sbx sandbox can start (runtime: type: sbx). Its entry is kept as written. | ligne 8 — agents[1].runtime.type : l'agent « box » utilise le runtime « container », que Sidekicks ne prend pas en charge : seuls les agents dans une sandbox sbx peuvent démarrer (runtime: type: sbx). Son entrée est gardée telle quelle. |
+
+A YAML syntax error is reported in English when the file cannot be read far enough to find its `ui.language`.
+
 ## Saving
 
-Sidekicks saves the text of the file as it is, after checking it: a file that is not valid is never written, and the previous one is kept. The file is replaced in one step, so a program reading it never sees half of it. Comments, quotes, the order of the keys and the entries of unsupported agents stay exactly as written.
+Sidekicks saves the text of the file as it is, after checking it with every rule above: a file with errors is never written, and the previous one is kept. The file is replaced in one step, so a program reading it never sees half of it. Comments, quotes, the order of the keys and the entries of unsupported agents stay exactly as written.
 
 ## Full example
 

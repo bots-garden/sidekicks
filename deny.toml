@@ -43,6 +43,10 @@ allow = [
     # stays MIT; changes to those files would have to be published, and the licence ships with
     # the packages. Accepted by the owner on 2026-12-05.
     "MPL-2.0",
+    # borrow-or-share (through fluent-uri and referencing, under jsonschema, which validates the
+    # configuration, #33):
+    # MIT No Attribution, permissive, OSI-approved.
+    "MIT-0",
 ]
 confidence-threshold = 0.9
 
