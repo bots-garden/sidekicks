@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Philippe Charrière — MIT License, see LICENSE
 
-//! The configuration: load, validate and save the YAML file.
+//! The configuration: find, load, validate and save the YAML file, and remember the files opened.
 //!
 //! The file format is the one of the Go application, unchanged: a Go-era configuration loads as
 //! is, and an agent this port does not run (`runtime.type` `local`, the default, or `container`)
@@ -44,8 +44,10 @@ mod duration;
 mod environment;
 mod load;
 mod locate;
+mod location;
 mod model;
 mod paths;
+mod preferences;
 mod problem;
 mod raw;
 mod rules;
@@ -53,13 +55,17 @@ mod schema;
 mod yaml;
 
 pub use duration::{DurationError, parse_duration};
-pub use environment::Environment;
+pub use environment::{ENVIRONMENT_VARIABLE, Environment};
 pub use load::save;
+pub use location::{
+    DEFAULT_CONTENT, Location, LocationError, Source, default_path, ensure_default, locate,
+};
 pub use model::{
     Agent, AgentTools, Channel, CommandLine, Config, DEFAULT_AGENTS_FOLDER, DEFAULT_LANGUAGE,
     DEFAULT_MAX_AGENT_HANDOFFS, DEFAULT_MAX_RUNNING_AGENTS, DEFAULT_STOP_IDLE_AGENTS_AFTER,
     DEFAULT_THEME, Language, Lifecycle, Limits, Runtime, RuntimeKind, Theme, Ui,
 };
+pub use preferences::{MAX_RECENT, Preferences, PreferencesStore};
 pub use problem::{ConfigError, Problem, ProblemKind};
 pub use rules::{AGENT_TOOL_NAMES, LOGO_NAMES, LOGO_PREFIX};
 pub use schema::SCHEMA;
