@@ -13,6 +13,8 @@ Probe, ADR 0002 and the #18 comment are done and committed on the branch. **Wait
 mini-me is now apart (milestone v1.1.0, epic #118): see summary. Branch `chore/mini-me-scope` carries the doc changes, not pushed. Before #32, read the mini-me config keys from the Go `internal/config`.
 ## Work in flight: issue #19 (ACP spike), branch `19-acp-spike`
 Probe and ADR 0003 are committed (decision 2 revised after the sbx-only scope). **Waiting for the owner**: run `spikes/acp-probe` against the demo agents with `sbx exec -i <sandbox> <program>` (commands in the latest #19 comment); also answer the open config question (summary) and report in #19; then flip ADR 0003 to *accepted*, close #19, delete `spikes/acp-probe` (its fake agent moves to #28), and move #39 to Ready if #28 allows.
+## Done: issue #22 (YAML spike)
+ADR 0004 accepted by the owner and #22 closed (Project: Done). `spikes/yaml-probe` stays until #32, #33 and #35 have used it; delete it in the last of them. #32 still depends on #23.
 Also open: #117 (study how to simplify the local CI), Ready.
 
 ## Next steps

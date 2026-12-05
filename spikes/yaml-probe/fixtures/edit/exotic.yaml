@@ -1,0 +1,23 @@
+---
+version: 1
+defaults: &defaults
+  command: sbx
+agents:
+  - name: block
+    <<: *defaults
+    description: |
+      A long description
+      on several lines.
+
+      With a blank line.
+    args: [exec, -i, block, prog]
+    env:
+      KEY: "value with # not a comment"   # a real comment
+  # between two entries
+
+  - name: folded
+    command: sbx
+    description: >-
+      folded text
+      continues here
+channels: []
