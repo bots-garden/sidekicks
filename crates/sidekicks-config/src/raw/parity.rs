@@ -95,7 +95,9 @@ fn first_object_at<'a>(root: &'a mut Value, at: &[Step]) -> &'a mut Map<String, 
 fn model_keys(document: &Value) -> BTreeSet<String> {
     let text = serde_json::to_string(document).expect("JSON");
     let problem = yaml::read::<RawConfig>(&text).expect_err("the unknown key is refused");
-    let ProblemKind::Syntax { detail } = problem.kind;
+    let ProblemKind::Syntax { detail } = problem.kind else {
+        panic!("not a syntax problem: {problem:?}");
+    };
     let expected = detail
         .split_once("expected one of ")
         .unwrap_or_else(|| panic!("not an unknown-field error: {detail}"))

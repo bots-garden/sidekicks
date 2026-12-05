@@ -7,12 +7,15 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
+use serde_json::Value;
+
 use crate::environment::Environment;
+use crate::locate::Locator;
 use crate::model::{Config, Language};
 use crate::paths::clean;
 use crate::problem::ConfigError;
 use crate::raw::RawConfig;
-use crate::yaml;
+use crate::{rules, schema, yaml};
 
 impl Config {
     /// Reads and parses the file at `path` (see [`Config::parse`]).
@@ -41,8 +44,14 @@ impl Config {
     /// Parses `source`, the content of the file at `path`: defaults applied, paths resolved
     /// against the folder of `path`, `~` against the home folder of `environment`.
     ///
-    /// An agent whose runtime is not supported loads like any other (see
-    /// [`Agent::is_supported`](crate::Agent::is_supported)).
+    /// The checks, in order: YAML syntax, the JSON Schema ([`SCHEMA`](crate::SCHEMA)), the strict
+    /// model, then the rules across entries (unique agent and channel names, channel members
+    /// that are agents). Every problem of the first check that fails is reported, each with its
+    /// line, column and key; the messages follow the `ui.language` of the file. What does not
+    /// prevent using the configuration is in [`Config::warnings`]: an agent whose runtime is
+    /// not supported (it loads like any other, see
+    /// [`Agent::is_supported`](crate::Agent::is_supported)), a program not found in the `PATH`
+    /// of `environment`, an unknown tool or logo name.
     ///
     /// ```
     /// use std::path::Path;
@@ -64,14 +73,29 @@ impl Config {
     ) -> Result<Self, ConfigError> {
         let source = source.into();
         let path = absolute(path)?;
-        match yaml::read::<RawConfig>(&source) {
-            Ok(raw) => Ok(raw.into_config(&path, environment.home.as_deref(), source)),
-            Err(problem) => Err(ConfigError::Invalid {
-                path,
-                language: Language::default(),
-                problems: vec![problem],
-            }),
+        let invalid = |language, problems| ConfigError::Invalid {
+            path: path.clone(),
+            language,
+            problems,
+        };
+
+        let document: Value =
+            yaml::read(&source).map_err(|problem| invalid(Language::default(), vec![problem]))?;
+        let language = declared_language(&document);
+        let locator = Locator::new(&source);
+        let problems = schema::problems(&document, &locator);
+        if !problems.is_empty() {
+            return Err(invalid(language, problems));
         }
+        let raw: RawConfig =
+            yaml::read(&source).map_err(|problem| invalid(language, vec![problem]))?;
+        let mut config = raw.into_config(&path, environment.home.as_deref(), source.clone());
+        let problems = rules::cross_entry_problems(&config, &locator);
+        if !problems.is_empty() {
+            return Err(invalid(language, problems));
+        }
+        config.warnings = rules::warnings(&config, &locator, environment);
+        Ok(config)
     }
 }
 
@@ -108,6 +132,16 @@ pub fn save(
     write_atomically(&path, content.as_bytes())
         .map_err(|source| ConfigError::Write { path, source })?;
     Ok(config)
+}
+
+/// The `ui.language` of a document not validated yet, so that its own problems are reported in
+/// that language (Go: `declaredLanguage`).
+fn declared_language(document: &Value) -> Language {
+    document
+        .pointer("/ui/language")
+        .and_then(Value::as_str)
+        .and_then(Language::from_code)
+        .unwrap_or_default()
 }
 
 /// `path` made absolute against the current directory, and cleaned.

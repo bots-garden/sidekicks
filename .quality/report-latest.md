@@ -1,22 +1,22 @@
-# Quality report — 2026-12-05T20:17:08Z
+# Quality report — 2026-12-05T20:19:35Z
 
 - **Gate**: ✅ **PASS**
-- **Commit**: `8da24c1` on `32-config-model`
+- **Commit**: `b7b43e8` on `33-config-validation`
 - **qlty**: qlty 0.675.0 linux-arm64 (3d23f9d 2026-11-30)
-- **Run**: #15 (previous: 2026-12-05T20:13:47Z)
+- **Run**: #16 (previous: 2026-12-05T20:17:08Z)
 
 ## Lint issues (`qlty check`)
 
 | level | count | vs previous |
 |---|---|---|
-| note | 20 | +11 |
+| note | 23 | +3 |
 
 ### Top rules
 
 | rule | count |
 |---|---|
+| rustfmt:fmt | 11 |
 | editorconfig-checker:indent_size | 11 |
-| rustfmt:fmt | 8 |
 | shellcheck:2086 | 1 |
 
 ### Most affected files
@@ -28,6 +28,9 @@
 | crates/sidekicks-acp/src/connection.rs | 1 |
 | crates/sidekicks-config/src/lib.rs | 1 |
 | crates/sidekicks-config/src/raw.rs | 1 |
+| crates/sidekicks-config/src/rules.rs | 1 |
+| crates/sidekicks-config/src/schema.rs | 1 |
+| crates/sidekicks-config/tests/validation.rs | 1 |
 | crates/sidekicks-events/src/bus.rs | 1 |
 | crates/sidekicks-events/src/lib.rs | 1 |
 | crates/sidekicks-testkit/src/bin/fake_acp_agent.rs | 1 |
@@ -44,40 +47,39 @@ _none_
 
 | metric | total | vs previous |
 |---|---|---|
-| funcs | 302 | +89 |
-| classes | 66 | +25 |
-| fields | 149 | +77 |
-| cyclo | 400 | +120 |
-| complex | 210 | +54 |
-| lcom | 27 | +9 |
-| lines | 6213 | +1979 |
-| loc | 5615 | +1803 |
+| funcs | 373 | +71 |
+| classes | 67 | +1 |
+| fields | 166 | +17 |
+| cyclo | 602 | +202 |
+| complex | 296 | +86 |
+| lcom | 29 | +2 |
+| lines | 7928 | +1715 |
+| loc | 7219 | +1604 |
 
 ### Most complex files
 
 | file | complex | cyclo | loc |
 |---|---|---|---|
 | crates/sidekicks-testkit/tests/layering.rs | 36 | 26 | 309 |
+| crates/sidekicks-config/src/schema.rs | 28 | 49 | 261 |
 | crates/sidekicks-ui/src/theme/tests.rs | 20 | 12 | 104 |
+| crates/sidekicks-config/src/catalogue.rs | 19 | 97 | 349 |
 | crates/sidekicks-acp/src/connection.rs | 18 | 23 | 276 |
+| crates/sidekicks-config/src/rules.rs | 16 | 23 | 172 |
+| crates/sidekicks-config/src/locate.rs | 15 | 19 | 157 |
 | crates/sidekicks-config/src/paths.rs | 13 | 15 | 121 |
 | crates/sidekicks-testkit/tests/fake_agent.rs | 13 | 18 | 170 |
 | crates/sidekicks-testkit/src/bin/fake_acp_agent.rs | 11 | 29 | 209 |
-| crates/sidekicks-config/src/raw/parity.rs | 10 | 18 | 117 |
+| crates/sidekicks-config/src/raw/parity.rs | 10 | 18 | 119 |
+| crates/sidekicks-config/tests/validation.rs | 10 | 15 | 425 |
 | crates/sidekicks-acp/examples/acp_check.rs | 9 | 16 | 118 |
-| crates/sidekicks-config/src/problem.rs | 8 | 15 | 182 |
 | crates/sidekicks-config/src/duration.rs | 7 | 21 | 166 |
 | crates/sidekicks-ui/src/theme/contrast.rs | 6 | 13 | 72 |
-| crates/sidekicks-acp/src/convert.rs | 5 | 24 | 101 |
-| crates/sidekicks-acp/tests/connection.rs | 5 | 10 | 280 |
-| crates/sidekicks-config/tests/model.rs | 5 | 10 | 329 |
-| crates/sidekicks-events/src/bus.rs | 5 | 7 | 183 |
 
 ## Trend
 
 | run | timestamp | error | warning | smells | complex | gate |
 |---|---|---|---|---|---|---|
-| 6 | 2026-12-05T19:17:30Z | 0 | 0 | 2 | 55 | FAIL |
 | 7 | 2026-12-05T19:17:57Z | 0 | 0 | 0 | 55 | PASS |
 | 8 | 2026-12-05T19:30:30Z | 0 | 1 | 0 | 84 | FAIL |
 | 9 | 2026-12-05T19:31:01Z | 0 | 0 | 0 | 84 | PASS |
@@ -87,3 +89,4 @@ _none_
 | 13 | 2026-12-05T20:11:49Z | 0 | 0 | 2 | 155 | FAIL |
 | 14 | 2026-12-05T20:13:47Z | 0 | 0 | 0 | 156 | PASS |
 | 15 | 2026-12-05T20:17:08Z | 0 | 0 | 0 | 210 | PASS |
+| 16 | 2026-12-05T20:19:35Z | 0 | 0 | 0 | 296 | PASS |

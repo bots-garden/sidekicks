@@ -100,12 +100,17 @@ fn a_bad_duration_is_refused_on_its_line() {
 
 #[test]
 fn an_unknown_key_is_refused_with_its_place_and_the_known_keys() {
-    let error = parse("version: 1\nagents:\n  - name: alice\n    comand: mm\n").unwrap_err();
-    let problem = &error.problems()[0];
-    assert_eq!((problem.line, problem.column), (4, 5));
-    let text = problem.message(Language::En);
-    assert!(text.contains("unknown field `comand`"), "{text}");
-    assert!(text.contains("command"), "{text}");
+    // The schema reports it first (the model is the safety net behind it, see src/raw/parity.rs).
+    let error = parse("version: 1\nagents:\n  - name: alice\n    command: mm\n    comand: mm\n")
+        .unwrap_err();
+    let [problem] = error.problems() else {
+        panic!("one problem: {error}");
+    };
+    assert_eq!((problem.line, problem.column), (5, 5));
+    assert_eq!(
+        problem.message(Language::En),
+        "unknown key \"comand\"; did you mean \"command\"?"
+    );
 }
 
 #[test]

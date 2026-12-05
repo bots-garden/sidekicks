@@ -12,8 +12,8 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+jsonschema.workspace = true
 serde.workspace = true
 serde-saphyr.workspace = true
-
-[dev-dependencies]
 serde_json.workspace = true
+yaml-edit.workspace = true

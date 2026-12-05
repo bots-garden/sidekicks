@@ -7,26 +7,29 @@ use std::fmt;
 use std::io;
 use std::path::PathBuf;
 
+use crate::catalogue;
 use crate::model::Language;
 
 /// One thing wrong with a configuration file: where, and what.
 ///
-/// The text for a person comes from [`Problem::message`] in the language of the interface; the
-/// problem itself holds no text of ours, only data.
+/// A problem holds data, not text: [`Problem::message`] writes it in the language of the
+/// interface from the catalogue of this crate. A warning ([`Problem::is_warning`]) does not
+/// prevent using the configuration.
 ///
 /// ```
 /// use sidekicks_config::{Language, Problem, ProblemKind};
 ///
 /// let problem = Problem {
-///     line: 2,
-///     column: 9,
-///     path: String::new(),
-///     kind: ProblemKind::Syntax { detail: "unclosed bracket '['".into() },
+///     line: 4,
+///     column: 5,
+///     path: "agents[0].comand".into(),
+///     kind: ProblemKind::UnknownKey { key: "comand".into(), suggestion: Some("command".into()) },
 /// };
 /// assert_eq!(
 ///     problem.describe(Language::En),
-///     "line 2 — the file is not valid YAML: unclosed bracket '['"
+///     r#"line 4 — agents[0].comand: unknown key "comand"; did you mean "command"?"#
 /// );
+/// assert!(!problem.is_warning());
 /// ```
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Problem {
@@ -40,7 +43,7 @@ pub struct Problem {
     pub kind: ProblemKind,
 }
 
-/// The kinds of problem.
+/// The kinds of problem, with what their message needs.
 #[derive(Clone, Debug, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum ProblemKind {
@@ -49,6 +52,158 @@ pub enum ProblemKind {
         /// What the YAML reader said, in English.
         detail: String,
     },
+    /// A key the format does not have.
+    UnknownKey {
+        /// The key as written.
+        key: String,
+        /// The closest known key, when one is close enough.
+        suggestion: Option<String>,
+    },
+    /// A required key is missing.
+    MissingKey {
+        /// The missing key.
+        key: String,
+    },
+    /// An agent name (or a name in a channel's `agents`) that is not an identifier.
+    InvalidName {
+        /// The name as written.
+        value: String,
+    },
+    /// A value outside its list of choices.
+    NotOneOf {
+        /// The value as written.
+        value: String,
+        /// The possible values.
+        choices: Vec<String>,
+    },
+    /// A `version` other than 1.
+    UnknownVersion {
+        /// The version as written.
+        value: String,
+    },
+    /// A number below its minimum.
+    TooSmall {
+        /// The number as written.
+        value: String,
+        /// The minimum.
+        minimum: String,
+    },
+    /// A number above its maximum.
+    TooLarge {
+        /// The number as written.
+        value: String,
+        /// The maximum.
+        maximum: String,
+    },
+    /// A duration that cannot be read.
+    InvalidDuration {
+        /// The duration as written.
+        value: String,
+    },
+    /// A value of the wrong type.
+    WrongType {
+        /// The types expected, e.g. `string`, `string / integer`.
+        expected: String,
+    },
+    /// A list item written twice.
+    DuplicateItem {
+        /// The item.
+        value: String,
+    },
+    /// A key that makes no sense with this runtime type.
+    NotAllowedHere {
+        /// The key.
+        key: String,
+    },
+    /// A `workspacePath` that is not absolute.
+    NotAbsolute {
+        /// The path as written.
+        value: String,
+    },
+    /// A text longer than allowed.
+    TooLong {
+        /// The longest length allowed, in characters.
+        maximum: String,
+    },
+    /// An empty text.
+    Empty,
+    /// An empty list where one item at least is needed.
+    EmptyList,
+    /// Two agents with the same name.
+    DuplicateAgent {
+        /// The name.
+        name: String,
+    },
+    /// Two channels with the same name.
+    DuplicateChannel {
+        /// The name.
+        name: String,
+    },
+    /// A channel member that is no agent.
+    UnknownMember {
+        /// The name in the channel's `agents`.
+        agent: String,
+    },
+    /// Warning: an agent whose runtime Sidekicks does not run (`local`, `container`).
+    UnsupportedRuntime {
+        /// The agent.
+        agent: String,
+        /// The runtime as written.
+        runtime: String,
+    },
+    /// Warning: an agent without `runtime`, hence `local`, which Sidekicks does not run.
+    UnsupportedDefaultRuntime {
+        /// The agent.
+        agent: String,
+    },
+    /// Warning: a program (`command`, `afterStop`) that cannot be found.
+    CommandNotFound {
+        /// The program as resolved.
+        command: String,
+        /// The agent.
+        agent: String,
+    },
+    /// Warning: a name of `agentTools.offer` that is no tool.
+    UnknownTool {
+        /// The name.
+        name: String,
+        /// The tools there are.
+        tools: Vec<String>,
+    },
+    /// Warning: an icon `logo:<name>` whose logo Sidekicks does not ship.
+    UnknownLogo {
+        /// The name after `logo:`.
+        name: String,
+        /// The logos there are.
+        logos: Vec<String>,
+    },
+    /// Anything else the schema refuses, in the validator's English.
+    Other {
+        /// What the validator said.
+        detail: String,
+    },
+}
+
+impl ProblemKind {
+    /// Whether the configuration can still be used: true for the warnings.
+    ///
+    /// ```
+    /// use sidekicks_config::ProblemKind;
+    ///
+    /// assert!(ProblemKind::UnsupportedDefaultRuntime { agent: "alice".into() }.is_warning());
+    /// assert!(!ProblemKind::Empty.is_warning());
+    /// ```
+    #[must_use]
+    pub fn is_warning(&self) -> bool {
+        matches!(
+            self,
+            Self::UnsupportedRuntime { .. }
+                | Self::UnsupportedDefaultRuntime { .. }
+                | Self::CommandNotFound { .. }
+                | Self::UnknownTool { .. }
+                | Self::UnknownLogo { .. }
+        )
+    }
 }
 
 impl Problem {
@@ -58,58 +213,53 @@ impl Problem {
     /// use sidekicks_config::{Language, Problem, ProblemKind};
     ///
     /// let problem = Problem {
-    ///     line: 0,
-    ///     column: 0,
-    ///     path: String::new(),
-    ///     kind: ProblemKind::Syntax { detail: "oops".into() },
+    ///     line: 5,
+    ///     column: 7,
+    ///     path: "agents[1].name".into(),
+    ///     kind: ProblemKind::DuplicateAgent { name: "a".into() },
     /// };
-    /// assert_eq!(problem.message(Language::Fr), "le fichier n'est pas du YAML valide : oops");
+    /// assert_eq!(
+    ///     problem.message(Language::Fr),
+    ///     "il y a déjà un agent nommé « a » ; les noms doivent être uniques"
+    /// );
     /// ```
     #[must_use]
     pub fn message(&self, language: Language) -> String {
-        match (&self.kind, language) {
-            (ProblemKind::Syntax { detail }, Language::En) => {
-                format!("the file is not valid YAML: {detail}")
-            }
-            (ProblemKind::Syntax { detail }, Language::Fr) => {
-                format!("le fichier n'est pas du YAML valide : {detail}")
-            }
-        }
+        catalogue::message(&self.kind, language)
     }
 
-    /// The whole line shown to a person: `line 12 — agents[0].name: message` (Go format).
+    /// Whether the configuration can still be used (see [`ProblemKind::is_warning`]).
+    ///
+    /// ```
+    /// use sidekicks_config::{Problem, ProblemKind};
+    ///
+    /// let problem = Problem { line: 1, column: 1, path: String::new(), kind: ProblemKind::Empty };
+    /// assert!(!problem.is_warning());
+    /// ```
+    #[must_use]
+    pub fn is_warning(&self) -> bool {
+        self.kind.is_warning()
+    }
+
+    /// The whole line shown to a person: `line 12 — agents[0].name: message` (the Go format).
     ///
     /// ```
     /// use sidekicks_config::{Language, Problem, ProblemKind};
     ///
     /// let problem = Problem {
-    ///     line: 3,
+    ///     line: 6,
     ///     column: 5,
-    ///     path: "agents[0]".into(),
-    ///     kind: ProblemKind::Syntax { detail: "oops".into() },
+    ///     path: "agents[0].comand".into(),
+    ///     kind: ProblemKind::UnknownKey { key: "comand".into(), suggestion: Some("command".into()) },
     /// };
     /// assert_eq!(
     ///     problem.describe(Language::Fr),
-    ///     "ligne 3 — agents[0] : le fichier n'est pas du YAML valide : oops"
+    ///     "ligne 6 — agents[0].comand : clé inconnue « comand » ; vouliez-vous dire « command » ?"
     /// );
     /// ```
     #[must_use]
     pub fn describe(&self, language: Language) -> String {
-        let (line_word, separator) = match language {
-            Language::En => ("line", ": "),
-            Language::Fr => ("ligne", " : "),
-        };
-        let mut text = if self.line > 0 {
-            format!("{line_word} {} — ", self.line)
-        } else {
-            String::new()
-        };
-        if !self.path.is_empty() {
-            text.push_str(&self.path);
-            text.push_str(separator);
-        }
-        text.push_str(&self.message(language));
-        text
+        catalogue::describe(self.line, &self.path, &self.message(language), language)
     }
 }
 

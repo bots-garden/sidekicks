@@ -108,6 +108,7 @@ impl RawConfig {
                 .map(|agent| agent.into_agent(resolver))
                 .collect(),
             channels: self.channels,
+            warnings: Vec::new(),
             source,
         }
     }
