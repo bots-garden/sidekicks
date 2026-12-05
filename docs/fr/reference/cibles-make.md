@@ -14,12 +14,13 @@ Le `Makefile` à la racine est le point d'entrée unique des commandes du projet
 | `quality` | `python3 .claude/skills/quality/scripts/quality_report.py --workspace . --no-install` : qlty check, smells et metrics ; rapport dans `.quality/report-latest.md` ; échoue quand `.quality/gate.json` n'est pas respecté. | — |
 | `test` | Tous les tests. | `test-rust`, `test-scripts` |
 | `test-rust` | `cargo test --workspace` (tests unitaires, d'intégration et doc-tests). | — |
-| `test-scripts` | `scripts/check-license-headers_test.sh` et `scripts/setup-dev-env_test.sh` (le script de préparation sur un macOS et un Debian simulés, avec des commandes factices). | — |
-| `lint` | Tous les linters. | `fmt-check`, `clippy`, `lint-headers`, `deny` |
+| `test-scripts` | `scripts/check-license-headers_test.sh` `scripts/setup-dev-env_test.sh` (le script de préparation sur un macOS et un Debian simulés, avec des commandes factices) et `scripts/check-docs_test.sh`. | — |
+| `lint` | Tous les linters. | `fmt-check`, `clippy`, `lint-headers`, `lint-docs`, `deny` |
 | `fmt` | `cargo fmt --all` | — |
 | `fmt-check` | `cargo fmt --all --check` | — |
 | `clippy` | `cargo clippy --workspace --all-targets -- -D warnings` | — |
 | `lint-headers` | `scripts/check-license-headers.sh` | — |
+| `lint-docs` | `scripts/check-docs.sh` : autant de pages par dossier Diátaxis dans `docs/en` et `docs/fr`, aucun lien vers l'autre langue, chaque page listée dans le `README.md` de sa langue. | — |
 | `deny` | `cargo deny check` (vulnérabilités, licences, versions en double, sources ; configuré par `deny.toml`). | — |
 
 La variable `CARGO` (par défaut `cargo`) choisit le binaire cargo. Les scripts sont lancés par `bash` : un bit exécutable perdu ne casse pas une cible.

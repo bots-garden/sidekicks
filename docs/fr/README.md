@@ -1,6 +1,6 @@
 # Documentation de Sidekicks (français)
 
-Organisée selon la méthode [Diátaxis](https://diataxis.fr). Les pages s'ajoutent au fil des fonctionnalités ; cet index liste ce qui existe.
+Organisée selon la méthode [Diátaxis](https://diataxis.fr), en quatre sortes de pages : les **tutoriels** apprennent en faisant, les **guides pratiques** résolvent une tâche, les pages de **référence** décrivent avec exactitude, les pages d'**explication** disent pourquoi. Les pages s'ajoutent au fil des fonctionnalités, en français et en anglais en même temps (`make lint-docs` vérifie que les deux langues ont les mêmes pages) ; cet index liste ce qui existe. Les tutoriels viendront avec la première version utilisable.
 
 ## Guides pratiques
 

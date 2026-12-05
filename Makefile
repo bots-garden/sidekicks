@@ -6,7 +6,7 @@
 
 CARGO ?= cargo
 
-.PHONY: help build run check verify test test-rust test-scripts lint fmt fmt-check clippy deny lint-headers quality
+.PHONY: help build run check verify test test-rust test-scripts lint fmt fmt-check clippy deny lint-headers lint-docs quality
 
 help: ## List the available targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-14s %s\n", $$1, $$2}'
@@ -38,10 +38,11 @@ test-rust: ## Unit, integration and doc tests of every crate
 test-scripts: ## Tests of the shell tooling
 	@bash scripts/check-license-headers_test.sh
 	@bash scripts/setup-dev-env_test.sh
+	@bash scripts/check-docs_test.sh
 
 # ---------------------------------------------------------------- lint
 
-lint: fmt-check clippy lint-headers deny ## Run every linter
+lint: fmt-check clippy lint-headers lint-docs deny ## Run every linter
 
 fmt: ## Format the code
 	@$(CARGO) fmt --all
@@ -54,6 +55,9 @@ clippy: ## Clippy on every crate and target, warnings denied
 
 lint-headers: ## Check the licence header of every source file
 	@bash scripts/check-license-headers.sh
+
+lint-docs: ## English and French docs in step: same pages per quadrant, no cross-language link, every page indexed
+	@bash scripts/check-docs.sh
 
 deny: ## cargo-deny: advisories, licences, duplicate versions, sources
 	@$(CARGO) deny check
