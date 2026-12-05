@@ -1,0 +1,95 @@
+<mxfile host="app.diagrams.net" agent="drawio-fancy-diagram-skill" version="24.7.17" type="device">
+  <diagram name="Template" id="template-fancy-diagram">
+    <mxGraphModel dx="1400" dy="800" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1200" pageHeight="600" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+
+        <!-- Background -->
+        <mxCell id="bg" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FAFBFF;strokeColor=none;" vertex="1" parent="1">
+          <mxGeometry x="0" y="0" width="1200" height="600" as="geometry" />
+        </mxCell>
+
+        <!-- Title -->
+        <mxCell id="title" value="Client &#8594; Service &#8594; Backend" style="text;html=1;align=center;verticalAlign=middle;fontSize=24;fontStyle=1;fontColor=#1A237E;" vertex="1" parent="1">
+          <mxGeometry x="300" y="18" width="600" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" value="generic 3-tier flow (copy &amp; adapt)" style="text;html=1;align=center;verticalAlign=middle;fontSize=13;fontStyle=2;fontColor=#546E7A;" vertex="1" parent="1">
+          <mxGeometry x="300" y="48" width="600" height="20" as="geometry" />
+        </mxCell>
+
+        <!-- Client -->
+        <mxCell id="client" value="&#129513; Client&#10;entrypoint / editor" style="rounded=1;arcSize=14;whiteSpace=wrap;html=1;fillColor=#E3F2FD;strokeColor=#1565C0;gradientColor=#BBDEFB;shadow=1;fontSize=15;fontStyle=1;fontColor=#0D47A1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="210" width="200" height="130" as="geometry" />
+        </mxCell>
+
+        <!-- Service -->
+        <mxCell id="service" value="&#129302; Service&#10;runtime / agent&#10;(config-driven)" style="rounded=1;arcSize=14;whiteSpace=wrap;html=1;fillColor=#E1F5FE;strokeColor=#0277BD;gradientColor=#B3E5FC;shadow=1;fontSize=14;fontStyle=1;fontColor=#01579B;" vertex="1" parent="1">
+          <mxGeometry x="400" y="210" width="220" height="130" as="geometry" />
+        </mxCell>
+
+        <!-- Backends container -->
+        <mxCell id="backends" value="backends (your choice)" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#90A4AE;dashed=1;verticalAlign=top;align=center;fontSize=13;fontStyle=2;fontColor=#607D8B;spacingTop=10;" vertex="1" parent="1">
+          <mxGeometry x="760" y="55" width="400" height="490" as="geometry" />
+        </mxCell>
+
+        <!-- Primary / recommended backend -->
+        <mxCell id="primary" value="&#128256; Primary Backend&#10;short description&#10;endpoint / address" style="rounded=1;arcSize=14;whiteSpace=wrap;html=1;fillColor=#F3E5F5;strokeColor=#6A1B9A;gradientColor=#E1BEE7;shadow=1;fontSize=14;fontStyle=1;fontColor=#4A148C;strokeWidth=3;" vertex="1" parent="1">
+          <mxGeometry x="790" y="95" width="340" height="100" as="geometry" />
+        </mxCell>
+
+        <mxCell id="badge" value="&#9733; recommended" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#6A1B9A;strokeColor=none;fontColor=#FFFFFF;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1000" y="83" width="110" height="24" as="geometry" />
+        </mxCell>
+
+        <!-- Underlying engine (implementation detail of the primary backend) -->
+        <mxCell id="engine" value="&#9881; Engine &#8212; implementation detail" style="rounded=1;arcSize=14;whiteSpace=wrap;html=1;fillColor=#FFFDE7;strokeColor=#F9A825;gradientColor=#FFF9C4;shadow=1;fontSize=13;fontStyle=1;fontColor=#F57F17;" vertex="1" parent="1">
+          <mxGeometry x="790" y="225" width="340" height="60" as="geometry" />
+        </mxCell>
+
+        <mxCell id="e-primary-engine" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#9C27B0;strokeWidth=2;endArrow=block;endFill=1;fontSize=11;fontStyle=2;fontColor=#6A1B9A;" edge="1" parent="1" source="primary" target="engine">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e-primary-engine-label" value="detail" style="text;html=1;align=center;verticalAlign=middle;fontSize=11;fontStyle=2;fontColor=#6A1B9A;" vertex="1" parent="1">
+          <mxGeometry x="1000" y="200" width="70" height="20" as="geometry" />
+        </mxCell>
+
+        <!-- divider -->
+        <mxCell id="divider" value="&#8212; or &#8212;" style="text;html=1;align=center;verticalAlign=middle;fontSize=13;fontStyle=2;fontColor=#78909C;" vertex="1" parent="1">
+          <mxGeometry x="900" y="296" width="120" height="25" as="geometry" />
+        </mxCell>
+
+        <!-- Alternatives container -->
+        <mxCell id="altbox" value="alternative backends" style="rounded=1;arcSize=8;whiteSpace=wrap;html=1;fillColor=#FAFAFA;strokeColor=#B0BEC5;dashed=1;verticalAlign=top;align=center;fontSize=12;fontStyle=2;fontColor=#78909C;spacingTop=8;" vertex="1" parent="1">
+          <mxGeometry x="790" y="325" width="340" height="205" as="geometry" />
+        </mxCell>
+
+        <mxCell id="altA" value="&#128230; Alternative A" style="rounded=1;arcSize=14;whiteSpace=wrap;html=1;fillColor=#ECEFF1;strokeColor=#455A64;gradientColor=#CFD8DC;shadow=1;fontSize=13;fontStyle=1;fontColor=#263238;" vertex="1" parent="1">
+          <mxGeometry x="810" y="362" width="300" height="55" as="geometry" />
+        </mxCell>
+
+        <mxCell id="altB" value="&#128268; Alternative B" style="rounded=1;arcSize=14;whiteSpace=wrap;html=1;fillColor=#ECEFF1;strokeColor=#455A64;gradientColor=#CFD8DC;shadow=1;fontSize=13;fontStyle=1;fontColor=#263238;" vertex="1" parent="1">
+          <mxGeometry x="810" y="427" width="300" height="55" as="geometry" />
+        </mxCell>
+
+        <mxCell id="etc" value="&#8230; (any compatible backend)" style="text;html=1;align=center;verticalAlign=middle;fontSize=12;fontStyle=2;fontColor=#90A4AE;" vertex="1" parent="1">
+          <mxGeometry x="810" y="495" width="300" height="25" as="geometry" />
+        </mxCell>
+
+        <!-- Edge Client -> Service -->
+        <mxCell id="e-client-service" value="Protocol&#10;(interface detail)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#37474F;strokeWidth=2;endArrow=block;endFill=1;startArrow=block;startFill=1;fontSize=12;fontStyle=1;fontColor=#263238;labelBackgroundColor=#FAFBFF;align=center;verticalAlign=middle;" edge="1" parent="1" source="client" target="service">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="320" y="275" as="sourcePoint" />
+            <mxPoint x="400" y="275" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+
+        <!-- Edge Service -> backends -->
+        <mxCell id="e-service-backends" value="API&#10;(config key)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#37474F;strokeWidth=2;endArrow=block;endFill=1;fontSize=12;fontStyle=1;fontColor=#263238;labelBackgroundColor=#FAFBFF;align=center;verticalAlign=middle;exitX=1;exitY=0.5;entryX=0;entryY=0.32;" edge="1" parent="1" source="service" target="backends">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

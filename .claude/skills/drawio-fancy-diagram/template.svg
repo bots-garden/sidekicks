@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="600" viewBox="0 0 1200 600" font-family="DejaVu Sans, Verdana, sans-serif">
+  <defs>
+    <linearGradient id="gBg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#EEF2FA"/>
+    </linearGradient>
+    <linearGradient id="gBlue" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#E3F2FD"/>
+      <stop offset="100%" stop-color="#BBDEFB"/>
+    </linearGradient>
+    <linearGradient id="gBlue2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#E1F5FE"/>
+      <stop offset="100%" stop-color="#B3E5FC"/>
+    </linearGradient>
+    <linearGradient id="gPurple" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F3E5F5"/>
+      <stop offset="100%" stop-color="#E1BEE7"/>
+    </linearGradient>
+    <linearGradient id="gYellow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFDE7"/>
+      <stop offset="100%" stop-color="#FFF9C4"/>
+    </linearGradient>
+    <linearGradient id="gGrey" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ECEFF1"/>
+      <stop offset="100%" stop-color="#CFD8DC"/>
+    </linearGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="2" dy="3" stdDeviation="4" flood-color="#000000" flood-opacity="0.25"/>
+    </filter>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#37474F"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="1200" height="600" fill="url(#gBg)"/>
+
+  <text x="600" y="38" text-anchor="middle" font-size="25" font-weight="700" fill="#1A237E">Client → Service → Backend</text>
+  <text x="600" y="61" text-anchor="middle" font-size="14" font-style="italic" fill="#546E7A">generic 3-tier flow (copy &amp; adapt)</text>
+
+  <!-- Client -->
+  <g filter="url(#shadow)">
+    <rect x="40" y="210" width="200" height="130" rx="16" fill="url(#gBlue)" stroke="#1565C0" stroke-width="2"/>
+  </g>
+  <text x="140" y="263" text-anchor="middle" font-size="26">🧩</text>
+  <text x="140" y="292" text-anchor="middle" font-size="16" font-weight="700" fill="#0D47A1">Client</text>
+  <text x="140" y="312" text-anchor="middle" font-size="12" fill="#0D47A1">entrypoint / editor</text>
+
+  <!-- Service -->
+  <g filter="url(#shadow)">
+    <rect x="400" y="210" width="220" height="130" rx="16" fill="url(#gBlue2)" stroke="#0277BD" stroke-width="2"/>
+  </g>
+  <text x="510" y="253" text-anchor="middle" font-size="24">🤖</text>
+  <text x="510" y="280" text-anchor="middle" font-size="16" font-weight="700" fill="#01579B">Service</text>
+  <text x="510" y="300" text-anchor="middle" font-size="11.5" fill="#01579B">runtime / agent</text>
+  <text x="510" y="316" text-anchor="middle" font-size="11.5" fill="#01579B">(config-driven)</text>
+
+  <!-- Backends container -->
+  <rect x="760" y="55" width="400" height="490" rx="10" fill="none" stroke="#90A4AE" stroke-width="2" stroke-dasharray="7,5"/>
+  <text x="960" y="77" text-anchor="middle" font-size="13" font-style="italic" font-weight="700" fill="#607D8B">backends (your choice)</text>
+
+  <!-- Primary backend -->
+  <g filter="url(#shadow)">
+    <rect x="790" y="95" width="340" height="100" rx="16" fill="url(#gPurple)" stroke="#6A1B9A" stroke-width="3"/>
+  </g>
+  <rect x="1000" y="83" width="112" height="24" rx="12" fill="#6A1B9A"/>
+  <text x="1056" y="99.5" text-anchor="middle" font-size="11" font-weight="700" fill="#FFFFFF">★ recommended</text>
+  <text x="960" y="125" text-anchor="middle" font-size="22">🔀</text>
+  <text x="960" y="150" text-anchor="middle" font-size="16" font-weight="700" fill="#4A148C">Primary Backend</text>
+  <text x="960" y="169" text-anchor="middle" font-size="12" fill="#4A148C">short description</text>
+  <text x="960" y="185" text-anchor="middle" font-size="12" fill="#4A148C">endpoint / address</text>
+
+  <!-- Primary -> Engine -->
+  <line x1="960" y1="195" x2="960" y2="221" stroke="#9C27B0" stroke-width="2" marker-end="url(#arrow)"/>
+  <rect x="972" y="198" width="52" height="18" fill="#FAFBFF"/>
+  <text x="998" y="211" text-anchor="middle" font-size="11" font-style="italic" fill="#6A1B9A">detail</text>
+
+  <!-- Engine -->
+  <g filter="url(#shadow)">
+    <rect x="790" y="225" width="340" height="60" rx="14" fill="url(#gYellow)" stroke="#F9A825" stroke-width="2"/>
+  </g>
+  <text x="860" y="261" text-anchor="middle" font-size="18">⚙️</text>
+  <text x="1000" y="259" text-anchor="middle" font-size="14" font-weight="700" fill="#F57F17">Engine — implementation detail</text>
+
+  <!-- divider -->
+  <text x="960" y="314" text-anchor="middle" font-size="13" font-style="italic" fill="#78909C">— or —</text>
+
+  <!-- Alternatives container -->
+  <rect x="790" y="325" width="340" height="205" rx="10" fill="#FAFAFA" stroke="#B0BEC5" stroke-width="2" stroke-dasharray="5,4"/>
+  <text x="960" y="345" text-anchor="middle" font-size="12" font-style="italic" font-weight="700" fill="#78909C">alternative backends</text>
+
+  <!-- Alt A -->
+  <g filter="url(#shadow)">
+    <rect x="810" y="362" width="300" height="55" rx="14" fill="url(#gGrey)" stroke="#455A64" stroke-width="2"/>
+  </g>
+  <text x="960" y="385" text-anchor="middle" font-size="18">📦</text>
+  <text x="960" y="407" text-anchor="middle" font-size="14" font-weight="700" fill="#263238">Alternative A</text>
+
+  <!-- Alt B -->
+  <g filter="url(#shadow)">
+    <rect x="810" y="427" width="300" height="55" rx="14" fill="url(#gGrey)" stroke="#455A64" stroke-width="2"/>
+  </g>
+  <text x="960" y="450" text-anchor="middle" font-size="18">🔌</text>
+  <text x="960" y="472" text-anchor="middle" font-size="14" font-weight="700" fill="#263238">Alternative B</text>
+
+  <text x="960" y="512" text-anchor="middle" font-size="12" font-style="italic" fill="#90A4AE">… (any compatible backend)</text>
+
+  <!-- Edge Client -> Service -->
+  <line x1="242" y1="275" x2="396" y2="275" stroke="#37474F" stroke-width="2.5" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+  <rect x="263" y="245" width="120" height="36" fill="#FAFBFF"/>
+  <text x="323" y="259" text-anchor="middle" font-size="12.5" font-weight="700" fill="#263238">Protocol</text>
+  <text x="323" y="275" text-anchor="middle" font-size="11" fill="#455A64">(interface detail)</text>
+
+  <!-- Edge Service -> backends -->
+  <line x1="622" y1="275" x2="757" y2="275" stroke="#37474F" stroke-width="2.5" marker-end="url(#arrow)"/>
+  <rect x="640" y="245" width="100" height="36" fill="#FAFBFF"/>
+  <text x="690" y="259" text-anchor="middle" font-size="12" font-weight="700" fill="#263238">API</text>
+  <text x="690" y="275" text-anchor="middle" font-size="10.5" fill="#455A64">(config key)</text>
+</svg>

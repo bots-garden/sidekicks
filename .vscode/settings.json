@@ -1,0 +1,63 @@
+{
+  "workbench.iconTheme": "material-icon-theme",
+  "workbench.colorTheme": "Light Modern",
+  "editor.fontSize": 14,
+  "terminal.integrated.fontSize": 14,
+  "editor.insertSpaces": true,
+  "editor.tabSize": 4,
+  "editor.detectIndentation": true,
+  "files.autoSave": "afterDelay",
+  "files.autoSaveDelay": 1000,
+  // "editor.defaultFormatter": "esbenp.prettier-vscode",
+  "editor.formatOnSave": true,
+  "workbench.tree.indent": 20,
+  //"workbench.activityBar.location": "top",
+  "workbench.editor.showTabs": "multiple",
+  "window.zoomLevel": 0.0,
+  "[markdown]": {
+    "editor.unicodeHighlight.ambiguousCharacters": false,
+    "editor.unicodeHighlight.invisibleCharacters": false,
+    "diffEditor.ignoreTrimWhitespace": false,
+    "editor.fontWeight": "normal",
+    "editor.fontFamily": "'Droid Sans Mono', 'monospace', monospace",
+    "editor.fontSize": 14,
+    "editor.wordWrap": "on",
+    "editor.quickSuggestions": {
+      "comments": "off",
+      "strings": "off",
+      "other": "off"
+    }
+  },
+  "markdown.preview.fontSize": 14,
+  // "workbench.editorAssociations": {
+  //   "*.md": "vscode.markdown.preview.editor"
+  // },
+  "markdown.marp.html": "all",
+  "[dockerfile]": {
+    "editor.fontSize": 14
+  },
+  "[dockercompose]": {
+    "editor.fontSize": 14
+  },
+  "[json]": {
+    "editor.fontSize": 14
+  },
+  "[yaml]": {
+    "editor.fontSize": 14
+  },
+  "[go]": {
+    "editor.fontSize": 14,
+    "editor.codeActionsOnSave": {
+      "source.organizeImports": "explicit"
+    }
+  },
+  "go.lintTool": "golangci-lint",
+  "go.lintOnSave": "package",
+  "go.formatTool": "goimports",
+  "go.useLanguageServer": true,
+  "gopls": {
+    "ui.semanticTokens": true,
+    "ui.completion.usePlaceholders": true
+  },
+  "issuespec.groupBy": "milestone"
+}

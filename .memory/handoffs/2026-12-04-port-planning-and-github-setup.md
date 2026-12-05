@@ -1,0 +1,21 @@
+# Handoff — 2026-12-04 — planning of the Rust port and GitHub setup
+
+## State
+Planning is done and on GitHub; no code exists. Read `summary.md` for the tracking layout. The first real work is the five spikes (#18 zgui, #19 ACP library, #20 store, #21 async runtime, #22 YAML), then #23 (Cargo workspace), #24 (ADRs), #27 (quality gate), #28 (testkit).
+
+## In flight / waiting on the user
+- **GitHub Project #4 exists and is filled**; remaining by hand in the UI: create the views (Board, Table grouped by Milestone, Epics table filtered on `label:epic`). Milestones have target dates (v1.0.0 = 2026-12-31, see summary); no dates on issues.
+- **`sbxenv.sonnet.yaml` could not be edited** (read-only mount). Add the comment block that is in `sbxenv.opus.yaml` above `kits:` if wanted.
+- Licence decision (#26); nothing was committed or pushed: the user decides when (`./git.sh` is theirs).
+
+## Next steps
+1. Run `scripts/setup-dev-env.sh` in a fresh sandbox, then start #18 (zgui spike): the probe lives only in the old scratchpad, recreate it (git dependency on zortax/zgui, a `column { "hello" }` view).
+2. Spikes #19-#22 in any order; each ends in an ADR or an issue comment and adjusts the follow-up issues.
+3. #23 Cargo workspace + `Makefile` (`check`, `verify`…), then update `.memory/summary.md` commands (the Makefile does not exist yet; CLAUDE.md says so).
+
+## Watch out for
+- zgui is pre-1.0 and pinned to nothing yet: pin the revision in #18's ADR.
+- The plan script (`plan.py`/`create.py`) was in the scratchpad and is gone after cleanup; GitHub is the source of truth. Issue numbers: epics 1-17, planned issues 18-115, dev kit 116.
+- The sandbox had no C compiler at first (`cc` missing): `build-essential` was installed by hand with apt (not persisted across sandbox recreation) — run `scripts/setup-dev-env.sh`.
+- The original Go repo is only reachable after a firewall approval for git.rickub.com / rickub.com; clone it outside the repo.
+- Real agent tests (`mm`) must never run more than two agents at once.
