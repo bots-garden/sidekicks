@@ -36,6 +36,8 @@ sidekicks-ui = { path = "crates/sidekicks-ui" }
 sidekicks-workspace = { path = "crates/sidekicks-workspace" }
 
 # Third-party crates, one version for the whole workspace.
+async-channel = "2"
+futures = { version = "0.3", default-features = false, features = ["executor", "std"] }
 serde_json = "1"
 
 # `make check` runs clippy with `-D warnings`, so every `warn` below fails the gate.
