@@ -1,6 +1,6 @@
 # ADR 0002 — UI stack: zgui, zgui-ui and the zgui ecosystem
 
-- **Status**: proposed — verified headless on Linux (aarch64); opening a real window on macOS, Windows and Linux is still to be checked by the owner (see "Not verified")
+- **Status**: proposed — verified headless on Linux (aarch64) and on macOS; a real window was opened on macOS only (2026-12-04, with findings below); Windows and a Linux desktop are still to be checked by the owner (see "Not verified")
 - **Date**: 2026-12-04
 - **Issue**: [#18 — Spike: validate zgui on macOS, Windows and Linux and pin the toolchain](https://github.com/bots-garden/sidekicks/issues/18)
 - **Replaces**: the UI stack of the Go version (Wails v3, Svelte 5, paneforge, markdown-it, Shiki, DOMPurify, CodeMirror 6, xterm.js)
@@ -58,9 +58,18 @@ A view is never verified only by launching a window.
 
 `cargo check` of the probe needed, on Debian trixie: `build-essential pkg-config libfontconfig-dev libfreetype-dev libxkbcommon-dev libxkbcommon-x11-dev libwayland-dev libx11-dev libx11-xcb-dev libxcb1-dev libxcursor-dev libxi-dev libxrandr-dev libvulkan-dev libegl-dev libudev-dev libssl-dev` (the full set is installed by `scripts/setup-dev-env.sh`; the **minimal** subset was not bisected). Running a window additionally needs a Vulkan or GL driver at run time.
 
+### 7. Findings of the first window, on macOS (2026-12-04)
+
+macOS 27.2, arm64, Rust 1.99.0, zgui `b985e192`. The window opens; the button, the terminal over a real PTY (typing, scrollback, a scroll bar) and the YAML editor (typing, line numbers) work.
+
+- **Style the editor and the terminal from the theme tokens.** Both draw their text with the CSS `color` of the element (the editor also its background with `background`); the terminal keeps its own colours otherwise. A probe that set none drew black text, unreadable on a dark surface, whatever the scheme. The interface crates give them `color: var(--zui-color-foreground)` and a background from the tokens, and set the `--syntax-*` and `--terminal-*` custom properties for the syntax colours.
+- **Give the editor an explicit, non-shrinking height** next to a terminal that fills the rest (`flex-shrink: 0`, `min-height`): in a column with a terminal it was laid out with no height.
+- **`ColorScheme::System` is read when the window opens but did not follow a change of the macOS appearance made while it was open**, and `PROBE_WINDOW=light` (`App::with_theme`) left a dark window dark. The runtime does handle `SurfaceEvent::ColorSchemeChanged` (it is tested with injected events in zgui's `theme_flip` test), so the gap is between the platform and the runtime on this macOS, not established further. Until it is understood, Sidekicks offers an explicit light/dark choice next to "system" and treats "system" as "at start-up"; whether it follows live changes has to be re-checked on the three systems, and is a candidate report to zgui.
+- **Open: the terminal draws small boxes next to the names of a column-formatted `ls`** (BSD `ls` pads with tabs); `ls -1` is fine. Cause not established.
+
 ## Not verified
 
-- **A real window on macOS, Windows and Linux.** In this sandbox a window cannot be shown: under Xvfb with `ZGUI_PLATFORM=winit`, zgui reaches the GPU step and fails with `GpuUnavailable`: the software Vulkan driver (lavapipe, `mesa-vulkan-drivers`) reports "Failed to detect any valid GPUs", and the GL adapter (llvmpipe) is rejected because the X11 surface is not compatible with it. This is a limit of the sandbox, not of zgui, but it means the owner has to run `spikes/zgui-probe` (`cargo run`) on the Mac, on Windows and on a Linux desktop and report in #18.
+- **A real window on Windows and on a Linux desktop** (macOS: see decision 7). In this sandbox a window cannot be shown: under Xvfb with `ZGUI_PLATFORM=winit`, zgui reaches the GPU step and fails with `GpuUnavailable`: the software Vulkan driver (lavapipe, `mesa-vulkan-drivers`) reports "Failed to detect any valid GPUs", and the GL adapter (llvmpipe) is rejected because the X11 surface is not compatible with it. This is a limit of the sandbox, not of zgui, but it means the owner has to run `spikes/zgui-probe` (`cargo run`) on Windows and on a Linux desktop and report in #18 (the Mac is done).
 - Native file dialogs, drop of files, `Resizable` and `Command` in a Sidekicks-like layout, performance of a long streamed Markdown message.
 
 ## Consequences
@@ -68,5 +77,5 @@ A view is never verified only by launching a window.
 - The workspace manifest declares the zgui crates once, from git with no `rev`, and commits `Cargo.lock`.
 - `rust-toolchain.toml` pins stable; the sbxenv files and `scripts/setup-dev-env.sh` carry the system libraries.
 - Markdown rendering (#58), Mermaid (#80) and the native file dialog are risks that get their own spikes inside their issues, early in their milestones.
-- `spikes/zgui-probe` is deleted once the owner has reported the three systems; its three tests are the model for #29.
+- `spikes/zgui-probe` is deleted once the owner has reported the three systems; its three tests are the model for #29. It reads `PROBE_SCHEME` (`system|light|dark`) and `PROBE_WINDOW` (`light|dark`) to reproduce the theme findings.
 - A zgui upgrade is a deliberate change (decision 1), never silent.
