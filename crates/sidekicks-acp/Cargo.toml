@@ -12,3 +12,10 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+agent-client-protocol = { workspace = true, features = ["process"] }
+futures = { workspace = true, features = ["alloc"] }
+serde_json.workspace = true
+
+[dev-dependencies]
+sidekicks-testkit.workspace = true
+tokio = { workspace = true, features = ["rt", "macros", "time"] }
