@@ -1,13 +1,16 @@
-# Quality report — 2026-12-05T18:47:02Z
+# Quality report — 2026-12-05T19:05:06Z
 
 - **Gate**: ✅ **PASS**
-- **Commit**: `09356c3` on `27-quality-gate`
+- **Commit**: `2684422` on `120-setup-script-tests`
 - **qlty**: qlty 0.675.0 linux-arm64 (3d23f9d 2026-11-30)
-- **Run**: #3 (previous: 2026-12-05T18:45:01Z)
+- **Run**: #5 (previous: 2026-12-05T19:04:45Z)
 
 ## Lint issues (`qlty check`)
 
-_none_
+| level | count | vs previous |
+|---|---|---|
+| warning | 0 | -1 |
+| note | 0 | -8 |
 
 ### Top rules
 
@@ -63,3 +66,5 @@ _none_
 | 1 | 2026-12-05T18:44:51Z | 0 | 0 | 0 | 36 | PASS |
 | 2 | 2026-12-05T18:45:01Z | 0 | 0 | 0 | 36 | PASS |
 | 3 | 2026-12-05T18:47:02Z | 0 | 0 | 0 | 36 | PASS |
+| 4 | 2026-12-05T19:04:45Z | 0 | 1 | 0 | 36 | FAIL |
+| 5 | 2026-12-05T19:05:06Z | 0 | 0 | 0 | 36 | PASS |
