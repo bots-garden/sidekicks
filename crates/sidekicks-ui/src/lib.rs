@@ -6,6 +6,8 @@
 //!
 //! - [`theme`]: the palette, the light/dark/system choice and the contrast rules.
 //! - [`assets`]: the logo and the application icon.
+//! - [`shell`]: the window layout, the dock of panels and its saved layout.
 
 pub mod assets;
+pub mod shell;
 pub mod theme;

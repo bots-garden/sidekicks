@@ -1,22 +1,22 @@
-# Quality report — 2026-12-05T20:21:05Z
+# Quality report — 2026-12-05T20:31:04Z
 
 - **Gate**: ✅ **PASS**
-- **Commit**: `4b8ecb0` on `34-config-location`
+- **Commit**: `4d5ab0b` on `49-app-shell`
 - **qlty**: qlty 0.675.0 linux-arm64 (3d23f9d 2026-11-30)
-- **Run**: #17 (previous: 2026-12-05T20:19:35Z)
+- **Run**: #20 (previous: 2026-12-05T20:30:50Z)
 
 ## Lint issues (`qlty check`)
 
 | level | count | vs previous |
 |---|---|---|
-| note | 28 | +5 |
+| note | 32 | ±0 |
 
 ### Top rules
 
 | rule | count |
 |---|---|
+| rustfmt:fmt | 16 |
 | editorconfig-checker:indent_size | 15 |
-| rustfmt:fmt | 12 |
 | shellcheck:2086 | 1 |
 
 ### Most affected files
@@ -36,12 +36,12 @@
 | crates/sidekicks-events/src/bus.rs | 1 |
 | crates/sidekicks-events/src/lib.rs | 1 |
 | crates/sidekicks-testkit/src/bin/fake_acp_agent.rs | 1 |
-| crates/sidekicks-ui/src/theme/mod.rs | 1 |
-| scripts/check-docs.sh | 1 |
+| crates/sidekicks-ui/src/shell/mod.rs | 1 |
+| crates/sidekicks-ui/src/shell/split.rs | 1 |
 
 ## Code smells (`qlty smells`)
 
-Total: **0** (vs previous: ±0)
+Total: **0** (vs previous: -1)
 
 _none_
 
@@ -49,14 +49,14 @@ _none_
 
 | metric | total | vs previous |
 |---|---|---|
-| funcs | 407 | +34 |
-| classes | 74 | +7 |
-| fields | 174 | +8 |
-| cyclo | 659 | +57 |
-| complex | 319 | +23 |
-| lcom | 33 | +4 |
-| lines | 8768 | +840 |
-| loc | 7991 | +772 |
+| funcs | 453 | ±0 |
+| classes | 79 | ±0 |
+| fields | 184 | ±0 |
+| cyclo | 690 | ±0 |
+| complex | 334 | ±0 |
+| lcom | 36 | ±0 |
+| lines | 9590 | -2 |
+| loc | 8722 | -2 |
 
 ### Most complex files
 
@@ -82,9 +82,6 @@ _none_
 
 | run | timestamp | error | warning | smells | complex | gate |
 |---|---|---|---|---|---|---|
-| 8 | 2026-12-05T19:30:30Z | 0 | 1 | 0 | 84 | FAIL |
-| 9 | 2026-12-05T19:31:01Z | 0 | 0 | 0 | 84 | PASS |
-| 10 | 2026-12-05T19:36:00Z | 0 | 0 | 1 | 125 | FAIL |
 | 11 | 2026-12-05T19:36:18Z | 0 | 0 | 0 | 125 | PASS |
 | 12 | 2026-12-05T19:41:06Z | 0 | 0 | 0 | 125 | PASS |
 | 13 | 2026-12-05T20:11:49Z | 0 | 0 | 2 | 155 | FAIL |
@@ -92,3 +89,6 @@ _none_
 | 15 | 2026-12-05T20:17:08Z | 0 | 0 | 0 | 210 | PASS |
 | 16 | 2026-12-05T20:19:35Z | 0 | 0 | 0 | 296 | PASS |
 | 17 | 2026-12-05T20:21:05Z | 0 | 0 | 0 | 319 | PASS |
+| 18 | 2026-12-05T20:30:25Z | 0 | 0 | 2 | 334 | FAIL |
+| 19 | 2026-12-05T20:30:50Z | 0 | 0 | 1 | 334 | FAIL |
+| 20 | 2026-12-05T20:31:04Z | 0 | 0 | 0 | 334 | PASS |
