@@ -11,10 +11,20 @@ publish.workspace = true
 [lints]
 workspace = true
 
+[[bin]]
+name = "fake-acp-agent"
+path = "src/bin/fake_acp_agent.rs"
+test = false
+doc = false
+
 [dependencies]
 sidekicks-acp.workspace = true
 sidekicks-config.workspace = true
 sidekicks-events.workspace = true
+# The fake agent is built on the agent side of the ACP library (ADR 0003).
+agent-client-protocol = { workspace = true, features = ["stdio"] }
+serde_json.workspace = true
+tokio = { workspace = true, features = ["rt", "macros", "sync", "time", "signal"] }
 
 [dev-dependencies]
-serde_json.workspace = true
+agent-client-protocol = { workspace = true, features = ["process"] }

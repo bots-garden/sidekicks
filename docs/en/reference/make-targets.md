@@ -31,7 +31,7 @@ The variable `CARGO` (default `cargo`) selects the cargo binary. Scripts are run
 | `Cargo.toml` | The workspace: members (`crates/*`), shared package fields, shared dependencies, lints (`[workspace.lints]`). `spikes/` is excluded. |
 | `rust-toolchain.toml` | Rust 1.99.0 with `rustfmt` and `clippy` (read by rustup). |
 | `rustfmt.toml` | Formatting: edition 2024, width 100. |
-| `deny.toml` | cargo-deny: allowed licences (`MIT`, `Apache-2.0`, `Unicode-3.0`), allowed sources (crates.io only today). |
+| `deny.toml` | cargo-deny: allowed licences (`MIT`, `Apache-2.0`, `Unicode-3.0`, `Zlib`), allowed sources (crates.io only today). |
 | `.editorconfig` | UTF-8, LF, final newline; 4 spaces in Rust and TOML, 2 in shell, YAML and JSON, tabs in the Makefile. |
 | `.qlty/qlty.toml` | qlty plugins (bandit, clippy, editorconfig-checker, osv-scanner, radarlint-python, ripgrep, ruff, rustfmt, shellcheck, trufflehog) and exclusions: qlty's defaults plus `.claude/**` (kit files), `git.sh` (the owner's script) and `spikes/**` (throwaway probes), each with the findings it hides written next to it. |
 | `.quality/gate.json` | qlty thresholds: `max_error` 0, `max_warning` 0, `max_smells` 0, `max_file_complexity` 60; notes and total complexity not limited. |

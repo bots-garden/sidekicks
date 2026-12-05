@@ -16,7 +16,13 @@ ignore = []
 [licenses]
 # Permissive licences only. Add one when a dependency needs it, with the dependency named in the
 # pull request.
-allow = ["MIT", "Apache-2.0", "Unicode-3.0"]
+allow = [
+    "MIT",
+    "Apache-2.0",
+    "Unicode-3.0",
+    # foldhash (through serde_json, with agent-client-protocol, #28): permissive, OSI-approved.
+    "Zlib",
+]
 confidence-threshold = 0.9
 
 [licenses.private]

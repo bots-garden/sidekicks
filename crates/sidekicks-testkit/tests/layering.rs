@@ -7,8 +7,9 @@
 //! 3. `sidekicks-testkit` is a dev-dependency only.
 //! 4. Only the interface crates ([`ZGUI_ALLOWED`]) reach zgui, directly or through another crate.
 //!
-//! The graph comes from `cargo metadata --locked --offline`, so the test needs no network: it reads
-//! the `Cargo.lock` and the sources cargo already downloaded to build this test.
+//! The graph comes from `cargo metadata --locked --offline --filter-platform <host>`, so the test
+//! needs no network: it reads the `Cargo.lock` and the sources cargo already downloaded to build
+//! this test, for this machine's platform.
 //!
 //! Run it alone with `cargo test -p sidekicks-testkit --test layering`.
 
@@ -72,8 +73,11 @@ impl Graph {
 /// Reads the workspace graph from `cargo metadata`.
 fn workspace_graph() -> Graph {
     let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_owned());
+    // Only the dependencies of this machine's platform: the others (`wasi`, `windows-sys`…)
+    // were never downloaded, and `--offline` cannot fetch them.
     let output = Command::new(cargo)
         .args(["metadata", "--format-version", "1", "--locked", "--offline"])
+        .args(["--filter-platform", &host_triple()])
         .current_dir(env!("CARGO_MANIFEST_DIR"))
         .output()
         .expect("cargo metadata runs");
@@ -84,6 +88,17 @@ fn workspace_graph() -> Graph {
     );
     let metadata: Value = serde_json::from_slice(&output.stdout).expect("cargo metadata is JSON");
     graph_from_metadata(&metadata)
+}
+
+/// The target triple of this machine, from `rustc -vV` (`host: aarch64-apple-darwin`).
+fn host_triple() -> String {
+    let rustc = std::env::var("RUSTC").unwrap_or_else(|_| "rustc".to_owned());
+    let output = Command::new(rustc).arg("-vV").output().expect("rustc runs");
+    String::from_utf8_lossy(&output.stdout)
+        .lines()
+        .find_map(|line| line.strip_prefix("host: "))
+        .expect("rustc -vV names the host")
+        .to_owned()
 }
 
 fn graph_from_metadata(metadata: &Value) -> Graph {
