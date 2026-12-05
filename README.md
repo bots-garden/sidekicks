@@ -59,8 +59,8 @@ The plan is on GitHub, in English:
 | v0.5.0 · Agent creation & lifecycle | 25 December 2026 |
 | v0.6.0 · Polish & parity | 28 December 2026 |
 | v1.0.0 · Release | **31 December 2026** (deadline) |
-| v1.1.0 · mini-me | no date (after 1.0.0) |
-| Post-1.0 · Ideas | no date |
+| v1.1.0 · mini-me | 8 January 2027 (estimate, after 1.0.0) |
+| Post-1.0 · Ideas | 31 January 2027 (placeholder, so the ideas show on the Roadmap) |
 
 ### The Project board
 
@@ -78,7 +78,7 @@ When an issue closes, the issues that depended on it move from *Backlog* to *Rea
 
 ## Develop
 
-The workspace builds, but the crates are still empty: the features arrive issue by issue. `make help` lists the commands; `make check` is the quality gate (formatting, clippy with warnings denied, licence headers, cargo-deny, every test); see [how to run the tests](docs/en/how-to/run-the-tests.md) ([en français](docs/fr/how-to/lancer-les-tests.md)). The method:
+The workspace builds, but the crates are still empty: the features arrive issue by issue. `make help` lists the commands; `make check` is the quality gate (formatting, clippy with warnings denied, licence headers, cargo-deny, every test) and `make verify` adds the qlty measurement before merging; see [how to run the tests](docs/en/how-to/run-the-tests.md) ([en français](docs/fr/how-to/lancer-les-tests.md)). The method:
 
 1. **Create a ticket** describing what you want, in English — or pick one from the [issues](https://github.com/bots-garden/sidekicks/issues).
 2. **Implement from that ticket**: branch `<number>-<slug>`, commits ending with `Refs #N`, a pull request that says `Closes #N`.

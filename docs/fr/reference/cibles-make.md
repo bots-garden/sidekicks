@@ -10,7 +10,8 @@ Le `Makefile` à la racine est le point d'entrée unique des commandes du projet
 | `build` | `cargo build --workspace` | — |
 | `run` | `cargo run -p sidekicks` (le binaire ne fait encore rien). | — |
 | `check` | Le contrôle qualité : tous les linters, puis tous les tests. | `lint`, `test` |
-| `verify` | Avant de fusionner. Aujourd'hui identique à `check`. | `check` |
+| `verify` | Avant de fusionner : le contrôle, puis la mesure qlty. | `check`, `quality` |
+| `quality` | `python3 .claude/skills/quality/scripts/quality_report.py --workspace . --no-install` : qlty check, smells et metrics ; rapport dans `.quality/report-latest.md` ; échoue quand `.quality/gate.json` n'est pas respecté. | — |
 | `test` | Tous les tests. | `test-rust`, `test-scripts` |
 | `test-rust` | `cargo test --workspace` (tests unitaires, d'intégration et doc-tests). | — |
 | `test-scripts` | `scripts/check-license-headers_test.sh` | — |
@@ -32,6 +33,9 @@ La variable `CARGO` (par défaut `cargo`) choisit le binaire cargo. Les scripts 
 | `rustfmt.toml` | Formatage : édition 2024, largeur 100. |
 | `deny.toml` | cargo-deny : licences autorisées (`MIT`, `Apache-2.0`, `Unicode-3.0`), sources autorisées (crates.io seulement aujourd'hui). |
 | `.editorconfig` | UTF-8, LF, saut de ligne final ; 4 espaces en Rust et TOML, 2 en shell, YAML et JSON, tabulations dans le Makefile. |
+| `.qlty/qlty.toml` | Les plugins qlty (bandit, clippy, editorconfig-checker, osv-scanner, radarlint-python, ripgrep, ruff, rustfmt, shellcheck, trufflehog) et les exclusions : celles de qlty par défaut, plus `.claude/**` (fichiers du kit), `git.sh` (le script du propriétaire) et `spikes/**` (sondes jetables), chacune avec, à côté, les constats qu'elle masque. |
+| `.quality/gate.json` | Seuils qlty : `max_error` 0, `max_warning` 0, `max_smells` 0, `max_file_complexity` 60 ; notes et complexité totale non limitées. |
+| `.quality/` | Rapports (`report-<heure>.md`, `report-latest.md`) et `history.jsonl`, une ligne par mesure (commités, pour que la tendance survive à un nouveau sandbox). |
 
 ## Lints
 

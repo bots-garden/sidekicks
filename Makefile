@@ -6,7 +6,7 @@
 
 CARGO ?= cargo
 
-.PHONY: help build run check verify test test-rust test-scripts lint fmt fmt-check clippy deny lint-headers
+.PHONY: help build run check verify test test-rust test-scripts lint fmt fmt-check clippy deny lint-headers quality
 
 help: ## List the available targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-14s %s\n", $$1, $$2}'
@@ -23,7 +23,10 @@ run: ## Run the application
 
 check: lint test ## The quality gate: formatting, clippy, licence headers, cargo-deny, then all the tests
 
-verify: check ## Before merging (qlty joins it with issue #27)
+verify: check quality ## Before merging: the gate, then the qlty measurement
+
+quality: ## qlty: lint issues, smells, metrics; report in .quality/, fails when .quality/gate.json is not met
+	@python3 .claude/skills/quality/scripts/quality_report.py --workspace . --no-install
 
 # ---------------------------------------------------------------- tests
 
