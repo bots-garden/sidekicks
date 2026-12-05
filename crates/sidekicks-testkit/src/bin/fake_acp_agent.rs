@@ -1,0 +1,228 @@
+// Copyright (c) 2026 Philippe Charrière — MIT License, see LICENSE
+
+//! A fake ACP v1 agent, the test oracle of the client crates.
+//!
+//! It is built on the agent side of `agent-client-protocol` and scripted by the text of the
+//! prompt (see [`sidekicks_testkit::prompts`]). Its start is shaped by environment variables:
+//!
+//! - `FAKE_VERSION=<n>`: answer `initialize` with protocol version `n` (the crate's agent side
+//!   may still normalise it; the wire-level `odd_agent.py` does not);
+//! - `FAKE_PID_FILE=<path>`: write the process id there, so a test can check the process ended;
+//! - `FAKE_STUBBORN=1`: ignore the end of stdin and `SIGTERM`, so only `SIGKILL` ends it.
+
+use std::io::Write;
+use std::sync::Arc;
+use std::time::Duration;
+
+use agent_client_protocol::schema::ProtocolVersion;
+use agent_client_protocol::v1::ConnectionTo;
+use agent_client_protocol::v1::schema::{
+    AgentCapabilities, AvailableCommand, AvailableCommandsUpdate, CancelNotification, ContentBlock,
+    ContentChunk, Implementation, InitializeRequest, InitializeResponse, NewSessionRequest,
+    NewSessionResponse, PermissionOption, PermissionOptionKind, PromptRequest, PromptResponse,
+    RequestPermissionRequest, SessionId, SessionNotification, SessionUpdate, StopReason,
+    TextContent, ToolCall, ToolCallId, ToolCallUpdate, ToolCallUpdateFields,
+};
+use agent_client_protocol::{Agent, Client, Error, Result, Stdio, UntypedMessage};
+use serde_json::json;
+use sidekicks_testkit::prompts;
+use tokio::sync::Notify;
+
+fn text(text: &str) -> ContentBlock {
+    ContentBlock::Text(TextContent::new(text))
+}
+
+fn chunk(session: &SessionId, words: &str) -> SessionNotification {
+    SessionNotification::new(
+        session.clone(),
+        SessionUpdate::AgentMessageChunk(ContentChunk::new(text(words))),
+    )
+}
+
+fn thought(session: &SessionId, words: &str) -> SessionNotification {
+    SessionNotification::new(
+        session.clone(),
+        SessionUpdate::AgentThoughtChunk(ContentChunk::new(text(words))),
+    )
+}
+
+fn permission(session: &SessionId, tool: &str, title: &str) -> RequestPermissionRequest {
+    RequestPermissionRequest::new(
+        session.clone(),
+        ToolCallUpdate::new(
+            ToolCallId::new(tool),
+            ToolCallUpdateFields::new().title(title),
+        ),
+        vec![
+            PermissionOption::new("allow", "Allow", PermissionOptionKind::AllowOnce),
+            PermissionOption::new("never", "Never", PermissionOptionKind::RejectAlways),
+        ],
+    )
+}
+
+fn prompt_text(prompt: &PromptRequest) -> String {
+    prompt
+        .prompt
+        .iter()
+        .filter_map(|block| match block {
+            ContentBlock::Text(text) => Some(text.text.as_str()),
+            _ => None,
+        })
+        .collect()
+}
+
+/// Plays the turn scripted by `words` (see `sidekicks_testkit::prompts`) and returns how it ends.
+async fn play(
+    words: &str,
+    session: &SessionId,
+    turn: &ConnectionTo<Client>,
+    cancelled: &Notify,
+) -> Result<StopReason> {
+    match words {
+        prompts::ERROR => {
+            Err(Error::internal_error().data("exceeded maximum tool call iterations (40)"))
+        }
+        prompts::CRASH => {
+            stderr_line("crashing on purpose");
+            std::process::exit(3);
+        }
+        prompts::CWD => {
+            let cwd = std::env::current_dir().expect("a working directory");
+            turn.send_notification(chunk(session, &cwd.display().to_string()))?;
+            Ok(StopReason::EndTurn)
+        }
+        prompts::STDERR => {
+            stderr_line("a line on stderr");
+            Ok(StopReason::EndTurn)
+        }
+        prompts::SLOW => {
+            for word in ["one ", "two ", "three"] {
+                tokio::time::sleep(Duration::from_millis(100)).await;
+                turn.send_notification(chunk(session, word))?;
+            }
+            Ok(StopReason::EndTurn)
+        }
+        prompts::HANG => {
+            turn.send_notification(chunk(session, "thinking..."))?;
+            cancelled.notified().await;
+            Ok(StopReason::Cancelled)
+        }
+        prompts::PERMISSION_WAIT => {
+            let answer = turn
+                .send_request(permission(session, "t2", "wait"))
+                .block_task();
+            tokio::select! {
+                () = cancelled.notified() => Ok(StopReason::Cancelled),
+                answer = answer => answer.map(|_| StopReason::EndTurn),
+            }
+        }
+        _ => full_turn(session, turn).await,
+    }
+}
+
+/// The default turn: a thought, chunks, an unknown update kind, a tool call, a permission
+/// request whose outcome is echoed, and an `available_commands_update`.
+async fn full_turn(session: &SessionId, turn: &ConnectionTo<Client>) -> Result<StopReason> {
+    turn.send_notification(thought(session, "Let me look."))?;
+    turn.send_notification(chunk(session, "Hello "))?;
+    // A `session/update` kind no client knows yet.
+    turn.send_notification(UntypedMessage::new(
+        "session/update",
+        json!({"sessionId": session.0.as_ref(), "update": {"sessionUpdate": "future_kind", "x": 1}}),
+    )?)?;
+    turn.send_notification(SessionNotification::new(
+        session.clone(),
+        SessionUpdate::ToolCall(ToolCall::new(ToolCallId::new("t1"), "bash: ls")),
+    ))?;
+    let answer = turn
+        .send_request(permission(session, "t1", "bash: ls"))
+        .block_task()
+        .await?;
+    turn.send_notification(chunk(
+        session,
+        &format!("world [permission: {:?}]", answer.outcome),
+    ))?;
+    turn.send_notification(SessionNotification::new(
+        session.clone(),
+        SessionUpdate::AvailableCommandsUpdate(AvailableCommandsUpdate::new(vec![
+            AvailableCommand::new("review", "Review the changes"),
+        ])),
+    ))?;
+    Ok(StopReason::EndTurn)
+}
+
+/// A line on the agent's standard error, as a real agent logs.
+fn stderr_line(line: &str) {
+    let _ = writeln!(std::io::stderr(), "fake-acp-agent: {line}");
+}
+
+#[tokio::main(flavor = "current_thread")]
+async fn main() -> Result<()> {
+    if let Ok(path) = std::env::var("FAKE_PID_FILE") {
+        std::fs::write(path, std::process::id().to_string()).expect("pid file");
+    }
+    let stubborn = std::env::var("FAKE_STUBBORN").is_ok();
+    let mut terminate = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
+        .expect("a SIGTERM handler");
+
+    let cancelled = Arc::new(Notify::new());
+    let on_cancel = cancelled.clone();
+
+    let served = Agent
+        .v1()
+        .name("fake-acp-agent")
+        .on_receive_request(
+            async move |initialize: InitializeRequest, responder, _cx| {
+                let version = std::env::var("FAKE_VERSION")
+                    .ok()
+                    .and_then(|version| version.parse::<u16>().ok())
+                    .map_or(initialize.protocol_version, ProtocolVersion::from);
+                responder.respond(
+                    InitializeResponse::new(version)
+                        .agent_capabilities(AgentCapabilities::new())
+                        .agent_info(Implementation::new("fake-acp-agent", "1.2.3")),
+                )
+            },
+            agent_client_protocol::on_receive_request!(),
+        )
+        .on_receive_request(
+            async move |_new: NewSessionRequest, responder, _cx| {
+                responder.respond(NewSessionResponse::new("s1"))
+            },
+            agent_client_protocol::on_receive_request!(),
+        )
+        .on_receive_notification(
+            async move |_cancel: CancelNotification, _cx| {
+                on_cancel.notify_one();
+                Ok(())
+            },
+            agent_client_protocol::on_receive_notification!(),
+        )
+        .on_receive_request(
+            async move |prompt: PromptRequest, responder, cx| {
+                let session = prompt.session_id.clone();
+                let words = prompt_text(&prompt);
+                let cancelled = cancelled.clone();
+                let turn = cx.clone();
+                // The handler returns at once and the turn runs in a task, so `session/cancel`
+                // is still dispatched while the turn goes on.
+                cx.spawn(async move {
+                    match play(&words, &session, &turn, &cancelled).await {
+                        Ok(stop) => responder.respond(PromptResponse::new(stop)),
+                        Err(error) => responder.respond_with_error(error),
+                    }
+                })
+            },
+            agent_client_protocol::on_receive_request!(),
+        )
+        .connect_to(Stdio::new())
+        .await;
+
+    if stubborn {
+        // Ignore the end of stdin and SIGTERM: only SIGKILL ends the process.
+        loop {
+            terminate.recv().await;
+        }
+    }
+    served
+}

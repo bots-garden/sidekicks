@@ -12,6 +12,10 @@ La commande enchaîne, et s'arrête au premier échec : `cargo fmt --check`, cli
 
 Avant de fusionner, lancez `make verify` : c'est `make check`, puis la mesure qlty (`make quality`), qui écrit un rapport dans `.quality/` et échoue quand un seuil de `.quality/gate.json` n'est pas respecté (zéro erreur, avertissement et défaut de conception ; aucun fichier au-dessus d'une complexité de 60).
 
+## Les tests qui ont besoin d'un agent
+
+Ils n'utilisent jamais de vrai agent : `sidekicks-testkit` fournit `fake_agent()` (un faux agent ACP piloté par le texte du prompt, compilé avec `cargo build --offline` la première fois qu'un test le demande), `odd_agent(version)` (un petit agent Python qui répond n'importe quelle version du protocole, donc `python3` doit être installé) et `FakeCommands` (des scripts shell qui jouent `sbx` sur un `PATH` temporaire). Les prompts que comprend le faux agent sont listés dans `sidekicks_testkit::prompts` (`cargo doc -p sidekicks-testkit --open`).
+
 ## Ne lancer que ce sur quoi vous travaillez
 
 | Vous voulez… | Lancez |

@@ -1,0 +1,9 @@
+# Copyright (c) 2026 Philippe Charrière — MIT License, see LICENSE
+#
+# osv-scanner exceptions. Each one names the advisory, why it does not apply, and a date to look
+# again. Never add one to make the gate pass on a crate that is really built.
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0543"
+ignoreUntil = 2027-03-01
+reason = "chrono is unmaintained (no fixed version). It is in Cargo.lock only as an optional dependency of serde_with (through agent-client-protocol-schema) and is not built: `cargo tree -i chrono --target all -e all` prints nothing (checked 2026-12-05, #28)."
