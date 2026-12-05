@@ -71,3 +71,12 @@ Reading (`serde_yaml_ng`) and editing (`yaml-edit`) are two implementations of Y
 - `append_agent` and `remove_agent` are built on `yaml-edit` and re-validate their result (#35); the orphan comment above a removed entry is a known, accepted difference.
 - The positions and hints code of the probe (`src/validate.rs`) and its fixtures are the seed of #33; the model (`src/model.rs`) is the seed of #32.
 - `spikes/yaml-probe` stays as the seed of #32, #33 and #35 and is deleted by the last of them.
+
+## Amendment 1 — 2026-12-05, implementation of #32
+
+Two crates chosen by decision 3 are flagged by the RustSec database, and the quality gate refuses unmaintained crates (`deny.toml`, `unmaintained = "all"`):
+
+- `serde_yaml_ng` depends on `unsafe-libyaml` (RUSTSEC-2024-0449, unmaintained). The reader is **`serde-saphyr` 2.2** instead, the alternative the advisory names: safe Rust, YAML 1.2 (so `yes` is text, as Go reads it). Decision 3 otherwise stands: strict model with `deny_unknown_fields`, schema as validator of record, and the model/schema parity test.
+- `humantime` is unmaintained (RUSTSEC-2026-0542). Durations are read by **a small parser of the schema's own duration grammar** in `sidekicks-config` (`30s`, `10m`, `1h30m`, `1.5h`, `250ms`, `0`), tested on every form the Go files use. The sentence "No home-made parser is needed" of decision 3 no longer holds.
+
+`yaml-edit` and `jsonschema` are unchanged. `serde-saphyr` brings `encoding_rs` (BSD-3-Clause, allowed), and `jsonschema` brings `borrow-or-share` (MIT-0, allowed).

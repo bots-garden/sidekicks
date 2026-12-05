@@ -32,7 +32,7 @@ allow = [
     # foldhash (through serde_json, with agent-client-protocol, #28): permissive, OSI-approved.
     "Zlib",
     # Brought by zgui (#48), all permissive and OSI-approved: arrayref (BSD-2-Clause),
-    # tiny-skia, tiny-skia-path (BSD-3-Clause), libloading (ISC), clipboard-win, error-code
+    # tiny-skia, tiny-skia-path, and encoding_rs through serde-saphyr in #32 (BSD-3-Clause), libloading (ISC), clipboard-win, error-code
     # (BSL-1.0).
     "BSD-2-Clause",
     "BSD-3-Clause",

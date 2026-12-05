@@ -16,6 +16,7 @@ For people who develop Sidekicks:
 
 ## Reference
 
+- [The configuration file](reference/configuration.md): its keys, defaults, durations, unsupported runtimes, validation messages, where it is looked for.
 - [The Makefile targets](reference/make-targets.md): every target, the configuration files, the lints and the licence header.
 - [The events](reference/events.md): the event bus, the catalogue and which events merge.
 - [The theme and the logo](reference/theme-and-logo.md): `ui.theme`, the colours, the contrast rules, the logo and icon files.
