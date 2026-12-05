@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# setup-dev-env.sh — install what the quality gate and the zgui build need in a Debian/Ubuntu
-# sandbox, each step only when it is missing.
+# setup-dev-env.sh — install what the quality gate and the zgui build need, each step only when
+# it is missing. Debian/Ubuntu (the development sandbox) and macOS are supported.
 #
 #   scripts/setup-dev-env.sh           install what is missing
 #   scripts/setup-dev-env.sh --check   only report what is missing (exit 1 when something is)
@@ -12,7 +12,10 @@
 #   2. the system libraries zgui links (fontconfig, xkbcommon, Wayland, X11, Vulkan loader…),
 #   3. cargo-deny and cargo-nextest (the `make check` gate),
 #   4. qlty, through the quality skill's own installer.
-# Run it once per sandbox; it is idempotent.
+# On macOS there is no system library to install: the Xcode command line tools (compiler and
+# linker) are all zgui needs, and the script only checks for them (`xcode-select --install` opens
+# a dialog, so it cannot be done here). Steps 3 and 4 are the same everywhere.
+# Run it once per machine or sandbox; it is idempotent.
 set -euo pipefail
 
 CHECK=0
@@ -23,8 +26,18 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 # `cargo install` puts its binaries here; a fresh shell does not always have the folder on PATH.
 export PATH="$HOME/.cargo/bin:$HOME/.qlty/bin:$PATH"
 missing=0
+OS="$(uname -s)"
 
 say() { printf 'setup-dev-env: %s\n' "$*" >&2; }
+
+# A failed download is rarely the script's fault: say what to look at, and stop.
+install_failed() {
+  say "$1 failed. If the output above mentions a registry, a source replacement or a timeout,"
+  say "look at ~/.cargo/config.toml ([source.crates-io] replace-with) and at the company network or"
+  say "VPN it needs; in the development sandbox look at the firewall hosts in"
+  say "docs/en/how-to/set-up-the-development-sandbox.md. Do not bypass a registry your organisation set."
+  exit 1
+}
 
 APT_PACKAGES=(
   build-essential pkg-config xz-utils
@@ -37,7 +50,14 @@ APT_PACKAGES=(
 )
 
 apt_missing=()
-if command -v dpkg >/dev/null 2>&1; then
+if [ "$OS" = "Darwin" ]; then
+  if ! xcode-select -p >/dev/null 2>&1; then
+    missing=1
+    say "Xcode command line tools missing: run 'xcode-select --install', then run this script again"
+    # Without a compiler and a linker nothing below can work: stop here, in both modes.
+    exit 1
+  fi
+elif command -v dpkg >/dev/null 2>&1; then
   for pkg in "${APT_PACKAGES[@]}"; do
     dpkg -s "$pkg" >/dev/null 2>&1 || apt_missing+=("$pkg")
   done
@@ -62,7 +82,7 @@ for tool in cargo-deny cargo-nextest; do
     say "$tool missing"
     if [ "$CHECK" -eq 0 ]; then
       command -v cargo >/dev/null 2>&1 || { say "cargo not found: add the rust-toolchain-kit to the sbxenv file"; exit 1; }
-      cargo install --locked "$tool"
+      cargo install --locked "$tool" || install_failed "cargo install $tool"
     fi
   fi
 done
@@ -71,7 +91,7 @@ if ! command -v qlty >/dev/null 2>&1 && [ ! -x "$HOME/.qlty/bin/qlty" ]; then
   missing=1
   say "qlty missing"
   if [ "$CHECK" -eq 0 ]; then
-    bash "$ROOT/.claude/skills/quality/scripts/install_qlty.sh"
+    bash "$ROOT/.claude/skills/quality/scripts/install_qlty.sh" || install_failed "the qlty installer"
   fi
 fi
 
