@@ -16,6 +16,7 @@ For people who develop Sidekicks:
 ## Reference
 
 - [The Makefile targets](reference/make-targets.md): every target, the configuration files, the lints and the licence header.
+- [The events](reference/events.md): the event bus, the catalogue and which events merge.
 
 ## Explanation
 

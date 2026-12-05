@@ -16,6 +16,7 @@ Pour les personnes qui développent Sidekicks :
 ## Référence
 
 - [Les cibles du Makefile](reference/cibles-make.md) : chaque cible, les fichiers de configuration, les lints et l'en-tête de licence.
+- [Les événements](reference/evenements.md) : le bus d'événements, le catalogue et les événements qui fusionnent.
 
 ## Explication
 

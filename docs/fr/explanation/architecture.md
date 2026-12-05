@@ -64,3 +64,4 @@ Il tourne à chaque `make check`. Une règle n'est pas encore testée : seul le 
 
 - Lancer les tests et le contrôle qualité : [Comment lancer les tests](../how-to/lancer-les-tests.md).
 - Les commandes : [Référence : les cibles du Makefile](../reference/cibles-make.md).
+- Comment le domaine prévient l'interface : [Référence : les événements](../reference/evenements.md).

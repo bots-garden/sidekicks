@@ -64,3 +64,4 @@ It runs with every `make check`. One rule is not tested yet: that only the binar
 
 - How to run the tests and the quality gate: [How to run the tests](../how-to/run-the-tests.md).
 - The commands: [Reference: the Makefile targets](../reference/make-targets.md).
+- How the domain reports to the interface: [Reference: the events](../reference/events.md).
