@@ -1,0 +1,24 @@
+# Throwaway probe of issue #20 (spike: choose the embedded history store). Not part of the
+# application: it is its own workspace, and it is deleted once the decision is recorded in
+# docs/adr/0005-history-store.md.
+[package]
+name = "store-probe"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[features]
+default = []
+redb = ["dep:redb"]
+fjall = ["dep:fjall"]
+sqlite = ["dep:rusqlite"]
+
+[dependencies]
+ulid = "=1.2.1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+redb = { version = "=5.0.1", optional = true }
+fjall = { version = "=3.1.13", optional = true }
+rusqlite = { version = "=0.43.0", features = ["bundled"], optional = true }

@@ -200,7 +200,7 @@ pub async fn run_on(
                 r.protocol_version = init.protocol_version.as_u16();
             }
             let session = cx
-                .send_request(NewSessionRequest::new(std::env::current_dir().unwrap()))
+                .send_request(NewSessionRequest::new(session_cwd()))
                 .block_task()
                 .await?
                 .session_id;
@@ -276,4 +276,13 @@ pub async fn run_on(
 
 fn shell_split(command: &str) -> Vec<String> {
     command.split_whitespace().map(String::from).collect()
+}
+
+/// The working directory named in `session/new`: `ACP_CWD` when set, the current directory
+/// otherwise. With an agent in an `sbx` sandbox it must be a folder the sandbox mounts (the
+/// agent's workspace), because the agent checks that it exists on its side.
+fn session_cwd() -> std::path::PathBuf {
+    std::env::var_os("ACP_CWD")
+        .map(std::path::PathBuf::from)
+        .unwrap_or_else(|| std::env::current_dir().unwrap())
 }

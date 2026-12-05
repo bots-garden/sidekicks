@@ -28,3 +28,6 @@ Also open: #117 (study how to simplify the local CI), Ready.
 - The sandbox had no C compiler at first (`cc` missing): `build-essential` was installed by hand with apt (not persisted across sandbox recreation) — run `scripts/setup-dev-env.sh`.
 - The original Go repo is only reachable after a firewall approval for git.rickub.com / rickub.com; clone it outside the repo.
 - Real agent tests (`mm`) must never run more than two agents at once.
+
+## Done: issue #20 (history store spike), branch `20-store-spike`
+ADR 0005 accepted by the owner (redb, no Go-history import); #20 closed, #67 closed not planned, #65 updated. `spikes/store-probe` stays until #65 ports its kill test and trait, then #65 deletes it. Remaining spike: #21 (async runtime), only with the owner's go. Traps: save measurement output to files; `bc` is absent; the branch chain is long and all local (… → `120-setup-script-macos` → `20-store-spike`), nothing pushed.
