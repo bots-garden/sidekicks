@@ -16,7 +16,7 @@ Sidekicks is for the "citizen user": someone who wants to ask an assistant to tr
 
 **Look inside an agent's folder.** Each agent works in a folder: on your computer, in a Docker container or in a Docker sandbox (`sbx`). The agent view shows its files (rename, move, delete, with protection for the files that define the agent), an editor that colours source code, a preview of documents and images, its instructions (`AGENTS.md`, `CLAUDE.md`) and its skills, and one or several terminals that keep running.
 
-**Add agents without writing YAML.** An assistant adds an agent in a few clicks, and fills itself in from a `compose.yaml`, an `sbxenv.yaml` or an agent configuration you drop on it. Two more assistants create agents for you: a [mini-me](https://rickub.com/bots-garden/mini-me) agent by answering its own questions, or a Claude, Antigravity, Codex, Vibe or Copilot agent in a Docker sandbox, with its logo, its sign-in and its folder in `~/Documents/Sidekicks-Agents`. A stopped or removed container or sandbox comes back by itself, and an agent can be deleted cleanly with its history, its sandbox and its folder.
+**Add agents without writing YAML.** An assistant adds an agent in a few clicks, and fills itself in from a `compose.yaml`, an `sbxenv.yaml` or an agent configuration you drop on it. Another assistant creates a Claude, Antigravity, Codex, Vibe or Copilot agent for you in a Docker sandbox, with its logo, its sign-in and its folder in `~/Documents/Sidekicks-Agents`. A stopped or removed container or sandbox comes back by itself, and an agent can be deleted cleanly with its history, its sandbox and its folder. [mini-me](https://rickub.com/bots-garden/mini-me) agents are added through the configuration like any other agent; what is specific to mini-me (its creation assistant, its tools protocol, its skills layout) is handled apart, after 1.0.0.
 
 **Keep it under control.** Agents start when needed and stop when idle; a limit says how many run at once (the default, two, fits a laptop running small local models). The memory pressure of the computer is shown next to the logs, with a button to unload a model. A command palette (⌘K / Ctrl+K) and keyboard shortcuts drive everything from the keyboard. The interface is in English or French, light or dark.
 
@@ -44,7 +44,7 @@ A Cargo workspace that mirrors the packages of the Go application, so the domain
 
 The plan is on GitHub, in English:
 
-- **[Milestones](https://github.com/bots-garden/sidekicks/milestones)** are the releases: `v0.1.0 · Walking skeleton`, `v0.2.0 · Talk to one agent`, `v0.3.0 · Channels & multi-agent`, `v0.4.0 · Agent workspaces`, `v0.5.0 · Agent creation & lifecycle`, `v0.6.0 · Polish & parity`, `v1.0.0 · Release`, then `Post-1.0 · Ideas`.
+- **[Milestones](https://github.com/bots-garden/sidekicks/milestones)** are the releases: `v0.1.0 · Walking skeleton`, `v0.2.0 · Talk to one agent`, `v0.3.0 · Channels & multi-agent`, `v0.4.0 · Agent workspaces`, `v0.5.0 · Agent creation & lifecycle`, `v0.6.0 · Polish & parity`, `v1.0.0 · Release`, `v1.1.0 · mini-me` (what is specific to the [mini-me](https://rickub.com/bots-garden/mini-me) agent, handled apart), then `Post-1.0 · Ideas`.
 - **[Epics](https://github.com/bots-garden/sidekicks/issues?q=is%3Aissue+label%3Aepic)** are the themes (ACP client, conversation, channels, workspaces, assistants, packaging…); their issues are attached as sub-issues.
 - **[Issues](https://github.com/bots-garden/sidekicks/issues)** are the units of work, each with acceptance criteria. Spikes (`spike` label) come first: they settle the stack (zgui on every platform, the ACP library, the history store, the async model) before the code that depends on it.
 
@@ -59,6 +59,7 @@ The plan is on GitHub, in English:
 | v0.5.0 · Agent creation & lifecycle | 25 December 2026 |
 | v0.6.0 · Polish & parity | 28 December 2026 |
 | v1.0.0 · Release | **31 December 2026** (deadline) |
+| v1.1.0 · mini-me | no date (after 1.0.0) |
 | Post-1.0 · Ideas | no date |
 
 ### The Project board

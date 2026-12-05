@@ -56,7 +56,7 @@ an issue has at most one of each.
 
 `v0.1.0 · Walking skeleton` → `v0.2.0 · Talk to one agent` → `v0.3.0 · Channels & multi-agent`
 → `v0.4.0 · Agent workspaces` → `v0.5.0 · Agent creation & lifecycle` → `v0.6.0 · Polish & parity`
-→ `v1.0.0 · Release`, plus the parking lot `Post-1.0 · Ideas`. List the current ones with
+→ `v1.0.0 · Release` → `v1.1.0 · mini-me` (everything specific to the mini-me agent, epic #118), plus the parking lot `Post-1.0 · Ideas`. List the current ones with
 `gh api repos/bots-garden/sidekicks/milestones --jq '.[]|[.number,.title,.state]|@tsv'`.
 
 ### Labels
@@ -179,7 +179,7 @@ spike must decide first) · *Ready* (startable: every `Depends on` issue is clos
 are clear) · *In progress* (a branch exists) · *In review* (pull request open) · *Done* (merged).
 **Dates.** Milestones carry the real constraint: `v1.0.0` is due **2026-12-31** and the earlier
 ones were extrapolated backwards (v0.1.0 12-09, v0.2.0 12-15, v0.3.0 12-18, v0.4.0 12-22, v0.5.0
-12-25, v0.6.0 12-28; `Post-1.0 · Ideas` has none). Each issue has the Project fields **Start date**
+12-25, v0.6.0 12-28; `v1.1.0 · mini-me` and `Post-1.0 · Ideas` have none). Each issue has the Project fields **Start date**
 and **Target date**, *estimated* from its dependencies inside its milestone window (an issue starts
 after the issues it depends on; one nothing waits for may run to the milestone's date; a release
 issue is a single day; an epic spans its sub-issues). They exist to feed the Roadmap view, they are
