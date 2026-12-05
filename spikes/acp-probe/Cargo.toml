@@ -1,0 +1,16 @@
+[package]
+name = "acp-probe"
+version = "0.0.0"
+edition = "2024"
+publish = false
+default-run = "acp-probe"
+
+# Throwaway spike (#19): it is its own workspace and is deleted once ADR 0003 is accepted.
+[workspace]
+
+[dependencies]
+agent-client-protocol = { version = "=5.6.1", features = ["process", "stdio"] }
+async-process = "2"
+tokio = { version = "1", features = ["rt", "macros", "time", "sync"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
