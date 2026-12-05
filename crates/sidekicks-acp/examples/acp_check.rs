@@ -15,9 +15,10 @@
 //! question.
 //!
 //! With `--cancel`, the turn is cancelled as soon as the agent asks for a permission (the
-//! request is then answered two seconds late), or two seconds after its answer starts streaming,
-//! whichever comes first: an agent that never asks (Claude in `bypassPermissions` mode) is still
-//! cancelled mid-answer.
+//! request is then answered two seconds late), or 300 ms after its answer starts streaming,
+//! whichever comes first: an agent that never asks (Claude in `bypassPermissions` mode, mm with
+//! `yolo: on`) is still cancelled mid-answer. The default prompt asks for a long story, so the
+//! turn is still running then.
 
 #![allow(clippy::print_stdout, clippy::print_stderr)] // A command-line tool prints.
 
@@ -30,6 +31,10 @@ use sidekicks_acp::{
     AgentCommand, ClientHandler, Connection, PendingAnswer, PermissionAnswer, PermissionKind,
     PermissionRequest, SessionId, Update,
 };
+
+/// How long the answer streams before `--cancel` stops it: short, because a fast agent writes
+/// a whole short answer in a second or two.
+const STREAMING_BEFORE_CANCEL: Duration = Duration::from_millis(300);
 
 /// What makes the watcher send `session/cancel`.
 #[derive(Default)]
@@ -132,7 +137,7 @@ fn absolute(path: &str) -> PathBuf {
     std::fs::canonicalize(path).unwrap_or_else(|_| panic!("{path} does not exist"))
 }
 
-/// Sends `session/cancel` once a permission is open, or two seconds into the answer.
+/// Sends `session/cancel` once a permission is open, or shortly after the answer starts.
 async fn watch(connection: Arc<Connection>, printer: Arc<Printer>, session: SessionId) {
     loop {
         tokio::time::sleep(Duration::from_millis(50)).await;
@@ -142,9 +147,9 @@ async fn watch(connection: Arc<Connection>, printer: Arc<Printer>, session: Sess
                 Some("a permission is open")
             } else if triggers
                 .streaming_since
-                .is_some_and(|since| since.elapsed() >= Duration::from_secs(2))
+                .is_some_and(|since| since.elapsed() >= STREAMING_BEFORE_CANCEL)
             {
-                Some("the answer has streamed for two seconds")
+                Some("the answer has started streaming")
             } else {
                 None
             }
@@ -189,7 +194,7 @@ async fn main() {
     let cwd = options.workdir.as_ref().unwrap_or(&options.folder);
     let session = connection.new_session(cwd).await.expect("a session");
     let default_prompt = if options.cancel {
-        "Write the numbers from 1 to 300, one per line, then run the shell command `ls`."
+        "Write a story of at least 1500 words about a lighthouse keeper, without using any tool."
     } else {
         "Run the shell command `ls` in the current folder, then say how many entries it lists."
     };
