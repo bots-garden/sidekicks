@@ -2,7 +2,7 @@
 
 A desktop application to talk with AI agents in channels, for people who are not developers.
 
-Sidekicks is for the "citizen user": someone who wants to ask an assistant to translate a text, tidy a folder of documents or draft an email, without opening a terminal, writing a configuration file or knowing which model runs behind the scenes. You open Sidekicks, pick an agent, and talk. Agents are reached through the [Agent Client Protocol](https://agentclientprotocol.com) (ACP), so any ACP agent can join: a local assistant running a small model on your laptop, Claude, Codex, Gemini or Antigravity, Mistral Vibe or GitHub Copilot running in a Docker sandbox, or an agent you wrote yourself.
+Sidekicks is for the "citizen user": someone who wants to ask an assistant to translate a text, tidy a folder of documents or draft an email, without opening a terminal, writing a configuration file or knowing which model runs behind the scenes. You open Sidekicks, pick an agent, and talk. Agents are reached through the [Agent Client Protocol](https://agentclientprotocol.com) (ACP), so any ACP agent can join, as long as it runs in a Docker sandbox (`sbx`): Claude, Codex, Gemini or Antigravity, Mistral Vibe or GitHub Copilot, or an agent you wrote yourself. Agents that run directly on your computer or in a plain Docker container are not supported.
 
 > **Status — port in progress, nothing to download yet.** Sidekicks 1.7.0 exists, written in Go with [Wails](https://wails.io) and Svelte ([source](https://git.rickub.com/bots-garden/sidekicks)). This repository is its **port to Rust**, with the interface built on [zgui](https://zgui.zortax.de), a native retained-mode UI framework with real CSS and a GPU renderer (no webview). The goal is the same behaviour as 1.7.0, in one native binary, released as 1.0.0. The work is planned and tracked on GitHub: see [Roadmap](#roadmap).
 
@@ -14,9 +14,9 @@ Sidekicks is for the "citizen user": someone who wants to ask an assistant to tr
 
 **Join files.** Attach files to a message with `$` or by dropping them. When an agent links to a file in its answer, it opens in a panel beside the conversation.
 
-**Look inside an agent's folder.** Each agent works in a folder: on your computer, in a Docker container or in a Docker sandbox (`sbx`). The agent view shows its files (rename, move, delete, with protection for the files that define the agent), an editor that colours source code, a preview of documents and images, its instructions (`AGENTS.md`, `CLAUDE.md`) and its skills, and one or several terminals that keep running.
+**Look inside an agent's folder.** Each agent works in a folder that its Docker sandbox (`sbx`) mounts. The agent view shows its files (rename, move, delete, with protection for the files that define the agent), an editor that colours source code, a preview of documents and images, its instructions (`AGENTS.md`, `CLAUDE.md`) and its skills, and one or several terminals that keep running.
 
-**Add agents without writing YAML.** An assistant adds an agent in a few clicks, and fills itself in from a `compose.yaml`, an `sbxenv.yaml` or an agent configuration you drop on it. Another assistant creates a Claude, Antigravity, Codex, Vibe or Copilot agent for you in a Docker sandbox, with its logo, its sign-in and its folder in `~/Documents/Sidekicks-Agents`. A stopped or removed container or sandbox comes back by itself, and an agent can be deleted cleanly with its history, its sandbox and its folder. [mini-me](https://rickub.com/bots-garden/mini-me) agents are added through the configuration like any other agent; what is specific to mini-me (its creation assistant, its tools protocol, its skills layout) is handled apart, after 1.0.0.
+**Add agents without writing YAML.** An assistant adds an agent in a few clicks, and fills itself in from an `sbxenv.yaml` you drop on it. Another assistant creates a Claude, Antigravity, Codex, Vibe or Copilot agent for you in a Docker sandbox, with its logo, its sign-in and its folder in `~/Documents/Sidekicks-Agents`. A stopped or removed sandbox comes back by itself, and an agent can be deleted cleanly with its history, its sandbox and its folder. [mini-me](https://rickub.com/bots-garden/mini-me) agents are added through the configuration like any other agent; what is specific to mini-me (its creation assistant, its tools protocol, its skills layout) is handled apart, after 1.0.0.
 
 **Keep it under control.** Agents start when needed and stop when idle; a limit says how many run at once (the default, two, fits a laptop running small local models). The memory pressure of the computer is shown next to the logs, with a button to unload a model. A command palette (⌘K / Ctrl+K) and keyboard shortcuts drive everything from the keyboard. The interface is in English or French, light or dark.
 
@@ -35,8 +35,8 @@ A Cargo workspace that mirrors the packages of the Go application, so the domain
 | `sidekicks-agents` | Agent processes: lazy start, limit, idle stop, states, logs. |
 | `sidekicks-acp` | The ACP client over stdio. |
 | `sidekicks-store` | The history: channels, members, messages. |
-| `sidekicks-workspace` | An agent's folder, local, in a container or a sandbox; terminals. |
-| `sidekicks-lifecycle`, `-creator`, `-sbxcreate` | Container and sandbox lifecycle, and the creation assistants. |
+| `sidekicks-workspace` | An agent's folder (mounted by its sandbox) and its terminals. |
+| `sidekicks-lifecycle`, `-creator`, `-sbxcreate` | Sandbox lifecycle (`sbx env create/rm`), and the creation assistants. |
 | `sidekicks-config`, `-events` | The configuration file and the event bus. |
 | `sidekicks-testkit` | A fake ACP agent and in-memory fakes for the tests. |
 

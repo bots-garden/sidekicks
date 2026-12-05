@@ -1,6 +1,6 @@
 # ADR 0003 — ACP client: the `agent-client-protocol` crate
 
-- **Status**: proposed — verified against a fake agent and a hand-written agent; the real agents (`mm`, `claude-agent-acp`, `codex-acp`, `vibe-acp`, `agy acp`, `copilot --acp --stdio`) are still to be run by the owner (see "Not verified")
+- **Status**: proposed — verified against a fake agent and a hand-written agent; the real agents of `agents/` (run with `sbx exec -i …`) are still to be run by the owner (see "Not verified")
 - **Date**: 2026-12-04
 - **Issue**: [#19 — Spike: choose the ACP client library for Rust](https://github.com/bots-garden/sidekicks/issues/19)
 - **Replaces**: `github.com/coder/acp-go-sdk` v0.13.5 of the Go version (its ADR 0001 targets protocol v1)
@@ -38,11 +38,18 @@ Rules that follow:
 - Sidekicks sends `protocolVersion: 1` and uses **no** `unstable_*` feature. v2 is a later, separate change.
 - The dependency is `agent-client-protocol = "5"` in the workspace manifest and **`Cargo.lock` is committed**; the crate adopts new schema versions in minor releases, so a bump (`cargo update -p agent-client-protocol`) is its own change with the tests below, as for zgui (ADR 0002).
 
-### 2. `sidekicks-acp` starts the process itself, from a command that others build
+### 2. Start the agent with the crate's `AcpAgent`
 
-The crate can start a process itself (`AcpAgent`, feature `process`), but it offers **no way to choose the working directory** of that process, and Sidekicks needs it: mm reads `AGENTS.md` and `skills/` relative to its `cwd` (Go ADR 0001, fact 7), the Go version starts it in the agent's workspace, and the other launch modes are `docker exec -i …` and `sbx exec -i …`. So `AcpAgent` is not used. The stdio transport of `sidekicks-acp` (issue #39) takes a **command specification built by its callers** (program, arguments, working directory, environment: `sidekicks-workspace` and `sidekicks-agents` know how to wrap it in `docker exec` or `sbx exec`), starts the child with `async-process`, and gives its stdin and stdout to the crate through `ByteStreams::new(stdin, stdout)` (`futures` I/O types, no adapter needed). It will also yield stderr line by line, for the per-agent logs of #45. A test starts the fake agent that way, in a chosen directory, and the agent reports it.
+*Revised on 2026-12-04, after the owner limited Sidekicks to agents that run in Docker sandboxes (`sbx`), described by an `sbxenv.yaml` and driven by `sbx env create/run/rm`; the demo agents are in `agents/`. The first version of this decision said the opposite, for a reason that no longer holds.*
 
-What `AcpAgent` does that this transport must then do itself, and is the stop sequence of #39: start the child in its own process group (`process_group(0)`) and, at stop, close stdin, send `SIGTERM` to the group, then `SIGKILL` after a grace period, because agents are often behind launchers (`npx`, `uvx`, `sbx exec`) whose children would otherwise be orphaned; on Windows, the equivalent (job object or `taskkill /T`). Not verified here.
+`AcpAgent` (feature `process`) starts a command and talks ACP over its stdin and stdout, but it offers **no way to choose the working directory** of the process. The first version of this ADR needed that, because mm reads `AGENTS.md` and `skills/` relative to its working directory and the Go version started local agents in their folder. With sandboxes only, the host-side command is always `sbx exec -i <sandbox> <program> [arguments]` (for example `sbx exec -i claude claude-agent-acp`): the agent runs inside the sandbox, which mounts the agent's folder at the same path, and the folder is named in `session/new`. The working directory of the host process is irrelevant, so `AcpAgent` and `AcpAgentConfig` (command, arguments, environment) are enough, and `sidekicks-acp` does not write a process layer of its own.
+
+What `AcpAgent` brings: the child starts in its own process group and is stopped with `SIGTERM` to the group then `SIGKILL` after a grace period (so a wrapper such as `sbx exec` does not leave orphans); a non-zero exit is reported with the tail of stderr; `with_debug` hands every line, stderr included, to a callback, which feeds the per-agent logs of #45. The probe's `run()` uses it with the fake agent and the hand-written agent.
+
+Two limits to design around, both for the issues that follow:
+
+- Ending the `sbx exec` client does not necessarily end the program it started inside the sandbox (the Go version found the same with `docker exec`, ADR 0007). The stop sequence of #39 closes stdin first, and the sandbox lifecycle (#86) is where a stuck agent is dealt with.
+- `AcpAgent` is not the only way in: `ByteStreams` over streams from a process Sidekicks starts itself works too (a test of the probe does it, in a chosen directory, with `async-process`). It stays available if a host working directory or another launch mode is ever needed.
 
 ### 3. Behaviours to rely on, and to design around
 
@@ -58,7 +65,7 @@ What `AcpAgent` does that this transport must then do itself, and is the stop se
 
 ## Not verified
 
-- **No real agent was run.** None of `mm`, `claude-agent-acp`, `codex-acp`, `vibe-acp`, `agy acp`, `copilot --acp --stdio` is installed in the sandbox, and most need an account. `spikes/acp-probe` is also a command for this: `cd <the agent's folder> && cargo run --manifest-path <repo>/spikes/acp-probe/Cargo.toml -- mm --acp --config agent.yaml` (the crate starts the command in the current directory) runs `initialize`, `session/new` and one prompt (`PROMPT="…"` changes the text) and prints the agent name, the protocol version answered, the streamed text and the stop reason. The owner is asked to run it for each agent and report in #19.
+- **No real agent was run, and `sbx` is not installed in the sandbox.** Whether `sbx exec -i <sandbox> <program>` carries the stdio of an ACP agent unchanged (it did in the Go version) is therefore not checked here. The demo agents in `agents/` are the ones to test: after `cd agents/<name> && sbx env create --force`, `cargo run --manifest-path <repo>/spikes/acp-probe/Cargo.toml -- sbx exec -i <name> <program>` runs `initialize`, `session/new` and one prompt (`PROMPT="…"` changes the text) and prints the agent name, the protocol version answered, the streamed text and the stop reason. The owner is asked to run it for each agent and report in #19.
 - Windows and macOS: the probe was built and tested on Linux only. The crate has Windows-specific code (it hides the console window of the child) that was not exercised.
 - Client capabilities (`fs/*`, `terminal/*`), `session/load`, modes and config options, and the client capability that tells an agent that elicitation is supported: typed in the crate, not exercised.
 - Protocol v2 (Preview), and the rendering of very long streamed messages.
@@ -67,7 +74,7 @@ What `AcpAgent` does that this transport must then do itself, and is the stop se
 ## Consequences
 
 - `sidekicks-acp` depends on `agent-client-protocol = "5"` (no feature) and exposes its own types; `Cargo.lock` is committed; a bump is a deliberate change.
-- `sidekicks-acp` owns the stdio transport: it starts the process from a command specification (working directory, environment, process group, stop sequence, stderr lines) and talks to it with the crate over `ByteStreams`; `sidekicks-agents` and `sidekicks-workspace` build the command (`docker exec`, `sbx exec`) and manage states and limits.
+- `sidekicks-acp` starts the agent with `AcpAgent` from a command that `sidekicks-agents` and `sidekicks-workspace` build (`sbx exec -i <sandbox> <program>`); `ByteStreams` stays the escape hatch.
 - Elicitation uses the standard schema types; the extension mechanism is kept for `_trust/decision` and, later, `org.mini-me/tools` (epic #118).
 - Every handler that needs the user answers from a spawned task.
 - `spikes/acp-probe` is deleted once the owner has reported on the real agents; its fake agent and scenario move into `sidekicks-testkit` (#28).
