@@ -37,6 +37,7 @@ test-rust: ## Unit, integration and doc tests of every crate
 
 test-scripts: ## Tests of the shell tooling
 	@bash scripts/check-license-headers_test.sh
+	@bash scripts/setup-dev-env_test.sh
 
 # ---------------------------------------------------------------- lint
 

@@ -15,7 +15,7 @@
 - Roadmap view: owner does not see the milestone markers. Check in the UI: view menu → Markers → Milestone; Date fields → Start date / Target date. To let Claude inspect the Project: on the host `gh auth refresh -s project` then `sbx secret set github --sandbox sidekicks-opus -t "$(gh auth token)"`.
 - Pushing / PRs: the owner decides; the chain of local branches should become one PR per ticket.
 - Project board: this sandbox's `gh` token lacks `read:project`, so #23/#26 statuses were not moved (owner: `gh auth refresh -s project` on the host, or move them in the UI).
-- Still waiting from the 2026-12-04 handoff: #120 closing, ADR 0002 acceptance / #18, #96/#97/#31 moves.
+- #18 and #120 closed later the same day (ADR 0002 accepted for macOS; setup script tests). Still waiting from the 2026-12-04 handoff: the #96/#97/#31 moves out of v1.0.0 / to #121.
 
 ## Watch out for
 - Stacked PRs: never `gh pr merge --delete-branch` while another PR is based on that branch (GitHub closes it); retarget to `main` first. Never check out an old commit on this mount: `sbxenv.opus.yaml` is a busy bind mount and git cannot unlink it (use `git update-ref` + `git reset --mixed`).
