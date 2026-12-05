@@ -6,6 +6,35 @@
 
 Un fichier YAML décrit les agents avec lesquels Sidekicks peut converser, les channels créés au démarrage et quelques préférences. Les conversations, les messages et les sessions ACP n'y figurent pas.
 
+## Emplacement
+
+Le fichier est cherché dans cet ordre ; la première source applicable l'emporte (une valeur vide compte comme absente) :
+
+| # | Source | Exemple |
+| --- | --- | --- |
+| 1 | l'option de ligne de commande `--config <chemin>` | `sidekicks --config ~/agents/equipe.yaml` |
+| 2 | la variable d'environnement `SIDEKICKS_CONFIG` | `SIDEKICKS_CONFIG=~/agents/equipe.yaml` |
+| 3 | le dernier fichier ouvert depuis l'application, conservé dans les préférences ([plus bas](#préférences)) | — |
+| 4 | l'emplacement par défaut : `<dossier de config utilisateur>/sidekicks/config.yaml` | macOS : `~/Library/Application Support/sidekicks/config.yaml` ; Linux : `$XDG_CONFIG_HOME/sidekicks/config.yaml`, ou `~/.config/sidekicks/config.yaml` ; Windows : `%AppData%\sidekicks\config.yaml` |
+
+Pour les trois premières, `~` est votre dossier personnel et un chemin relatif part du dossier où la commande a été tapée.
+
+Si le fichier par défaut n'existe pas, Sidekicks le crée, avec des commentaires en anglais qui expliquent chaque clé, aucun agent et un channel `general`. Un fichier existant n'est jamais modifié.
+
+### Préférences
+
+Sidekicks garde ses propres préférences, à part de la configuration, dans `<dossier de config utilisateur>/sidekicks/preferences.json`, à côté du fichier par défaut : le dernier fichier de configuration ouvert depuis l'application et les fichiers récents (8 au plus, le plus récent en premier, sans répétition). Le fichier est celui de la version Go, si bien que les deux versions le partagent. Un fichier absent ou abîmé équivaut à des préférences vides.
+
+```json
+{
+  "lastOpened": "/Users/moi/equipe/config.yaml",
+  "recent": [
+    "/Users/moi/equipe/config.yaml",
+    "/Users/moi/Library/Application Support/sidekicks/config.yaml"
+  ]
+}
+```
+
 ## Clés
 
 Les clés inconnues sont des **erreurs**, à tous les niveaux : une faute de frappe comme `comand:` est signalée, jamais ignorée en silence.

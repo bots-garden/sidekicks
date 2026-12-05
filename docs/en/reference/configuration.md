@@ -6,6 +6,35 @@
 
 One YAML file describes the agents Sidekicks can talk to, the channels created at startup, and a few preferences. Conversations, messages and ACP sessions are not in it.
 
+## Location
+
+The file is looked up in this order; the first one that applies wins (an empty value counts as absent):
+
+| # | Source | Example |
+| --- | --- | --- |
+| 1 | the `--config <path>` command-line flag | `sidekicks --config ~/agents/team.yaml` |
+| 2 | the `SIDEKICKS_CONFIG` environment variable | `SIDEKICKS_CONFIG=~/agents/team.yaml` |
+| 3 | the last file opened from the application, kept in the preferences ([below](#preferences)) | — |
+| 4 | the default location: `<user config dir>/sidekicks/config.yaml` | macOS: `~/Library/Application Support/sidekicks/config.yaml`; Linux: `$XDG_CONFIG_HOME/sidekicks/config.yaml`, or `~/.config/sidekicks/config.yaml`; Windows: `%AppData%\sidekicks\config.yaml` |
+
+In the first three, `~` is your home folder and a relative path is relative to the folder the command was typed in.
+
+When the default file does not exist, Sidekicks creates it, with comments in English explaining each key, no agent, and a `general` channel. An existing file is never touched.
+
+### Preferences
+
+Sidekicks keeps its own preferences, apart from the configuration, in `<user config dir>/sidekicks/preferences.json`, next to the default file: the configuration file opened last from the application and the recent ones (8 at most, the most recent first, without repetition). The file is the one of the Go version, so both versions share it. A missing or damaged file is the same as empty preferences.
+
+```json
+{
+  "lastOpened": "/Users/me/team/config.yaml",
+  "recent": [
+    "/Users/me/team/config.yaml",
+    "/Users/me/Library/Application Support/sidekicks/config.yaml"
+  ]
+}
+```
+
 ## Keys
 
 Unknown keys are **errors**, at every level: a misspelt `comand:` is reported, never silently ignored.

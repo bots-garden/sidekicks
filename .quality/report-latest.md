@@ -1,22 +1,22 @@
-# Quality report — 2026-12-05T20:19:35Z
+# Quality report — 2026-12-05T20:21:05Z
 
 - **Gate**: ✅ **PASS**
-- **Commit**: `b7b43e8` on `33-config-validation`
+- **Commit**: `4b8ecb0` on `34-config-location`
 - **qlty**: qlty 0.675.0 linux-arm64 (3d23f9d 2026-11-30)
-- **Run**: #16 (previous: 2026-12-05T20:17:08Z)
+- **Run**: #17 (previous: 2026-12-05T20:19:35Z)
 
 ## Lint issues (`qlty check`)
 
 | level | count | vs previous |
 |---|---|---|
-| note | 23 | +3 |
+| note | 28 | +5 |
 
 ### Top rules
 
 | rule | count |
 |---|---|
-| rustfmt:fmt | 11 |
-| editorconfig-checker:indent_size | 11 |
+| editorconfig-checker:indent_size | 15 |
+| rustfmt:fmt | 12 |
 | shellcheck:2086 | 1 |
 
 ### Most affected files
@@ -24,12 +24,14 @@
 | file | issues |
 |---|---|
 | crates/sidekicks-config/tests/model.rs | 9 |
+| crates/sidekicks-config/src/location.rs | 4 |
 | crates/sidekicks-acp/src/error.rs | 3 |
 | crates/sidekicks-acp/src/connection.rs | 1 |
 | crates/sidekicks-config/src/lib.rs | 1 |
 | crates/sidekicks-config/src/raw.rs | 1 |
 | crates/sidekicks-config/src/rules.rs | 1 |
 | crates/sidekicks-config/src/schema.rs | 1 |
+| crates/sidekicks-config/tests/location.rs | 1 |
 | crates/sidekicks-config/tests/validation.rs | 1 |
 | crates/sidekicks-events/src/bus.rs | 1 |
 | crates/sidekicks-events/src/lib.rs | 1 |
@@ -47,14 +49,14 @@ _none_
 
 | metric | total | vs previous |
 |---|---|---|
-| funcs | 373 | +71 |
-| classes | 67 | +1 |
-| fields | 166 | +17 |
-| cyclo | 602 | +202 |
-| complex | 296 | +86 |
-| lcom | 29 | +2 |
-| lines | 7928 | +1715 |
-| loc | 7219 | +1604 |
+| funcs | 407 | +34 |
+| classes | 74 | +7 |
+| fields | 174 | +8 |
+| cyclo | 659 | +57 |
+| complex | 319 | +23 |
+| lcom | 33 | +4 |
+| lines | 8768 | +840 |
+| loc | 7991 | +772 |
 
 ### Most complex files
 
@@ -73,14 +75,13 @@ _none_
 | crates/sidekicks-config/src/raw/parity.rs | 10 | 18 | 119 |
 | crates/sidekicks-config/tests/validation.rs | 10 | 15 | 425 |
 | crates/sidekicks-acp/examples/acp_check.rs | 9 | 16 | 118 |
-| crates/sidekicks-config/src/duration.rs | 7 | 21 | 166 |
-| crates/sidekicks-ui/src/theme/contrast.rs | 6 | 13 | 72 |
+| crates/sidekicks-config/tests/location.rs | 9 | 10 | 216 |
+| crates/sidekicks-config/src/environment.rs | 8 | 21 | 213 |
 
 ## Trend
 
 | run | timestamp | error | warning | smells | complex | gate |
 |---|---|---|---|---|---|---|
-| 7 | 2026-12-05T19:17:57Z | 0 | 0 | 0 | 55 | PASS |
 | 8 | 2026-12-05T19:30:30Z | 0 | 1 | 0 | 84 | FAIL |
 | 9 | 2026-12-05T19:31:01Z | 0 | 0 | 0 | 84 | PASS |
 | 10 | 2026-12-05T19:36:00Z | 0 | 0 | 1 | 125 | FAIL |
@@ -90,3 +91,4 @@ _none_
 | 14 | 2026-12-05T20:13:47Z | 0 | 0 | 0 | 156 | PASS |
 | 15 | 2026-12-05T20:17:08Z | 0 | 0 | 0 | 210 | PASS |
 | 16 | 2026-12-05T20:19:35Z | 0 | 0 | 0 | 296 | PASS |
+| 17 | 2026-12-05T20:21:05Z | 0 | 0 | 0 | 319 | PASS |
