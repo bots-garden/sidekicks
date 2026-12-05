@@ -2,7 +2,7 @@
 
 ## De quoi s'agit-il ?
 
-Sidekicks est un workspace Cargo de quatorze crates. Cette page explique pourquoi le code est découpé ainsi, quelles sont les couches, et comment ce découpage reste respecté à mesure que le code grandit. Les raisons de chaque choix technique sont dans les [décisions d'architecture](../../adr/) (en anglais) ; cette page les relie.
+Sidekicks est un workspace Cargo de quatorze crates. Cette page explique pourquoi le code est découpé ainsi, quelles sont les couches, et comment ce découpage reste respecté à mesure que le code grandit. Les raisons de chaque choix technique sont dans les [décisions d'architecture](../../adr/README.md) (en anglais ; l'ADR 0007 consigne cette architecture) ; cette page les relie.
 
 ![Les crates et leurs dépendances](../../diagrams/crates.svg)
 
