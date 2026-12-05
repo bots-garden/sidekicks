@@ -44,6 +44,7 @@ Les étapes ci-dessus concernent le sandbox Docker. Sur un Mac, qui exécute l'a
 
 ## Variantes
 
+- **Avec le kit `sidekicks-dev`, rien à installer.** Une fois le kit publié (`scripts/publish-dev-kit.sh`, voir `sbx/kits/sidekicks-dev/README.md`), ajoutez-le après le kit Rust dans les `kits:` de votre `sbxenv.yaml` (`docker.io/k33g/sidekicks-dev-kit:0.1.0`) : il apporte make, pkg-config, les bibliothèques de zgui, cargo-deny, cargo-nextest et qlty, et `scripts/setup-dev-env.sh --check` réussit dans un nouveau sandbox sans lancer l'installation. Les hôtes de l'étape 1 restent nécessaires (cargo et qlty téléchargent pendant leur exécution).
 - **Plusieurs sandboxes.** Retirez `--sandbox <nom-du-sandbox>` de la commande `allow` (ou de la commande `secret set`) pour appliquer la règle à tous.
 - **Les deux dépôts de paquets Debian** (`deb.debian.org` et `dhi.io`) sont joignables par défaut. Si `apt-get update` échoue avec un 403, autorisez-les de la même façon.
 - **Mettre à jour la chaîne Rust** demande `static.rust-lang.org` et `sh.rustup.rs`.

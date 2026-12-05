@@ -51,6 +51,36 @@ APT_PACKAGES=(
   libudev-dev libssl-dev
 )
 
+# Whether what a package brings is there although dpkg does not know the package: the
+# sidekicks-dev sbx kit (sbx/kits/sidekicks-dev) unpacks the .deb files into the sandbox without
+# registering them. A library counts when its pkg-config module is found, a tool when its
+# command is.
+provided() {
+  local module=""
+  case "$1" in
+    build-essential) command -v cc >/dev/null 2>&1 && command -v make >/dev/null 2>&1; return ;;
+    pkg-config) command -v pkg-config >/dev/null 2>&1; return ;;
+    xz-utils) command -v xz >/dev/null 2>&1; return ;;
+    libfontconfig-dev) module=fontconfig ;;
+    libfreetype-dev) module=freetype2 ;;
+    libxkbcommon-dev) module=xkbcommon ;;
+    libxkbcommon-x11-dev) module=xkbcommon-x11 ;;
+    libwayland-dev) module=wayland-client ;;
+    libx11-dev) module=x11 ;;
+    libx11-xcb-dev) module=x11-xcb ;;
+    libxcb1-dev) module=xcb ;;
+    libxcursor-dev) module=xcursor ;;
+    libxi-dev) module=xi ;;
+    libxrandr-dev) module=xrandr ;;
+    libvulkan-dev) module=vulkan ;;
+    libegl-dev) module=egl ;;
+    libudev-dev) module=libudev ;;
+    libssl-dev) module=openssl ;;
+    *) return 1 ;;
+  esac
+  command -v pkg-config >/dev/null 2>&1 && pkg-config --exists "$module"
+}
+
 apt_missing=()
 if [ "$OS" = "Darwin" ]; then
   if ! xcode-select -p >/dev/null 2>&1; then
@@ -61,7 +91,7 @@ if [ "$OS" = "Darwin" ]; then
   fi
 elif command -v dpkg >/dev/null 2>&1; then
   for pkg in "${APT_PACKAGES[@]}"; do
-    dpkg -s "$pkg" >/dev/null 2>&1 || apt_missing+=("$pkg")
+    dpkg -s "$pkg" >/dev/null 2>&1 || provided "$pkg" || apt_missing+=("$pkg")
   done
 else
   say "not a Debian/Ubuntu system: install the equivalents of: ${APT_PACKAGES[*]}"

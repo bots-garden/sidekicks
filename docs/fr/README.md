@@ -6,6 +6,7 @@ Organisée selon la méthode [Diátaxis](https://diataxis.fr), en quatre sortes 
 
 Pour les personnes qui développent Sidekicks :
 
+- [Ce que le propriétaire vérifie avant la v0.1.0 (guide de test, 2026-12-05)](how-to/test-2026-12-05-2324-ce-que-le-proprietaire-verifie-avant-la-v0.1.0.md) : **à faire en premier** — vrais agents (#39), la fenêtre (#48, #49), le kit de développement (#116), en une page.
 - [Comment lancer les tests](how-to/lancer-les-tests.md) : `make check`, les lancements ciblés, et que faire quand une vérification échoue.
 - [Comment vérifier la fenêtre sur le Mac (guide de test, 2026-12-05)](how-to/test-2026-12-05-2132-comment-verifier-la-fenetre-sur-le-mac.md) : barre de titre, couleurs, redimensionnement, panneaux et disposition enregistrée (tickets #48, #49).
 - [Comment vérifier le client ACP avec de vrais agents (guide de test, 2026-12-05)](how-to/test-2026-12-05-2036-comment-verifier-le-client-acp-avec-de-vrais-agents.md) : la poignée de main, un tour et une annulation pendant une permission, avec les agents de démonstration sur le Mac (ticket #39).
