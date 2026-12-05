@@ -2,7 +2,7 @@
 
 ## What is this about?
 
-Sidekicks is a Cargo workspace of fourteen crates. This page explains why the code is split this way, what the layers are, and how the split is kept honest as the code grows. The decisions behind each technical choice are in the [architecture decision records](../../adr/); this page connects them.
+Sidekicks is a Cargo workspace of fourteen crates. This page explains why the code is split this way, what the layers are, and how the split is kept honest as the code grows. The decisions behind each technical choice are in the [architecture decision records](../../adr/README.md) (ADR 0007 records this architecture); this page connects them.
 
 ![The crates and their dependencies](../../diagrams/crates.svg)
 
