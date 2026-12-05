@@ -6,11 +6,20 @@ Organisée selon la méthode [Diátaxis](https://diataxis.fr). Les pages s'ajout
 
 Pour les personnes qui développent Sidekicks :
 
+- [Comment lancer les tests](how-to/lancer-les-tests.md) : `make check`, les lancements ciblés, et que faire quand une vérification échoue.
 - [Comment préparer le sandbox de développement](how-to/preparer-le-sandbox-de-developpement.md) : les hôtes réseau à autoriser, le secret à définir et le script d'installation.
 - [Comment tester les spikes (guide de test, 2026-12-04 16:50)](how-to/test-2026-12-04-1650-comment-tester-les-spikes.md) : lancer les trois sondes, ce qu'il faut voir, et les vérifications que seul le propriétaire peut faire sur une vraie machine.
 - [Comment tester les vrais agents (guide de test, 2026-12-04 17:55)](how-to/test-2026-12-04-1755-comment-tester-les-vrais-agents.md) : la sonde ACP contre Claude, Antigravity, Codex et mini-me, commande par commande (remplacé par l'entrée suivante).
 - [Comment tester les vrais agents avec `sbx env` (guide de test, 2026-12-04 18:20)](how-to/test-2026-12-04-1820-comment-tester-les-vrais-agents-avec-sbx-env.md) : la même chose, en partant du `sbxenv.yaml` de chaque agent avec `sbx env create`, `exec` et `rm`.
 - [Comment tester la sonde async (guide de test, 2026-12-04 19:00)](how-to/test-2026-12-04-1900-comment-tester-la-sonde-async.md) : les vérifications automatiques du ticket #21 et celles, en vraie fenêtre, que seul le propriétaire peut faire sur un Mac.
+
+## Référence
+
+- [Les cibles du Makefile](reference/cibles-make.md) : chaque cible, les fichiers de configuration, les lints et l'en-tête de licence.
+
+## Explication
+
+- [L'architecture du workspace](explanation/architecture.md) : les crates, leurs couches, et comment les règles sont vérifiées.
 
 ## Décisions d'architecture
 

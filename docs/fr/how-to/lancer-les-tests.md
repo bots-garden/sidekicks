@@ -1,0 +1,41 @@
+# Comment lancer les tests
+
+Ce guide s'adresse aux personnes qui développent Sidekicks. Il suppose une machine préparée avec `scripts/setup-dev-env.sh` (voir [Comment préparer le sandbox de développement](preparer-le-sandbox-de-developpement.md)) ; sur un Mac, le même script vérifie ce qu'il faut.
+
+## Tout lancer avant de pousser
+
+```bash
+make check
+```
+
+La commande enchaîne, et s'arrête au premier échec : `cargo fmt --check`, clippy sur toutes les crates avec les avertissements refusés, la vérification des en-têtes de licence, `cargo deny check`, puis tous les tests (tests Rust et tests des scripts shell). Aucun test n'a besoin d'un vrai agent ni du réseau.
+
+`make verify` est la commande à lancer avant de fusionner ; aujourd'hui c'est `make check` (la mesure qlty s'y ajoute avec le ticket #27).
+
+## Ne lancer que ce sur quoi vous travaillez
+
+| Vous voulez… | Lancez |
+| --- | --- |
+| tester une crate | `cargo test -p sidekicks-config` |
+| lancer un test par son nom | `cargo test -p sidekicks-config nom_du_test` |
+| vérifier les règles d'architecture | `cargo test -p sidekicks-testkit --test layering` |
+| vérifier les en-têtes de licence | `make lint-headers` |
+| formater le code | `make fmt` |
+| voir toutes les cibles | `make help` |
+
+## Quand une vérification échoue
+
+- **`fmt-check` échoue** : lancez `make fmt`, puis relisez la différence.
+- **`layering` échoue** : le message nomme la crate et la dépendance (par exemple `sidekicks-config (layer 0) depends on sidekicks-store (layer 0)`). Retirez la dépendance ou, si l'architecture change vraiment, mettez à jour ensemble `LAYERS` dans `crates/sidekicks-testkit/tests/layering.rs`, la [page d'architecture](../explanation/architecture.md) et le schéma.
+- **`lint-headers` échoue** : ajoutez l'en-tête aux fichiers listés (voir [les cibles du Makefile](../reference/cibles-make.md#len-tête-de-licence)).
+- **`deny` échoue** sur une licence ou une source : la nouvelle dépendance n'est pas autorisée par `deny.toml`. Dites-le dans la pull request avant d'élargir la liste.
+
+## Variantes
+
+- Sur un Mac dont l'accès à crates.io passe par un registre d'entreprise, connectez-vous d'abord au réseau qu'il demande ; sinon cargo ne peut pas télécharger les crates.
+- `cargo nextest run --workspace` est installé par le script de préparation et lance les tests Rust plus vite ; les doc-tests demandent toujours `cargo test --doc`.
+
+## Voir aussi
+
+- [Référence : les cibles du Makefile](../reference/cibles-make.md)
+- [L'architecture du workspace](../explanation/architecture.md)

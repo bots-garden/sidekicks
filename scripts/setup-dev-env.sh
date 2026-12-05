@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Copyright (c) 2026 Philippe Charrière — MIT License, see LICENSE
+#
 # setup-dev-env.sh — install what the quality gate and the zgui build need, each step only when
 # it is missing. Debian/Ubuntu (the development sandbox) and macOS are supported.
 #

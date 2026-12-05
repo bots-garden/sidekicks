@@ -1,0 +1,20 @@
+# Copyright (c) 2026 Philippe Charrière — MIT License, see LICENSE
+[package]
+name = "sidekicks-testkit"
+description = "Test helpers: a fake ACP agent, in-memory fakes and fixtures."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+sidekicks-acp.workspace = true
+sidekicks-config.workspace = true
+sidekicks-events.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

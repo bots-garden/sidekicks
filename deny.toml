@@ -1,0 +1,37 @@
+# Copyright (c) 2026 Philippe Charrière — MIT License, see LICENSE
+#
+# cargo-deny configuration, run by `make check` (`cargo deny check`): known vulnerabilities,
+# licences compatible with the MIT licence of the project, duplicate versions, and crate sources.
+# Widening a list here is a decision to record in the pull request, never a way to get a green run.
+
+[graph]
+all-features = true
+
+[advisories]
+# Every advisory of the RustSec database fails the check, unmaintained crates included.
+unmaintained = "all"
+yanked = "deny"
+ignore = []
+
+[licenses]
+# Permissive licences only. Add one when a dependency needs it, with the dependency named in the
+# pull request.
+allow = ["MIT", "Apache-2.0", "Unicode-3.0"]
+confidence-threshold = 0.9
+
+[licenses.private]
+# The crates of the workspace are not published (`publish = false`).
+ignore = true
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+# Path dependencies between the crates of the workspace have no version.
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+# Git sources are added with the first crate that needs one (zgui, ADR 0002).
+allow-git = []

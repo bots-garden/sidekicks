@@ -1,0 +1,24 @@
+# Copyright (c) 2026 Philippe Charrière — MIT License, see LICENSE
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{rs,toml}]
+indent_style = space
+indent_size = 4
+
+[*.{sh,yml,yaml,json}]
+indent_style = space
+indent_size = 2
+
+[Makefile]
+indent_style = tab
+
+# Markdown keeps trailing spaces (hard line breaks) and its own list indentation, and is never
+# hard-wrapped.
+[*.md]
+trim_trailing_whitespace = false
