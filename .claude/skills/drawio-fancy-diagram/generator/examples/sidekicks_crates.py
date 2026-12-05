@@ -33,7 +33,7 @@ def main():
         d.text(1220, y + H / 2 + 5, f"layer {layer}", 12, "#78909C", bold=True)
 
     # Interface side.
-    crate(d, 6, 1, "user", "💻", "sidekicks (binary)", ["flags, runtime, window", "no logic"])
+    crate(d, 6, 1, "user", "💻", "sidekicks (binary)", ["runtime, window, saved layout", "uses: app · ui · config"])
     crate(d, 5, 1, "user", "🧑", "sidekicks-ui", ["the zgui views"])
     crate(d, 4, 1, "hook", "⚙️", "sidekicks-app", ["services the interface calls", "errors → messages for people"])
     d.chip(660, 125, 200, 50, "tokio runtime")

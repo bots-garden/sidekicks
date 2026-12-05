@@ -7,6 +7,7 @@ Organised with the [Diátaxis](https://diataxis.fr) method, in four kinds of pag
 For people who develop Sidekicks:
 
 - [How to run the tests](how-to/run-the-tests.md): `make check`, focused runs, and what to do when a check fails.
+- [How to check the window on the Mac (test guide, 2026-12-05)](how-to/test-2026-12-05-2132-how-to-check-the-window-on-the-mac.md): title bar, colours, resizing, panels and the saved layout (issues #48, #49).
 - [How to check the ACP client with real agents (test guide, 2026-12-05)](how-to/test-2026-12-05-2036-how-to-check-the-acp-client-with-real-agents.md): the handshake, a turn and a cancel during a permission, against the demo agents on the Mac (issue #39).
 - [How to set up the development sandbox](how-to/set-up-the-development-sandbox.md): the network hosts to allow, the secret to set, and the setup script.
 - [How to test the spikes (test guide, 2026-12-04 16:50)](how-to/test-2026-12-04-1650-how-to-test-the-spikes.md): run the three probes, what you should see, and the checks only the owner can do on a real machine.
@@ -20,6 +21,7 @@ For people who develop Sidekicks:
 - [The Makefile targets](reference/make-targets.md): every target, the configuration files, the lints and the licence header.
 - [The events](reference/events.md): the event bus, the catalogue and which events merge.
 - [The theme and the logo](reference/theme-and-logo.md): `ui.theme`, the colours, the contrast rules, the logo and icon files.
+- [The window](reference/the-window.md): the dock, the panels, the saved layout, the macOS title bar.
 
 ## Explanation
 

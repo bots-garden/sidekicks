@@ -7,6 +7,7 @@ Organisée selon la méthode [Diátaxis](https://diataxis.fr), en quatre sortes 
 Pour les personnes qui développent Sidekicks :
 
 - [Comment lancer les tests](how-to/lancer-les-tests.md) : `make check`, les lancements ciblés, et que faire quand une vérification échoue.
+- [Comment vérifier la fenêtre sur le Mac (guide de test, 2026-12-05)](how-to/test-2026-12-05-2132-comment-verifier-la-fenetre-sur-le-mac.md) : barre de titre, couleurs, redimensionnement, panneaux et disposition enregistrée (tickets #48, #49).
 - [Comment vérifier le client ACP avec de vrais agents (guide de test, 2026-12-05)](how-to/test-2026-12-05-2036-comment-verifier-le-client-acp-avec-de-vrais-agents.md) : la poignée de main, un tour et une annulation pendant une permission, avec les agents de démonstration sur le Mac (ticket #39).
 - [Comment préparer le sandbox de développement](how-to/preparer-le-sandbox-de-developpement.md) : les hôtes réseau à autoriser, le secret à définir et le script d'installation.
 - [Comment tester les spikes (guide de test, 2026-12-04 16:50)](how-to/test-2026-12-04-1650-comment-tester-les-spikes.md) : lancer les trois sondes, ce qu'il faut voir, et les vérifications que seul le propriétaire peut faire sur une vraie machine.
@@ -20,6 +21,7 @@ Pour les personnes qui développent Sidekicks :
 - [Les cibles du Makefile](reference/cibles-make.md) : chaque cible, les fichiers de configuration, les lints et l'en-tête de licence.
 - [Les événements](reference/evenements.md) : le bus d'événements, le catalogue et les événements qui fusionnent.
 - [Le thème et le logo](reference/theme-et-logo.md) : `ui.theme`, les couleurs, les règles de contraste, les fichiers du logo et des icônes.
+- [La fenêtre](reference/la-fenetre.md) : le dock, les panneaux, la disposition enregistrée, la barre de titre de macOS.
 
 ## Explication
 

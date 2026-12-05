@@ -31,8 +31,8 @@
   <g filter="url(#shadow)"><rect x="330" y="100" width="250" height="104" rx="16" fill="url(#gBlue)" stroke="#1565C0" stroke-width="2"/></g>
   <text x="455.0" y="132.0" text-anchor="middle" font-size="22">💻</text>
   <text x="455.0" y="155.0" text-anchor="middle" font-size="14.5" font-weight="700" fill="#0D47A1">sidekicks (binary)</text>
-  <text x="455.0" y="173.0" text-anchor="middle" font-size="11.5" fill="#0D47A1">flags, runtime, window</text>
-  <text x="455.0" y="190.0" text-anchor="middle" font-size="11.5" fill="#0D47A1">no logic</text>
+  <text x="455.0" y="173.0" text-anchor="middle" font-size="11.5" fill="#0D47A1">runtime, window, saved layout</text>
+  <text x="455.0" y="190.0" text-anchor="middle" font-size="11.5" fill="#0D47A1">uses: app · ui · config</text>
   <g filter="url(#shadow)"><rect x="330" y="240" width="250" height="104" rx="16" fill="url(#gBlue)" stroke="#1565C0" stroke-width="2"/></g>
   <text x="455.0" y="280.5" text-anchor="middle" font-size="22">🧑</text>
   <text x="455.0" y="303.5" text-anchor="middle" font-size="14.5" font-weight="700" fill="#0D47A1">sidekicks-ui</text>

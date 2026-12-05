@@ -12,5 +12,9 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+sidekicks-config.workspace = true
 sidekicks-app.workspace = true
 sidekicks-ui.workspace = true
+zgui = { workspace = true, features = ["tokio"] }
+# The one runtime of the application, owned here (ADR 0006).
+tokio = { workspace = true, features = ["rt-multi-thread"] }

@@ -27,7 +27,7 @@ A crate may depend only on crates of a lower layer. The layer numbers are the on
 | 3 | `sidekicks-sbxcreate` | The assistant that writes an `sbxenv.yaml` for a new agent. | `internal/sbxcreate` |
 | 4 | `sidekicks-app` | The services the interface calls; errors turned into messages for people. | `internal/app` |
 | 5 | `sidekicks-ui` | The zgui views. | the Svelte frontend |
-| 6 | `sidekicks` | The binary: flags, runtime, window. No logic. | `main.go` |
+| 6 | `sidekicks` | The binary: runtime, window, saved layout (it reads where the configuration folder is from `sidekicks-config`). No logic. | `main.go` |
 
 The edges between the domain crates are the imports of the Go application 1.7.0, read from its sources: the port keeps the shape that already worked, and changes what is inside each box.
 
