@@ -7,6 +7,7 @@ Organised with the [Diátaxis](https://diataxis.fr) method. Pages are added as f
 For people who develop Sidekicks:
 
 - [How to run the tests](how-to/run-the-tests.md): `make check`, focused runs, and what to do when a check fails.
+- [How to check the ACP client with real agents (test guide, 2026-12-05)](how-to/test-2026-12-05-2036-how-to-check-the-acp-client-with-real-agents.md): the handshake, a turn and a cancel during a permission, against the demo agents on the Mac (issue #39).
 - [How to set up the development sandbox](how-to/set-up-the-development-sandbox.md): the network hosts to allow, the secret to set, and the setup script.
 - [How to test the spikes (test guide, 2026-12-04 16:50)](how-to/test-2026-12-04-1650-how-to-test-the-spikes.md): run the three probes, what you should see, and the checks only the owner can do on a real machine.
 - [How to test the real agents (test guide, 2026-12-04 17:55)](how-to/test-2026-12-04-1755-how-to-test-the-real-agents.md): the ACP probe against Claude, Antigravity, Codex and mini-me, command by command (superseded by the next entry).

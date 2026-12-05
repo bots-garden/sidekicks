@@ -1064,6 +1064,13 @@ dependencies = [
 [[package]]
 name = "sidekicks-acp"
 version = "0.0.0"
+dependencies = [
+ "agent-client-protocol",
+ "futures",
+ "serde_json",
+ "sidekicks-testkit",
+ "tokio",
+]
 
 [[package]]
 name = "sidekicks-agents"

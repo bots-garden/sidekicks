@@ -1,0 +1,304 @@
+// Copyright (c) 2026 Philippe Charrière — MIT License, see LICENSE
+
+//! [`Connection`]: one running agent, from `initialize` to the end of its process.
+
+use std::future::Future;
+use std::path::Path;
+use std::pin::Pin;
+use std::sync::{Arc, Mutex, PoisonError};
+
+use agent_client_protocol::schema::ProtocolVersion;
+use agent_client_protocol::v1::ConnectionTo;
+use agent_client_protocol::v1::schema::{
+    CancelNotification, ContentBlock, Implementation, InitializeRequest, NewSessionRequest,
+    PromptRequest, RequestPermissionRequest, SessionNotification, TextContent,
+};
+use agent_client_protocol::{AcpAgent, AcpAgentConfig, Agent, Client, LineDirection};
+use futures::channel::oneshot;
+
+use crate::command::AgentCommand;
+use crate::convert;
+use crate::error::AgentError;
+use crate::types::{AgentInfo, ClientHandler, SessionId, StopReason};
+
+/// A task to run on the caller's executor: the connection does not choose one (ADR 0006).
+pub type Task = Pin<Box<dyn Future<Output = ()> + Send>>;
+
+/// How the background task of a connection ended; filled in when it does.
+type Ending = Arc<Mutex<Option<Result<(), agent_client_protocol::Error>>>>;
+
+/// A running agent and its ACP connection.
+///
+/// Open it with [`Connection::open`], then create sessions and send prompts. Every method takes
+/// `&self`, so a connection shared in an `Arc` can be cancelled while a prompt is awaited. [`close`] ends it
+/// gently: the agent's standard input is closed, then its process group gets `SIGTERM`, then
+/// `SIGKILL` if it is still there two seconds later. Dropping the connection does the same in
+/// the background.
+///
+/// [`close`]: Connection::close
+pub struct Connection {
+    to_agent: ConnectionTo<Agent>,
+    info: AgentInfo,
+    close: Mutex<Option<oneshot::Sender<()>>>,
+    ended: Mutex<Option<oneshot::Receiver<()>>>,
+    ending: Ending,
+}
+
+impl Connection {
+    /// Starts `command`, connects to it and runs the ACP handshake (`initialize`, protocol 1).
+    ///
+    /// The connection runs in a task handed to `spawn`, which must poll it until it ends (with
+    /// tokio: `|task| { tokio::spawn(task); }`). Updates, permission requests and standard error
+    /// lines go to `handler`.
+    ///
+    /// # Errors
+    ///
+    /// [`AgentError::Start`] when the program cannot be started,
+    /// [`AgentError::UnsupportedProtocol`] when it answers another version than 1, and
+    /// [`AgentError::Exited`] when it stops during the handshake.
+    pub async fn open(
+        command: &AgentCommand,
+        handler: Arc<dyn ClientHandler>,
+        spawn: impl FnOnce(Task),
+    ) -> Result<Self, AgentError> {
+        let (to_agent_tx, to_agent_rx) = oneshot::channel();
+        let (close_tx, close_rx) = oneshot::channel::<()>();
+        let (ended_tx, ended_rx) = oneshot::channel();
+        let ending: Ending = Arc::default();
+
+        spawn(Box::pin(drive(
+            command.clone(),
+            handler,
+            Links {
+                to_agent: to_agent_tx,
+                close: close_rx,
+                ended: ended_tx,
+                ending: ending.clone(),
+            },
+        )));
+
+        let Ok(to_agent) = to_agent_rx.await else {
+            // The task ended before connecting: the program did not start.
+            let _ = ended_rx.await;
+            return Err(start_error(command, &ending));
+        };
+        let mut connection = Self {
+            to_agent,
+            info: convert::agent_info(None),
+            close: Mutex::new(Some(close_tx)),
+            ended: Mutex::new(Some(ended_rx)),
+            ending,
+        };
+        let request = InitializeRequest::new(ProtocolVersion::V1)
+            .client_info(Implementation::new("sidekicks", env!("CARGO_PKG_VERSION")));
+        match connection.to_agent.send_request(request).block_task().await {
+            Ok(answer) => {
+                connection.info = convert::agent_info(answer.agent_info);
+                Ok(connection)
+            }
+            Err(error) => Err(connection.fail(&error).await),
+        }
+    }
+
+    /// Who the agent said it is.
+    #[must_use]
+    pub fn info(&self) -> &AgentInfo {
+        &self.info
+    }
+
+    /// Creates a session working in `cwd`. For an agent in a sandbox, `cwd` must be a folder
+    /// the sandbox mounts: the agent checks that it exists on its side.
+    ///
+    /// # Errors
+    ///
+    /// [`AgentError::Agent`] when the agent refuses, [`AgentError::Exited`] when it stopped.
+    pub async fn new_session(&self, cwd: &Path) -> Result<SessionId, AgentError> {
+        let request = NewSessionRequest::new(cwd.to_path_buf());
+        match self.to_agent.send_request(request).block_task().await {
+            Ok(answer) => Ok(convert::session_id(&answer.session_id)),
+            Err(error) => Err(self.fail(&error).await),
+        }
+    }
+
+    /// Sends `text` to `session` and waits for the end of the turn. The answer arrives on the
+    /// way through [`ClientHandler::update`].
+    ///
+    /// # Errors
+    ///
+    /// [`AgentError::Agent`] when the turn ends with an error, [`AgentError::Exited`] when the
+    /// agent stopped.
+    pub async fn prompt(&self, session: &SessionId, text: &str) -> Result<StopReason, AgentError> {
+        let request = PromptRequest::new(
+            session.0.clone(),
+            vec![ContentBlock::Text(TextContent::new(text))],
+        );
+        match self.to_agent.send_request(request).block_task().await {
+            Ok(answer) => Ok(convert::stop_reason(answer.stop_reason)),
+            Err(error) => Err(self.fail(&error).await),
+        }
+    }
+
+    /// Asks the agent to stop the turn running in `session`; the turn then ends with
+    /// [`StopReason::Cancelled`]. Takes `&self`, so it can be called while a prompt is awaited.
+    ///
+    /// # Errors
+    ///
+    /// [`AgentError::Exited`] when the connection is gone.
+    pub fn cancel(&self, session: &SessionId) -> Result<(), AgentError> {
+        self.to_agent
+            .send_notification(CancelNotification::new(session.0.clone()))
+            .map_err(|error| AgentError::Exited {
+                detail: error.to_string(),
+            })
+    }
+
+    /// Ends the connection and waits for the agent's process to end.
+    ///
+    /// # Errors
+    ///
+    /// [`AgentError::Exited`] when the agent exited with an error status.
+    pub async fn close(self) -> Result<(), AgentError> {
+        self.wait_for_end().await;
+        match take_ending(&self.ending) {
+            Some(Err(error)) => Err(AgentError::Exited {
+                detail: error.to_string(),
+            }),
+            _ => Ok(()),
+        }
+    }
+
+    /// Turns a failed request into an [`AgentError`]. When the agent's process is ending, the
+    /// task's own error (which carries the end of the agent's standard error) is the better
+    /// explanation, so it waits for it.
+    async fn fail(&self, error: &agent_client_protocol::Error) -> AgentError {
+        let text = describe(error);
+        if text.contains("ACP protocol version") {
+            return AgentError::UnsupportedProtocol { detail: text };
+        }
+        if is_connection_lost(error) {
+            self.wait_for_end().await;
+            let detail = match take_ending(&self.ending) {
+                Some(Err(ending)) => describe(&ending),
+                _ => text,
+            };
+            return if detail.contains("ACP protocol version") {
+                AgentError::UnsupportedProtocol { detail }
+            } else {
+                AgentError::Exited { detail }
+            };
+        }
+        AgentError::Agent { message: text }
+    }
+}
+
+impl Connection {
+    /// Lets the background task end (if it has not already) and waits until it has.
+    async fn wait_for_end(&self) {
+        lock(&self.close).take();
+        let ended = lock(&self.ended).take();
+        if let Some(ended) = ended {
+            let _ = ended.await;
+        }
+    }
+}
+
+fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(PoisonError::into_inner)
+}
+
+/// What links the background task to its [`Connection`].
+struct Links {
+    /// Hands the connection over once connected.
+    to_agent: oneshot::Sender<ConnectionTo<Agent>>,
+    /// Resolves (or is dropped) when the connection must end.
+    close: oneshot::Receiver<()>,
+    /// Signalled when the task has ended.
+    ended: oneshot::Sender<()>,
+    /// How the task ended.
+    ending: Ending,
+}
+
+/// The background task: connects, hands the connection back, then keeps it alive until
+/// [`Connection::close`] (or the drop of the [`Connection`]).
+async fn drive(command: AgentCommand, handler: Arc<dyn ClientHandler>, links: Links) {
+    let Links {
+        to_agent: to_agent_tx,
+        close: close_rx,
+        ended: ended_tx,
+        ending,
+    } = links;
+    let (on_update, on_permission, on_log) = (handler.clone(), handler.clone(), handler);
+    let config = AcpAgentConfig::new(command.program())
+        .args(command.arguments().iter().cloned())
+        .envs(command.environment().clone());
+    let agent = AcpAgent::new(config).with_debug(move |line, direction| {
+        if matches!(direction, LineDirection::Stderr) {
+            on_log.log(line);
+        }
+    });
+    let result = Client
+        .v1()
+        .name("sidekicks")
+        .on_receive_notification(
+            async move |notification: SessionNotification, _cx| {
+                if let Some(update) = convert::update(notification.update) {
+                    on_update.update(&convert::session_id(&notification.session_id), update);
+                }
+                Ok(())
+            },
+            agent_client_protocol::on_receive_notification!(),
+        )
+        .on_receive_request(
+            async move |request: RequestPermissionRequest, responder, cx| {
+                // Never wait for the person here: the connection would stop dispatching, and a
+                // `session/cancel` sent meanwhile would not get through (ADR 0003).
+                let answer = on_permission.request_permission(convert::permission_request(request));
+                cx.spawn(
+                    async move { responder.respond(convert::permission_response(answer.await)) },
+                )
+            },
+            agent_client_protocol::on_receive_request!(),
+        )
+        .connect_with(agent, async move |to_agent| {
+            let _ = to_agent_tx.send(to_agent);
+            // Ends on `close` or when the `Connection` is dropped.
+            let _ = close_rx.await;
+            Ok(())
+        })
+        .await;
+    *ending.lock().unwrap_or_else(PoisonError::into_inner) = Some(result);
+    let _ = ended_tx.send(());
+}
+
+fn take_ending(ending: &Ending) -> Option<Result<(), agent_client_protocol::Error>> {
+    ending.lock().unwrap_or_else(PoisonError::into_inner).take()
+}
+
+fn start_error(command: &AgentCommand, ending: &Ending) -> AgentError {
+    let detail = match take_ending(ending) {
+        Some(Err(error)) => describe(&error),
+        _ => "it ended at once".to_owned(),
+    };
+    AgentError::Start {
+        program: command.program().to_owned(),
+        detail,
+    }
+}
+
+/// The library's message and, when there is one, its data (an agent's own error text).
+fn describe(error: &agent_client_protocol::Error) -> String {
+    match &error.data {
+        Some(serde_json::Value::String(data)) => data.clone(),
+        Some(data) => format!("{} ({data})", error.message),
+        None => error.message.clone(),
+    }
+}
+
+/// Whether a request failed because the connection itself is gone, rather than because the
+/// agent answered with an error.
+fn is_connection_lost(error: &agent_client_protocol::Error) -> bool {
+    let text = error.to_string().to_lowercase();
+    ["closed", "connection", "disconnected", "eof"]
+        .iter()
+        .any(|word| text.contains(word))
+}
