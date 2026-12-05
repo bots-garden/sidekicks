@@ -40,7 +40,7 @@ Status: the workspace exists (issue #23): the crates are in `crates/`, still emp
 | | |
 | --- | --- |
 | Set up a sandbox (C toolchain, zgui system libraries, cargo-deny, cargo-nextest, qlty) | `scripts/setup-dev-env.sh` (`--check` to only report) |
-| Before merging | `make verify` (today = `make check`; qlty joins with #27) |
+| Before merging | `make verify` = `make check` + `make quality` (qlty, thresholds in `.quality/gate.json`; exclusions in `.qlty/qlty.toml` are agreed with the owner and list what they hide) |
 | Licence header | every hand-written source starts with `// Copyright (c) 2026 Philippe Charrière — MIT License, see LICENSE` (`#` in shell/TOML/YAML); `make lint-headers` |
 | Gate | `make check` = `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`, `cargo deny check` |
 | Focused tests | `cargo test -p <crate> <name>` |

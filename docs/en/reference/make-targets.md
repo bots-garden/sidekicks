@@ -10,7 +10,8 @@ The `Makefile` at the root is the single entry point for the project's commands.
 | `build` | `cargo build --workspace` | — |
 | `run` | `cargo run -p sidekicks` (the binary does nothing yet). | — |
 | `check` | The quality gate: every linter, then every test. | `lint`, `test` |
-| `verify` | Before merging. Today the same as `check`. | `check` |
+| `verify` | Before merging: the gate, then the qlty measurement. | `check`, `quality` |
+| `quality` | `python3 .claude/skills/quality/scripts/quality_report.py --workspace . --no-install`: qlty check, smells and metrics; report in `.quality/report-latest.md`; fails when `.quality/gate.json` is not met. | — |
 | `test` | Every test. | `test-rust`, `test-scripts` |
 | `test-rust` | `cargo test --workspace` (unit, integration and doc tests). | — |
 | `test-scripts` | `scripts/check-license-headers_test.sh` | — |
@@ -32,6 +33,9 @@ The variable `CARGO` (default `cargo`) selects the cargo binary. Scripts are run
 | `rustfmt.toml` | Formatting: edition 2024, width 100. |
 | `deny.toml` | cargo-deny: allowed licences (`MIT`, `Apache-2.0`, `Unicode-3.0`), allowed sources (crates.io only today). |
 | `.editorconfig` | UTF-8, LF, final newline; 4 spaces in Rust and TOML, 2 in shell, YAML and JSON, tabs in the Makefile. |
+| `.qlty/qlty.toml` | qlty plugins (bandit, clippy, editorconfig-checker, osv-scanner, radarlint-python, ripgrep, ruff, rustfmt, shellcheck, trufflehog) and exclusions: qlty's defaults plus `.claude/**` (kit files), `git.sh` (the owner's script) and `spikes/**` (throwaway probes), each with the findings it hides written next to it. |
+| `.quality/gate.json` | qlty thresholds: `max_error` 0, `max_warning` 0, `max_smells` 0, `max_file_complexity` 60; notes and total complexity not limited. |
+| `.quality/` | Reports (`report-<time>.md`, `report-latest.md`) and `history.jsonl`, one line per run (committed, so the trend survives a new sandbox). |
 
 ## Lints
 
