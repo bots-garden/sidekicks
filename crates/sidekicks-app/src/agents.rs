@@ -11,6 +11,7 @@ use std::any::Any;
 use std::collections::HashMap;
 use std::fmt;
 use std::future::Future;
+use std::sync::{Mutex, PoisonError};
 
 use sidekicks_agents::{Launcher, Manager, Spawn};
 use sidekicks_config::Agent;
@@ -140,7 +141,7 @@ pub trait AgentService: Send + Sync {
 /// configuration.
 pub struct ManagerAgents<L: Launcher> {
     manager: Manager<L>,
-    details: HashMap<String, Details>,
+    details: Mutex<HashMap<String, Details>>,
     spawn: Spawn,
 }
 
@@ -157,22 +158,16 @@ impl<L: Launcher> ManagerAgents<L> {
     /// starts and stops asked by the interface run on `spawn`.
     #[must_use]
     pub fn new(manager: Manager<L>, definitions: &[Agent], spawn: Spawn) -> Self {
-        let details = definitions
-            .iter()
-            .map(|agent| {
-                let details = Details {
-                    title: agent.title.clone(),
-                    icon: agent.icon.clone(),
-                    description: agent.description.clone(),
-                };
-                (agent.name.clone(), details)
-            })
-            .collect();
         Self {
             manager,
-            details,
+            details: Mutex::new(details_of(definitions)),
             spawn,
         }
+    }
+
+    /// Takes the titles, icons and descriptions of `definitions` (a new configuration).
+    pub fn describe(&self, definitions: &[Agent]) {
+        *self.details.lock().unwrap_or_else(PoisonError::into_inner) = details_of(definitions);
     }
 
     /// Runs `action` on the manager and `agent`, in the background. Its error is not returned:
@@ -191,13 +186,29 @@ impl<L: Launcher> ManagerAgents<L> {
     }
 }
 
+/// What the configuration says about each agent, by name.
+fn details_of(definitions: &[Agent]) -> HashMap<String, Details> {
+    definitions
+        .iter()
+        .map(|agent| {
+            let details = Details {
+                title: agent.title.clone(),
+                icon: agent.icon.clone(),
+                description: agent.description.clone(),
+            };
+            (agent.name.clone(), details)
+        })
+        .collect()
+}
+
 impl<L: Launcher> AgentService for ManagerAgents<L> {
     fn agents(&self) -> Vec<AgentSummary> {
+        let details = self.details.lock().unwrap_or_else(PoisonError::into_inner);
         self.manager
             .agents()
             .into_iter()
             .map(|view| {
-                let details = self.details.get(&view.name);
+                let details = details.get(&view.name);
                 AgentSummary {
                     title: details.map_or_else(|| view.name.clone(), |d| d.title.clone()),
                     icon: details.and_then(|d| d.icon.clone()),

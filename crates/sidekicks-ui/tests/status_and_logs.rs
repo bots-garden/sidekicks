@@ -109,7 +109,7 @@ fn mounted() -> Mounted {
         drain_events(receiver, move |batch| agents.apply(&batch));
         let layout = RwSignal::new(Layout::default());
         signals = Some((layout, language));
-        let status = Signal::derive(status_line(Some("config.yaml".to_owned())));
+        let status = Signal::derive(status_line(|| Some("config.yaml".to_owned())));
         view! {
             SidekicksTheme {
                 Shell(registry = default_panels(), layout = layout, status = status) {

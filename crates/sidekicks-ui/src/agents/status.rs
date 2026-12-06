@@ -7,15 +7,19 @@ use crate::i18n::{Text, tr};
 
 /// The status line, for the shell's status bar: `● 2 active agents · 1 in error · Configuration:
 /// config.yaml`. It follows `agent:state` (through the [`Agents`](super::Agents) provided above
-/// the current scope; none counts as no agent) and the language.
+/// the current scope; none counts as no agent), the language, and the file name `config` gives
+/// (tracked when it reads a signal, such as [`Settings::file`](crate::settings::Settings::file),
+/// which follows `config:changed`).
 ///
 /// ```no_run
 /// use sidekicks_ui::agents::status_line;
 /// use zgui::prelude::*;
 ///
-/// let status = Signal::derive(status_line(Some("config.yaml".to_owned())));
+/// let status = Signal::derive(status_line(|| Some("config.yaml".to_owned())));
 /// ```
-pub fn status_line(config: Option<String>) -> impl Fn() -> String + Clone + Send + Sync + 'static {
+pub fn status_line(
+    config: impl Fn() -> Option<String> + Clone + Send + Sync + 'static,
+) -> impl Fn() -> String + Clone + Send + Sync + 'static {
     let agents = use_agents();
     let one = tr(Text::StatusAgentsOne);
     let other = tr(Text::StatusAgentsOther);
@@ -29,8 +33,8 @@ pub fn status_line(config: Option<String>) -> impl Fn() -> String + Clone + Send
         if in_error > 0 {
             parts.push(errors().replace("{count}", &in_error.to_string()));
         }
-        if let Some(config) = &config {
-            parts.push(file().replace("{file}", config));
+        if let Some(config) = config() {
+            parts.push(file().replace("{file}", &config));
         }
         parts.join(" · ")
     }

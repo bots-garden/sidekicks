@@ -2,7 +2,7 @@
 
 Sidekicks starts an agent the first time it is needed, keeps a limited number running, and stops the ones left idle. This page lists the states an agent can be in, what moves it from one to another, and the events the interface receives. The code is in the `sidekicks-agents` crate (`Manager`).
 
-Only agents in Docker sandboxes are started (`runtime: type: sbx` in [the configuration file](configuration.md)). The agent is started with its `command` and `args` exactly as the file writes them, for example `sbx env exec -i -w <workspace> <folder> -- claude-agent-acp`.
+Only agents in Docker sandboxes are started (`runtime: type: sbx` in [the configuration file](configuration.md)). The agent is started with its `command` and `args` exactly as the file writes them, for example `sbx env exec -i -w <workspace> <folder> -- claude-agent-acp`. Its `PATH` is the one of the person's login shell, followed by Sidekicks' own and the usual install folders of `sbx` (`/opt/homebrew/bin`, `/usr/local/bin`, `~/.local/bin`…), so `sbx` is found even when Sidekicks is opened from the Finder; an `env` that sets `PATH` keeps its own.
 
 ## States
 
@@ -28,6 +28,8 @@ Only agents in Docker sandboxes are started (`runtime: type: sbx` in [the config
 | `ready` | another agent must start, the limit is reached, and this one is the least recently used idle agent | `stopped` |
 | `ready`, `busy` | the process exits on its own or is killed from outside (noticed at once, without talking to the agent), or a conversation finds the agent stopped | `error`, with the exit status and the last lines of the standard error; `afterStop` runs (never restarted automatically) |
 | `starting` | stop requested | `stopped` once the start ends |
+| any | another configuration file is opened (Open…, Recent…) | `stopped` (busy ones included); then the agents of the new file, all `stopped` |
+| any | the agent is removed from the configuration | `stopped`, then it is no longer listed |
 
 An agent in the `error` state is started again the next time it is needed, except an agent whose runtime is not supported (below).
 
@@ -63,7 +65,11 @@ When Sidekicks quits:
 3. every agent is stopped at the same time; one still running after 5 seconds is killed;
 4. once its own process has ended, each agent's `afterStop` runs (30 seconds at most), at the same time as the others'.
 
-So quitting takes at most 5 + 5 + 30 seconds, whatever the agents do.
+So quitting takes at most 5 + 5 + 30 seconds, whatever the agents do. Sidekicks quits this way when its window is closed.
+
+## When the configuration changes
+
+When the file is saved (in Sidekicks or another editor) and is valid, the agents follow it at once: an agent added is listed `stopped`, an agent removed is stopped (its `afterStop` runs) and no longer listed, and the new limits (`maxRunningAgents`, `stopIdleAgentsAfter`) apply. An agent that is running keeps the definition it was started with; its new definition is used at its next start. Such an agent is named in the `restartToApply` of `config:changed`, and the Agents panel says "restart to apply changes" ([the Agents panel](agents-panel.md)).
 
 ## Logs
 

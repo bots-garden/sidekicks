@@ -4044,6 +4044,7 @@ dependencies = [
  "sidekicks-lifecycle",
  "sidekicks-sbxcreate",
  "sidekicks-store",
+ "sidekicks-testkit",
  "sidekicks-workspace",
  "tokio",
 ]

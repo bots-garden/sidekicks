@@ -265,6 +265,8 @@ texts! {
     StateBusy => ("busy", "occupé"),
     /// The state `error`.
     StateError => ("error", "erreur"),
+    /// After the state of a running agent whose definition changed in the configuration.
+    AgentRestartToApply => ("restart to apply changes", "à redémarrer pour appliquer les changements"),
     /// A start at its step `checking`: the sandbox is looked at.
     StepChecking => ("getting ready…", "se prépare…"),
     /// A start at its step `preparing`: the sandbox is created or started.

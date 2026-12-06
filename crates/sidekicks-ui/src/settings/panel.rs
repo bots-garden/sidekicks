@@ -9,13 +9,13 @@ use std::sync::Arc;
 use sidekicks_app::config::{ConfigService, Problem};
 use sidekicks_app::errors::{ErrorKind, Explanation};
 use zgui::prelude::*;
-use zgui::reactive::{provide_context, use_context};
+use zgui::reactive::{RenderEffect, provide_context, use_context};
 use zgui_editor::{EditorEvent, EditorHandle, GutterMark};
 use zgui_ui::prelude::*;
 
 use super::files::OpenFilesProps;
 use super::problems::ProblemListProps;
-use super::{can_save, settings_service};
+use super::{Settings, can_save, use_settings};
 use crate::i18n::{Text, tr};
 
 #[allow(unused_imports)]
@@ -81,6 +81,24 @@ impl Draft {
             editor.set_text(&content);
         }
         self.checked(service, content);
+    }
+
+    /// The file changed outside the panel (another editor, Open…): shows it again, unless the
+    /// person has unsaved changes in the same file, which are kept.
+    fn follow(self, service: &ConfigService) {
+        let path = service.location().path.display().to_string();
+        let switched = path != self.path.get_untracked();
+        let unsaved = self.text.get_untracked() != self.saved.get_untracked();
+        if switched {
+            self.notice.set(None);
+        } else if unsaved {
+            return;
+        }
+        let content = service.content().unwrap_or_default();
+        // The same text is not set again: the cursor stays where it is.
+        if switched || content != self.saved.get_untracked() {
+            self.load(service);
+        }
     }
 
     /// The editor's text changed: check it.
@@ -156,18 +174,33 @@ fn marks(problems: &[Problem]) -> Vec<GutterMark> {
         .collect()
 }
 
+/// Makes the panel follow each `config:changed` given to `settings`.
+fn follow_changes(settings: Settings, draft: Draft) {
+    let following = RenderEffect::new(move |seen: Option<u64>| {
+        let changes = settings.changes();
+        if seen.is_some_and(|seen| seen != changes) {
+            draft.follow(&settings.service());
+        }
+        changes
+    });
+    on_cleanup_local(move || drop(following));
+}
+
 /// The Settings panel. It edits the file of the service provided with
-/// [`provide_settings`](super::provide_settings); without one it says what it will hold.
+/// [`provide_settings`](super::provide_settings); without one it says what it will hold. It
+/// follows the file when it changes outside, unless the person has unsaved changes.
 #[component]
 #[must_use]
 pub fn SettingsPanel() -> impl IntoView {
-    let Some(service) = settings_service() else {
+    let Some(settings) = use_settings() else {
         return AnyView::new(view! {
             text(class = "sk-placeholder") {{tr(Text::SettingsPlaceholder)}}
         });
     };
+    let service = settings.service();
     let draft = Draft::new();
     provide_context(draft);
+    follow_changes(settings, draft);
     let initial = service.content().unwrap_or_default();
     let on_ready: Box<dyn Fn(EditorHandle)> = {
         let service = Arc::clone(&service);

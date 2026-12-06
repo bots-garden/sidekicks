@@ -3,12 +3,12 @@
 //! [`Agents`]: the agents' list and the log shown, as signals every view reads, kept up to date
 //! by the events of the bus.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use sidekicks_app::agents::{AgentService, AgentSummary, LogWatching};
 use sidekicks_app::events::{
-    AgentLog, AgentProgress, AgentState, AgentStatus, CoreEvent, StartStep,
+    AgentLog, AgentProgress, AgentState, AgentStatus, ConfigChanged, CoreEvent, StartStep,
 };
 use zgui::prelude::*;
 use zgui::reactive::{provide_context, use_context};
@@ -93,6 +93,7 @@ pub struct Agents {
     list: RwSignal<Vec<AgentSummary>>,
     log: RwSignal<ShownLog>,
     steps: RwSignal<HashMap<String, StartStep>>,
+    outdated: RwSignal<HashSet<String>>,
     direct: RwSignal<Option<String>>,
     agent_view: RwSignal<Option<String>>,
 }
@@ -107,6 +108,7 @@ impl Agents {
             list,
             log: RwSignal::new(ShownLog::default()),
             steps: RwSignal::new(HashMap::new()),
+            outdated: RwSignal::new(HashSet::new()),
             direct: RwSignal::new(None),
             agent_view: RwSignal::new(None),
         }
@@ -167,6 +169,13 @@ impl Agents {
     #[must_use]
     pub fn step(&self, agent: &str) -> Option<StartStep> {
         self.steps.with(|steps| steps.get(agent).copied())
+    }
+
+    /// Whether `agent` runs with a definition the configuration has changed since (tracked):
+    /// "restart to apply changes", until it is restarted or stopped.
+    #[must_use]
+    pub fn is_outdated(&self, agent: &str) -> bool {
+        self.outdated.with(|outdated| outdated.contains(agent))
     }
 
     /// The agent whose direct conversation was asked for (tracked): set when a person clicks an
@@ -238,16 +247,28 @@ impl Agents {
         watching
     }
 
-    /// Writes what the events say: a change of state, a line of the log shown. An agent the
-    /// list does not know (the configuration changed) reloads the list from the service.
+    /// Writes what the events say: a change of state, a line of the log shown, a new
+    /// configuration (`config:changed` reloads the list from the service and marks the running
+    /// agents to restart). An agent the list does not know reloads the list too.
     pub fn apply(&self, events: &[CoreEvent]) {
         for event in events {
             match event {
                 CoreEvent::AgentState(state) => self.change_state(state),
                 CoreEvent::AgentLog(line) => self.add_line(line),
                 CoreEvent::AgentProgress(progress) => self.change_step(progress),
+                CoreEvent::ConfigChanged(changed) => self.change_config(changed),
                 _ => {}
             }
+        }
+    }
+
+    fn change_config(&self, changed: &ConfigChanged) {
+        self.list
+            .set(self.service.with_value(|service| service.agents()));
+        if !changed.restart_to_apply.is_empty() {
+            self.outdated.update(|outdated| {
+                outdated.extend(changed.restart_to_apply.iter().cloned());
+            });
         }
     }
 
@@ -258,6 +279,20 @@ impl Agents {
     }
 
     fn change_state(&self, state: &AgentState) {
+        // A new process takes the definition in force: nothing left to restart.
+        let restarted = matches!(
+            state.status,
+            AgentStatus::Starting | AgentStatus::Stopped | AgentStatus::Error
+        );
+        if restarted
+            && self
+                .outdated
+                .with_untracked(|outdated| outdated.contains(&state.agent))
+        {
+            self.outdated.update(|outdated| {
+                outdated.remove(&state.agent);
+            });
+        }
         if state.status != AgentStatus::Starting {
             let known = self
                 .steps

@@ -1,7 +1,8 @@
 // Copyright (c) 2026 Philippe Charrière — MIT License, see LICENSE
 
 //! The Settings panel driven like a person would (#36): the file in the editor, its problems
-//! as it is typed, Save refused while it is invalid, Revert, Open… and the recent files.
+//! as it is typed, Save refused while it is invalid, Revert, Open… and the recent files; and
+//! the file edited outside, followed through `config:changed` (#170).
 
 mod support;
 
@@ -13,7 +14,8 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use sidekicks_app::config::{
     ConfigOptions, ConfigService, Environment, Location, PreferencesStore, Source,
 };
-use sidekicks_app::events::Discard;
+use sidekicks_app::events::{CoreEvent, channel};
+use sidekicks_ui::bridge::drain_events;
 use sidekicks_ui::i18n::{Language, provide_language};
 use sidekicks_ui::settings::{SettingsPanelProps, provide_settings};
 use sidekicks_ui::theme::SidekicksThemeProps;
@@ -31,6 +33,7 @@ struct Panel {
     folder: PathBuf,
     path: PathBuf,
     language: RwSignal<Language>,
+    service: Arc<ConfigService>,
 }
 
 fn mounted(content: &str) -> Panel {
@@ -50,13 +53,16 @@ fn mounted(content: &str) -> Panel {
         path: path.clone(),
         source: Source::Flag,
     };
-    let service = ConfigService::new(location, Environment::default(), Arc::new(Discard), options);
+    let (emitter, receiver) = channel::<CoreEvent>();
+    let service = ConfigService::new(location, Environment::default(), Arc::new(emitter), options);
     let mut language = None;
+    let provided = service.clone();
     let harness = Harness::mount(|| {
         let signal = RwSignal::new(Language::English);
         language = Some(signal);
         provide_language(signal);
-        provide_settings(service);
+        let settings = provide_settings(provided);
+        drain_events(receiver, move |batch| settings.apply(&batch));
         view! { SidekicksTheme { SettingsPanel() } }
     });
     Panel {
@@ -64,6 +70,7 @@ fn mounted(content: &str) -> Panel {
         folder,
         path,
         language: language.expect("mounted"),
+        service,
     }
 }
 
@@ -211,5 +218,51 @@ fn without_a_service_the_panel_says_what_it_will_hold() {
         harness
             .text()
             .contains("The configuration file will be edited here.")
+    );
+}
+
+impl Panel {
+    /// Writes `content` to the file as another editor would, and lets `config:changed` reach the
+    /// panel through the bridge (the watcher's reload, done here at once).
+    fn edit_outside(&self, content: &str) {
+        fs::write(&self.path, content).unwrap();
+        self.service.reload();
+        self.harness.frame();
+        self.harness.frame();
+    }
+}
+
+#[test]
+fn the_panel_follows_an_outside_edit_when_nothing_is_unsaved() {
+    let panel = mounted(VALID);
+    assert!(panel.harness.text().contains("No problem"));
+    panel.edit_outside("version: 1\nagents: 3\n");
+    let text = panel.harness.text();
+    assert!(
+        !text.contains("No problem"),
+        "the new text is checked: {text}"
+    );
+    assert!(
+        !panel.save_enabled(),
+        "nothing unsaved: the editor shows the file"
+    );
+}
+
+#[test]
+fn an_outside_edit_keeps_the_unsaved_text() {
+    let panel = mounted(VALID);
+    panel.type_text("# mine\n");
+    assert!(panel.save_enabled());
+    panel.edit_outside("version: 1\nagents: 3\n");
+    let text = panel.harness.text();
+    assert!(
+        text.contains("No problem"),
+        "the person's text stays: {text}"
+    );
+    assert!(panel.save_enabled(), "still unsaved");
+    assert!(panel.harness.click_label("Save"));
+    assert_eq!(
+        fs::read_to_string(&panel.path).unwrap(),
+        format!("# mine\n{VALID}")
     );
 }

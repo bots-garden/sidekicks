@@ -12,19 +12,20 @@ Ce guide montre comment modifier le fichier de configuration depuis le panneau *
 ## Ouvrir un autre fichier de configuration
 
 1. Dans **Réglages**, tapez le chemin d'un fichier `.yaml` dans le champ du bas et cliquez sur **Ouvrir…**.
-2. Sidekicks charge ce fichier, même s'il a des problèmes, qui sont alors affichés ; le fichier est surveillé à la place du précédent. Un chemin qui n'est pas un fichier est refusé avec un message qui dit quoi faire ([messages d'erreur](../reference/messages-d-erreur.md)), et le fichier en cours reste.
+2. Sidekicks arrête d'abord tous les agents du fichier précédent (même occupés : leurs réponses s'arrêtent ; l'`afterStop` de chaque agent s'exécute), puis charge le nouveau fichier, même s'il a des problèmes, qui sont alors affichés ; le fichier est surveillé à la place du précédent. Le panneau des agents et la barre d'état montrent les agents et le nom du fichier de la nouvelle configuration. Un chemin qui n'est pas un fichier est refusé avec un message qui dit quoi faire ([messages d'erreur](../reference/messages-d-erreur.md)), et le fichier en cours reste.
 3. Le fichier est retenu : **Fichiers récents** liste les derniers ouverts (8 au plus), chacun un bouton qui le rouvre, et le prochain lancement ouvre le dernier (sauf si `--config` ou `SIDEKICKS_CONFIG` en décide autrement).
 
 ## Variantes
 
-- **Vous préférez votre propre éditeur** : modifiez le fichier où vous voulez ; Sidekicks le recharge à chaque enregistrement. Le panneau Réglages affiche le nouveau texte la prochaine fois qu'il est ouvert, ou quand vous cliquez sur **Revenir au fichier**.
+- **Vous préférez votre propre éditeur** : modifiez le fichier où vous voulez ; Sidekicks le recharge à chaque enregistrement. Le panneau Réglages, même ouvert, affiche aussitôt le nouveau texte, sauf si vous y avez des modifications pas encore enregistrées : votre texte est alors gardé, et **Revenir au fichier** ramène le texte du fichier.
+- **Un agent est en marche quand vous le modifiez** : il garde la définition avec laquelle il a démarré, et le panneau des agents affiche « à redémarrer pour appliquer les changements » à côté de son état jusqu'à ce que vous le redémarriez (↻) ou qu'il s'arrête. Les agents ajoutés apparaissent arrêtés ; les agents retirés sont arrêtés.
 - **Revenir au fichier par défaut** : ouvrez `~/Library/Application Support/sidekicks/config.yaml` (macOS) ou `~/.config/sidekicks/config.yaml` (Linux).
 - **Oublier les fichiers récents** : supprimez `preferences.json` à côté de la configuration par défaut.
 
 ## Pas encore là
 
 - Une boîte de dialogue pour choisir le fichier (le chemin se tape pour l'instant).
-- L'arrêt des agents et le changement d'historique des canaux à l'ouverture d'un autre fichier : ils arrivent avec le gestionnaire d'agents et le stockage de l'historique.
+- Le changement d'historique des canaux à l'ouverture d'un autre fichier : il arrive avec le stockage de l'historique.
 - La suggestion des clés pendant la frappe.
 
 ## Voir aussi

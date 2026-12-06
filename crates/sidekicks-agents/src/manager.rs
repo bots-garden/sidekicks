@@ -2,7 +2,7 @@
 
 //! [`Manager`]: owns every agent process.
 
-use std::sync::{Arc, Weak};
+use std::sync::{Arc, Mutex, PoisonError, Weak};
 
 use sidekicks_config::Agent;
 use sidekicks_events::{CoreEvent, Emitter};
@@ -56,7 +56,8 @@ struct Inner<L: Launcher> {
     shared: Arc<Shared<L::Process>>,
     launcher: L,
     spawn: Spawn,
-    options: Options,
+    /// Replaced by [`Manager::reconfigure`].
+    options: Mutex<Options>,
 }
 
 impl<L: Launcher> Manager<L> {
@@ -80,7 +81,7 @@ impl<L: Launcher> Manager<L> {
                 shared: Arc::new(Shared::new(registry, emitter)),
                 launcher,
                 spawn,
-                options,
+                options: Mutex::new(options),
             }),
         }
     }
@@ -182,6 +183,45 @@ impl<L: Launcher> Manager<L> {
         self.start(name).await
     }
 
+    /// Stops every agent at once, even busy ones, as when another configuration is opened: each
+    /// agent is `stopped` when this returns (a starting one once its start ends); the processes
+    /// end and their `afterStop` commands run in the background, and [`Manager::shutdown`]
+    /// waits for them. Unlike the shutdown, the agents can be started again afterwards.
+    pub fn stop_all(&self) {
+        let retired = {
+            let shared = &self.inner.shared;
+            shared.lock().stop_all(shared.emitter())
+        };
+        for retired in retired {
+            self.inner.end_in_background(retired);
+        }
+    }
+
+    /// Takes a new configuration into account (Go: `Manager.Reconfigure`): `agents` become the
+    /// agents of the manager, in their order, with the limits and language of `options`.
+    ///
+    /// A new agent is added `stopped` (or in the error state when its runtime is not supported);
+    /// a removed agent is stopped (in the background, like [`Manager::stop_all`]) and forgotten;
+    /// an agent kept takes its new definition at its next start: one running now keeps the
+    /// definition it was started with until it is restarted ("restart to apply").
+    pub fn reconfigure(&self, agents: &[Agent], options: Options) {
+        *self
+            .inner
+            .options
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner) = options;
+        let removed = {
+            let shared = &self.inner.shared;
+            shared
+                .lock()
+                .reconfigure(agents, &options, Instant::now(), shared.emitter())
+        };
+        for retired in removed {
+            self.inner.end_in_background(retired);
+        }
+        self.inner.shared.notify();
+    }
+
     /// Stops the agents nobody has used for [`Options::stop_idle_agents_after`] and returns
     /// their names.
     pub async fn stop_idle(&self) -> Vec<String> {
@@ -189,7 +229,7 @@ impl<L: Launcher> Manager<L> {
             .inner
             .shared
             .lock()
-            .idle(Instant::now(), self.inner.options.stop_idle_agents_after);
+            .idle(Instant::now(), self.inner.options().stop_idle_agents_after);
         for name in &idle {
             // The names come from the registry: they exist.
             let _ = self.stop(name).await;
@@ -213,7 +253,7 @@ impl<L: Launcher> Manager<L> {
     /// `2 × grace + afterStop timeout` (plus a start still in progress).
     pub async fn shutdown(&self) {
         let inner = &self.inner;
-        let options = inner.options;
+        let options = inner.options();
         let in_progress = inner.shared.lock().close();
         for (process, sessions) in &in_progress {
             for session in sessions {
@@ -240,6 +280,24 @@ impl<L: Launcher> Manager<L> {
 }
 
 impl<L: Launcher> Inner<L> {
+    /// The limits and delays in force.
+    fn options(&self) -> Options {
+        *self.options.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Ends the process and runs its `afterStop`, both in the background, counted so the
+    /// shutdown can wait for them.
+    fn end_in_background(self: &Arc<Self>, retired: Retired<L::Process>) {
+        self.shared.lock().background += 1;
+        let inner = self.clone();
+        (self.spawn)(Box::pin(async move {
+            inner.end(retired.process, &retired.name).await;
+            inner.after_stop(&retired.definition).await;
+            inner.shared.lock().background -= 1;
+            inner.shared.notify();
+        }));
+    }
+
     /// Gets the agent `name` running (and leased, if `wanted`).
     async fn obtain(
         self: &Arc<Self>,
@@ -291,14 +349,14 @@ impl<L: Launcher> Inner<L> {
     ) -> Result<Option<Lease<L::Process>>, ManagerError> {
         let name = definition.name.as_str();
         let started = timeout(
-            self.options.start_timeout,
+            self.options().start_timeout,
             self.launcher.launch(definition, self.shared.sink(name)),
         )
         .await;
         let result = match started {
             Ok(Ok(process)) => Ok(process),
             Ok(Err(error)) => Err(error.to_string()),
-            Err(_) => Err(error::start_timed_out(self.options.start_timeout)),
+            Err(_) => Err(error::start_timed_out(self.options().start_timeout)),
         };
         let finish = {
             let shared = &self.shared;
@@ -348,9 +406,9 @@ impl<L: Launcher> Inner<L> {
 
     /// Ends `process`, giving it the grace period before it is killed.
     async fn end(&self, process: Arc<L::Process>, name: &str) {
-        if timeout(self.options.grace, process.stop()).await.is_err() {
-            self.shared
-                .log(name, error::killed_after(self.options.grace));
+        let grace = self.options().grace;
+        if timeout(grace, process.stop()).await.is_err() {
+            self.shared.log(name, error::killed_after(grace));
         }
     }
 
@@ -361,11 +419,10 @@ impl<L: Launcher> Inner<L> {
         };
         let sink = self.shared.sink(&definition.name);
         let run = self.launcher.after_stop(definition, command, sink);
-        if timeout(self.options.after_stop_timeout, run).await.is_err() {
-            self.shared.log(
-                &definition.name,
-                error::after_stop_timed_out(self.options.after_stop_timeout),
-            );
+        let limit = self.options().after_stop_timeout;
+        if timeout(limit, run).await.is_err() {
+            self.shared
+                .log(&definition.name, error::after_stop_timed_out(limit));
         }
     }
 

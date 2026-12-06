@@ -25,9 +25,9 @@ Une crate ne peut dépendre que de crates d'une couche inférieure. Les numéros
 | 2 | `sidekicks-channels` | Canaux, routage, sessions, contexte non vu, file d'attente. | `internal/channels` |
 | 2 | `sidekicks-lifecycle` | `sbx env create` et `sbx env rm` du sandbox d'un agent. | `internal/lifecycle` |
 | 3 | `sidekicks-sbxcreate` | L'assistant qui écrit un `sbxenv.yaml` pour un nouvel agent. | `internal/sbxcreate` |
-| 4 | `sidekicks-app` | Les services qu'appelle l'interface ; les erreurs deviennent des messages lisibles. | `internal/app` |
+| 4 | `sidekicks-app` | Les services qu'appelle l'interface ; les erreurs deviennent des messages lisibles ; l'application assemblée (`Application` : la configuration en service et le gestionnaire d'agents qui la suit). | `internal/app` |
 | 5 | `sidekicks-ui` | Les vues zgui. | l'interface Svelte |
-| 6 | `sidekicks` | Le binaire : runtime, fenêtre, disposition enregistrée (il lit l'emplacement du dossier de configuration dans `sidekicks-config`). Aucune logique. | `main.go` |
+| 6 | `sidekicks` | Le binaire : runtime, fenêtre, disposition enregistrée (il lit l'emplacement du dossier de configuration dans `sidekicks-config`) ; il démarre l'`Application`, la relie aux vues par le bus d'événements, et l'arrête quand la fenêtre se ferme. Aucune logique. | `main.go` |
 
 Les liens entre les crates du domaine reprennent les imports de l'application Go 1.7.0, relevés dans ses sources : le portage garde la forme qui marchait déjà et change ce qu'il y a dans chaque boîte.
 

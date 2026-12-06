@@ -80,6 +80,24 @@ impl<P> Slot<P> {
         }
     }
 
+    /// Takes a new definition from the configuration, used from the next start. A running
+    /// agent keeps its process; a stopped one moves to (or out of) the error state of an
+    /// unsupported runtime.
+    pub(crate) fn redefine(&mut self, definition: Agent, unsupported: Option<String>, emit: Emit) {
+        self.definition = definition;
+        if self.unsupported == unsupported {
+            return;
+        }
+        self.unsupported = unsupported;
+        if self.process.is_some() || self.status == AgentStatus::Starting {
+            return;
+        }
+        match &self.unsupported {
+            Some(message) => self.set_status(AgentStatus::Error, Some(message.clone()), emit),
+            None => self.set_status(AgentStatus::Stopped, None, emit),
+        }
+    }
+
     pub(crate) fn name(&self) -> &str {
         &self.definition.name
     }
