@@ -4023,6 +4023,7 @@ dependencies = [
 name = "sidekicks-app"
 version = "0.1.0"
 dependencies = [
+ "futures",
  "sidekicks-acp",
  "sidekicks-agents",
  "sidekicks-channels",

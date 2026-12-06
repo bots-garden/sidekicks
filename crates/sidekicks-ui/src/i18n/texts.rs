@@ -47,8 +47,6 @@ texts! {
     AgentsPlaceholder => ("The agents of this configuration and their state will be listed here.", "Les agents de cette configuration et leur état seront listés ici."),
     /// What the Settings panel will hold.
     SettingsPlaceholder => ("The configuration file will be edited here.", "Le fichier de configuration sera modifié ici."),
-    /// What the Logs panel will hold.
-    LogsPlaceholder => ("What the agents write on their standard error will be shown here.", "Ce que les agents écrivent sur leur sortie d'erreur sera affiché ici."),
     /// The button that folds or unfolds the dock (its accessible name).
     FoldDock => ("Fold or unfold the dock", "Replier ou déplier le dock"),
     /// The list of the dock's buttons (its accessible name).
@@ -145,4 +143,18 @@ texts! {
     SettingsOpenFailed => ("Cannot open {file}: {error}", "Impossible d'ouvrir {file} : {error}"),
     /// The title of the recent files.
     SettingsRecent => ("Recent files", "Fichiers récents"),
+    /// The status line: one agent running.
+    StatusAgentsOne => ("● {count} active agent", "● {count} agent actif"),
+    /// The status line: no agent or several agents running.
+    StatusAgentsOther => ("● {count} active agents", "● {count} agents actifs"),
+    /// The status line: agents in the error state.
+    StatusAgentsInError => ("{count} in error", "{count} en erreur"),
+    /// Said where agents are listed when there is none.
+    AgentsEmpty => ("No agent yet.", "Aucun agent pour le moment."),
+    /// The row of buttons that chooses whose log is shown (its accessible name).
+    LogsOf => ("Log of", "Journal de"),
+    /// The lines of the log shown (its accessible name).
+    LogLines => ("Log lines", "Lignes du journal"),
+    /// Said in the Logs panel while the log shown is empty.
+    LogsEmpty => ("Nothing yet: the log fills up when the agent starts.", "Rien pour l'instant : le journal se remplit quand l'agent démarre."),
 }

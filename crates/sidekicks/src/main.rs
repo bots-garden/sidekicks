@@ -16,6 +16,7 @@ use sidekicks_app::events::{Discard, channel};
 use sidekicks_config::{
     Environment, PreferencesStore, Source, default_path, ensure_default, locate,
 };
+use sidekicks_ui::agents::status_line;
 use sidekicks_ui::conversation::ConversationViewProps;
 use sidekicks_ui::i18n::{Language, provide_language};
 use sidekicks_ui::settings::{SETTINGS_CSS, provide_settings};
@@ -125,7 +126,7 @@ fn Root() -> impl IntoView {
             Shell(
                 registry = default_panels(),
                 layout = layout,
-                status = "Sidekicks".to_owned(),
+                status = Signal::derive(status_line(None)),
             ) {
                 {centre()}
             }

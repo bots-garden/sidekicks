@@ -9,7 +9,7 @@ The window is built by the `Shell` of `sidekicks-ui` (`cargo doc -p sidekicks-ui
 | Dock bar | left edge | one button per panel (shows it and unfolds the dock), then the fold button (`«` / `»`) |
 | Dock panel | after the dock bar | the panel chosen; its width is dragged with the divider or the arrow keys on it (Home / End: narrowest / widest; Enter: fold) |
 | Centre | the rest | the conversation or the agent view (a welcome text for now) |
-| Status bar | bottom | the configuration in use, later the agents' state |
+| Status bar | bottom | how many agents run and how many are in error, the configuration in use ([details](status-bar-and-logs.md)) |
 
 The dock takes 24 % of the window at first, between 12 % and 50 %.
 
@@ -19,8 +19,8 @@ The dock takes 24 % of the window at first, between 12 % and 50 %.
 | --- | --- | --- | --- |
 | `channels` | Channels | `#` | the channels (#69) |
 | `agents` | Agents | `◎` | the agents and their state |
-| `settings` | Settings | `⚙` | the configuration editor (#36); never shown at launch |
-| `logs` | Logs | `≡` | the agents' standard error (#50) |
+| `settings` | Settings | `⚙` | the configuration editor; never shown at launch |
+| `logs` | Logs | `≡` | the agents' standard error ([details](status-bar-and-logs.md)) |
 
 ## The saved layout
 

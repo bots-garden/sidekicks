@@ -64,7 +64,7 @@ fn choosing_another_panel_shows_it() {
     assert!(shell.text().contains("channels of this configuration"));
     shell.layout.update(|layout| layout.panel = "logs".into());
     let text = shell.text();
-    assert!(text.contains("standard error"), "{text:?}");
+    assert!(text.contains("No agent yet."), "{text:?}");
     assert!(!text.contains("channels of this configuration"), "{text:?}");
 }
 
