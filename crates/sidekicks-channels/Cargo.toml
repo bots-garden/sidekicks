@@ -17,3 +17,8 @@ sidekicks-agents.workspace = true
 sidekicks-config.workspace = true
 sidekicks-events.workspace = true
 sidekicks-store.workspace = true
+futures = { workspace = true, features = ["alloc"] }
+
+[dev-dependencies]
+sidekicks-testkit.workspace = true
+tokio = { workspace = true, features = ["rt", "macros", "time"] }

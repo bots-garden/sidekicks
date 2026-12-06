@@ -1,19 +1,21 @@
 // Copyright (c) 2026 Philippe Charrière — MIT License, see LICENSE
 
-//! The channel events that carry messages and usage: `message:updated`, `message:delta`,
-//! `usage:changed` (ADR 0008, decision 5).
+//! The channel events that carry messages, usage and permission requests: `message:updated`,
+//! `message:delta`, `usage:changed`, `permission:requested`, `permission:resolved` (ADR 0008,
+//! decision 5).
 //!
 //! They live here, with the message types, rather than in `sidekicks-events`, which knows no
 //! channel type. The application wraps [`ChannelEvent`] next to `CoreEvent` in its own event
 //! type. `channels:changed` and `turn:changed` join this enum with the channels (#68).
 //!
 //! Go reference: `internal/channels/channels.go` (`MessagePayload`, `DeltaPayload`,
-//! `UsagePayload`).
+//! `UsagePayload`, `Permission`, `PermissionResolvedPayload`).
 
 use sidekicks_acp::Usage;
 use sidekicks_events::{Coalesce, EventName, Named};
 
 use crate::message::{Message, Part, PartKind};
+use crate::permission::{Permission, PermissionResolved};
 
 /// How a [`MessageDelta`] changes its part.
 ///
@@ -110,6 +112,10 @@ pub enum ChannelEvent {
     MessageDelta(MessageDelta),
     /// `usage:changed`
     UsageChanged(UsageChanged),
+    /// `permission:requested`: an agent asks whether it may run a tool call.
+    PermissionRequested(Permission),
+    /// `permission:resolved`: a request was answered or cancelled.
+    PermissionResolved(PermissionResolved),
 }
 
 impl Named for ChannelEvent {
@@ -118,6 +124,8 @@ impl Named for ChannelEvent {
             ChannelEvent::MessageUpdated(_) => EventName::MessageUpdated,
             ChannelEvent::MessageDelta(_) => EventName::MessageDelta,
             ChannelEvent::UsageChanged(_) => EventName::UsageChanged,
+            ChannelEvent::PermissionRequested(_) => EventName::PermissionRequested,
+            ChannelEvent::PermissionResolved(_) => EventName::PermissionResolved,
         }
     }
 }
@@ -128,7 +136,8 @@ impl Named for ChannelEvent {
 ///   fragments a second becomes one change per frame), and a replaced part wins over what came
 ///   before it, to which text appended afterwards is added;
 /// - two whole versions of the same message: the last one wins;
-/// - two usages of the same agent in the same channel: the last one wins.
+/// - two usages of the same agent in the same channel: the last one wins;
+/// - permission events never merge: each request is a card, each answer closes one.
 ///
 /// A delta never merges into a whole message or the other way round: only adjacent events
 /// merge, so a finished message never overtakes its last fragments.
@@ -299,12 +308,49 @@ mod tests {
         assert_eq!(merged, [usage("alice", 2), usage("bob", 3)]);
     }
 
+    fn requested(id: &str) -> ChannelEvent {
+        ChannelEvent::PermissionRequested(crate::permission::Permission {
+            id: id.into(),
+            channel: "general".into(),
+            agent: "alice".into(),
+            message: None,
+            request: sidekicks_acp::PermissionRequest::new(
+                sidekicks_acp::SessionId("s1".into()),
+                "t1",
+            ),
+            rejections: 0,
+        })
+    }
+
+    fn resolved(id: &str) -> ChannelEvent {
+        ChannelEvent::PermissionResolved(PermissionResolved {
+            id: id.into(),
+            channel: "general".into(),
+            agent: "alice".into(),
+            outcome: crate::permission::Outcome::Cancelled,
+            rejections: 0,
+        })
+    }
+
+    #[test]
+    fn permission_events_never_merge() {
+        let events = vec![
+            requested("p-1"),
+            requested("p-1"),
+            resolved("p-1"),
+            resolved("p-1"),
+        ];
+        assert_eq!(coalesce(events.clone()), events);
+    }
+
     #[test]
     fn every_channel_event_has_its_catalogue_name() {
         for (event, name) in [
             (whole("m1", true), "message:updated"),
             (text(0, "a"), "message:delta"),
             (usage("alice", 1), "usage:changed"),
+            (requested("p-1"), "permission:requested"),
+            (resolved("p-1"), "permission:resolved"),
         ] {
             assert_eq!(event.name().as_str(), name);
         }

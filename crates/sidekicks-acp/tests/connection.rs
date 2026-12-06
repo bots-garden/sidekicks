@@ -13,7 +13,8 @@ use sidekicks_acp::{
 use sidekicks_testkit::{fake_agent, odd_agent, prompts};
 
 /// Keeps what the agent reported. A permission titled `wait` is answered 300 ms later, as a
-/// dialog waiting for a person; any other is allowed at once.
+/// dialog waiting for a person; one titled `strict` is never answered; any other is allowed at
+/// once.
 #[derive(Default)]
 struct Seen {
     updates: Mutex<Vec<Update>>,
@@ -62,6 +63,9 @@ impl ClientHandler for Seen {
 
     fn request_permission(&self, request: PermissionRequest) -> PendingAnswer {
         self.permissions.lock().unwrap().push(request.clone());
+        if request.title == "strict" {
+            return Box::pin(std::future::pending());
+        }
         if request.title == "wait" {
             let order = self.order.clone();
             return Box::pin(async move {
@@ -153,16 +157,29 @@ async fn a_full_turn_streams_asks_and_ignores_unknown_updates() {
 
     let permissions = seen.permissions.lock().unwrap().clone();
     assert_eq!(permissions.len(), 1);
-    assert_eq!(permissions[0].title, "bash: ls");
-    let kinds: Vec<_> = permissions[0]
-        .options
-        .iter()
-        .map(|option| option.kind)
-        .collect();
+    let request = &permissions[0];
+    assert_eq!(request.title, "bash: ls");
+    assert_eq!(request.kind, Some(ToolKind::Execute));
+    assert_eq!(request.raw_input.as_deref(), Some(r#"{"command":"ls"}"#));
+    assert_eq!(request.locations, [std::path::PathBuf::from("/workspace")]);
+    let kinds: Vec<_> = request.options.iter().map(|option| option.kind).collect();
     assert_eq!(
         kinds,
-        [PermissionKind::AllowOnce, PermissionKind::RejectAlways]
+        [
+            PermissionKind::AllowOnce,
+            PermissionKind::AllowAlways,
+            PermissionKind::RejectOnce,
+            PermissionKind::RejectAlways
+        ]
     );
+    // "Never" is shown before "reject once", and is what a plain "Reject" chooses.
+    let shown: Vec<_> = request
+        .ordered_options()
+        .iter()
+        .map(|option| option.id.as_str())
+        .collect();
+    assert_eq!(shown, ["allow", "allow_always", "never", "reject"]);
+    assert_eq!(request.reject_option().unwrap().id, "never");
     close(connection).await;
 }
 
@@ -322,10 +339,29 @@ async fn cancel_gets_through_while_a_permission_waits_for_the_person() {
     );
     assert_eq!(stop, Ok(StopReason::Cancelled));
     tokio::time::sleep(Duration::from_millis(400)).await;
-    assert_eq!(
-        *seen.order.lock().unwrap(),
-        ["turn ended", "permission answered"]
+    // The turn ended at once; the person's late answer was dropped: `cancel` already answered
+    // the request "cancelled".
+    assert_eq!(*seen.order.lock().unwrap(), ["turn ended"]);
+    close(connection).await;
+}
+
+#[tokio::test]
+async fn cancel_answers_an_open_permission_so_a_strict_agent_ends_its_turn() {
+    let (connection, seen) = open(&fake()).await;
+    let session = session(&connection).await;
+    // The handler never answers a request titled `strict`; only `cancel` can.
+    let (stop, ()) = tokio::join!(
+        tokio::time::timeout(
+            Duration::from_secs(5),
+            connection.prompt(&session, prompts::PERMISSION_STRICT)
+        ),
+        cancel_when(connection.clone(), session.clone(), || !seen
+            .permissions
+            .lock()
+            .unwrap()
+            .is_empty())
     );
+    assert_eq!(stop, Ok(Ok(StopReason::Cancelled)));
     close(connection).await;
 }
 

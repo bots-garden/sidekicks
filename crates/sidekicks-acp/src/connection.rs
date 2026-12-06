@@ -20,6 +20,7 @@ use crate::command::AgentCommand;
 use crate::convert;
 use crate::error::AgentError;
 use crate::types::{AgentInfo, ClientHandler, SessionId, StopReason};
+use crate::waits::PermissionWaits;
 
 /// A task to run on the caller's executor: the connection does not choose one (ADR 0006).
 pub type Task = Pin<Box<dyn Future<Output = ()> + Send>>;
@@ -45,6 +46,7 @@ pub struct Connection {
     close: Mutex<Option<oneshot::Sender<()>>>,
     ended: Mutex<Option<oneshot::Receiver<()>>>,
     ending: Ending,
+    waits: Arc<PermissionWaits>,
 }
 
 impl Connection {
@@ -68,6 +70,7 @@ impl Connection {
         let (close_tx, close_rx) = oneshot::channel::<()>();
         let (ended_tx, ended_rx) = oneshot::channel();
         let ending: Ending = Arc::default();
+        let waits = Arc::new(PermissionWaits::default());
 
         spawn(Box::pin(drive(
             command.clone(),
@@ -77,6 +80,7 @@ impl Connection {
                 close: close_rx,
                 ended: ended_tx,
                 ending: ending.clone(),
+                waits: waits.clone(),
             },
         )));
 
@@ -91,6 +95,7 @@ impl Connection {
             close: Mutex::new(Some(close_tx)),
             ended: Mutex::new(Some(ended_rx)),
             ending,
+            waits,
         };
         let request = InitializeRequest::new(ProtocolVersion::V1)
             .client_info(Implementation::new("sidekicks", env!("CARGO_PKG_VERSION")));
@@ -145,15 +150,23 @@ impl Connection {
     /// Asks the agent to stop the turn running in `session`; the turn then ends with
     /// [`StopReason::Cancelled`]. Takes `&self`, so it can be called while a prompt is awaited.
     ///
+    /// The permission requests of `session` still waiting for the person are answered
+    /// [`PermissionAnswer::Cancelled`](crate::PermissionAnswer::Cancelled) at once, as ACP
+    /// requires: an agent that waits for that answer before ending the turn ends it. The
+    /// futures [`ClientHandler::request_permission`] returned for them are dropped.
+    ///
     /// # Errors
     ///
     /// [`AgentError::Exited`] when the connection is gone.
     pub fn cancel(&self, session: &SessionId) -> Result<(), AgentError> {
-        self.to_agent
+        let sent = self
+            .to_agent
             .send_notification(CancelNotification::new(session.0.clone()))
             .map_err(|error| AgentError::Exited {
                 detail: error.to_string(),
-            })
+            });
+        self.waits.cancel(session);
+        sent
     }
 
     /// Ends the connection and waits for the agent's process to end.
@@ -220,6 +233,8 @@ struct Links {
     ended: oneshot::Sender<()>,
     /// How the task ended.
     ending: Ending,
+    /// The permission requests waiting for an answer.
+    waits: Arc<PermissionWaits>,
 }
 
 /// The background task: connects, hands the connection back, then keeps it alive until
@@ -230,6 +245,7 @@ async fn drive(command: AgentCommand, handler: Arc<dyn ClientHandler>, links: Li
         close: close_rx,
         ended: ended_tx,
         ending,
+        waits,
     } = links;
     let (on_update, on_permission, on_log) = (handler.clone(), handler.clone(), handler);
     let config = AcpAgentConfig::new(command.program())
@@ -255,11 +271,15 @@ async fn drive(command: AgentCommand, handler: Arc<dyn ClientHandler>, links: Li
         .on_receive_request(
             async move |request: RequestPermissionRequest, responder, cx| {
                 // Never wait for the person here: the connection would stop dispatching, and a
-                // `session/cancel` sent meanwhile would not get through (ADR 0003).
-                let answer = on_permission.request_permission(convert::permission_request(request));
-                cx.spawn(
-                    async move { responder.respond(convert::permission_response(answer.await)) },
-                )
+                // `session/cancel` sent meanwhile would not get through (ADR 0003). That
+                // `session/cancel` answers it "cancelled" (`PermissionWaits`).
+                let request = convert::permission_request(request);
+                let cancelled = waits.register(request.session.clone());
+                let answer = on_permission.request_permission(request);
+                cx.spawn(async move {
+                    let answer = PermissionWaits::answer(cancelled, answer).await;
+                    responder.respond(convert::permission_response(answer))
+                })
             },
             agent_client_protocol::on_receive_request!(),
         )
