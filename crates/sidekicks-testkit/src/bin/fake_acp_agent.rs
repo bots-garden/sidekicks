@@ -9,9 +9,14 @@
 //!   may still normalise it; the wire-level `odd_agent.py` does not);
 //! - `FAKE_PID_FILE=<path>`: write the process id there, so a test can check the process ended;
 //! - `FAKE_STUBBORN=1`: ignore the end of stdin and `SIGTERM`, so only `SIGKILL` ends it.
+//!
+//! Each `session/new` opens a new session (`s1`, `s2`…), and `session/cancel` only ends the turn
+//! of the session it names, so one process serves several sessions as a real agent does.
 
+use std::collections::HashMap;
 use std::io::Write;
-use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use agent_client_protocol::schema::ProtocolVersion;
@@ -19,9 +24,10 @@ use agent_client_protocol::v1::ConnectionTo;
 use agent_client_protocol::v1::schema::{
     AgentCapabilities, AvailableCommand, AvailableCommandsUpdate, CancelNotification, ContentBlock,
     ContentChunk, Implementation, InitializeRequest, InitializeResponse, NewSessionRequest,
-    NewSessionResponse, PermissionOption, PermissionOptionKind, PromptRequest, PromptResponse,
-    RequestPermissionRequest, SessionId, SessionNotification, SessionUpdate, StopReason,
-    TextContent, ToolCall, ToolCallId, ToolCallUpdate, ToolCallUpdateFields,
+    NewSessionResponse, PermissionOption, PermissionOptionKind, Plan, PlanEntry, PlanEntryPriority,
+    PlanEntryStatus, PromptRequest, PromptResponse, RequestPermissionRequest, SessionId,
+    SessionNotification, SessionUpdate, StopReason, TextContent, ToolCall, ToolCallId,
+    ToolCallStatus, ToolCallUpdate, ToolCallUpdateFields, ToolKind, UsageUpdate,
 };
 use agent_client_protocol::{Agent, Client, Error, Result, Stdio, UntypedMessage};
 use serde_json::json;
@@ -69,6 +75,26 @@ fn prompt_text(prompt: &PromptRequest) -> String {
             _ => None,
         })
         .collect()
+}
+
+/// The cancellation signal of each session, by session id.
+#[derive(Default)]
+struct Cancels(Mutex<HashMap<String, Arc<Notify>>>);
+
+impl Cancels {
+    /// The signal of `session`, created on first use.
+    fn of(&self, session: &SessionId) -> Arc<Notify> {
+        self.0
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .entry(session.0.to_string())
+            .or_default()
+            .clone()
+    }
+}
+
+fn update(session: &SessionId, update: SessionUpdate) -> SessionNotification {
+    SessionNotification::new(session.clone(), update)
 }
 
 /// Plays the turn scripted by `words` (see `sidekicks_testkit::prompts`) and returns how it ends.
@@ -120,8 +146,9 @@ async fn play(
     }
 }
 
-/// The default turn: a thought, chunks, an unknown update kind, a tool call, a permission
-/// request whose outcome is echoed, and an `available_commands_update`.
+/// The default turn: a thought, chunks, an unknown update kind, a plan, a tool call, a
+/// permission request whose outcome is echoed, the tool call completed, the plan done, a
+/// `usage_update` and an `available_commands_update`.
 async fn full_turn(session: &SessionId, turn: &ConnectionTo<Client>) -> Result<StopReason> {
     turn.send_notification(thought(session, "Let me look."))?;
     turn.send_notification(chunk(session, "Hello "))?;
@@ -130,25 +157,49 @@ async fn full_turn(session: &SessionId, turn: &ConnectionTo<Client>) -> Result<S
         "session/update",
         json!({"sessionId": session.0.as_ref(), "update": {"sessionUpdate": "future_kind", "x": 1}}),
     )?)?;
-    turn.send_notification(SessionNotification::new(
-        session.clone(),
-        SessionUpdate::ToolCall(ToolCall::new(ToolCallId::new("t1"), "bash: ls")),
+    turn.send_notification(update(session, plan(PlanEntryStatus::InProgress)))?;
+    turn.send_notification(update(
+        session,
+        SessionUpdate::ToolCall(
+            ToolCall::new(ToolCallId::new("t1"), "bash: ls").kind(ToolKind::Execute),
+        ),
     ))?;
     let answer = turn
         .send_request(permission(session, "t1", "bash: ls"))
         .block_task()
         .await?;
+    turn.send_notification(update(
+        session,
+        SessionUpdate::ToolCallUpdate(ToolCallUpdate::new(
+            ToolCallId::new("t1"),
+            ToolCallUpdateFields::new().status(ToolCallStatus::Completed),
+        )),
+    ))?;
     turn.send_notification(chunk(
         session,
         &format!("world [permission: {:?}]", answer.outcome),
     ))?;
-    turn.send_notification(SessionNotification::new(
-        session.clone(),
+    turn.send_notification(update(session, plan(PlanEntryStatus::Completed)))?;
+    turn.send_notification(update(
+        session,
+        SessionUpdate::UsageUpdate(UsageUpdate::new(53_000, 200_000)),
+    ))?;
+    turn.send_notification(update(
+        session,
         SessionUpdate::AvailableCommandsUpdate(AvailableCommandsUpdate::new(vec![
             AvailableCommand::new("review", "Review the changes"),
         ])),
     ))?;
     Ok(StopReason::EndTurn)
+}
+
+/// The plan of the default turn: one step, `List the files`, of high priority.
+fn plan(status: PlanEntryStatus) -> SessionUpdate {
+    SessionUpdate::Plan(Plan::new(vec![PlanEntry::new(
+        "List the files",
+        PlanEntryPriority::High,
+        status,
+    )]))
 }
 
 /// A line on the agent's standard error, as a real agent logs.
@@ -165,8 +216,9 @@ async fn main() -> Result<()> {
     let mut terminate = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
         .expect("a SIGTERM handler");
 
-    let cancelled = Arc::new(Notify::new());
-    let on_cancel = cancelled.clone();
+    let cancels = Arc::new(Cancels::default());
+    let on_cancel = cancels.clone();
+    let sessions = AtomicUsize::new(0);
 
     let served = Agent
         .v1()
@@ -187,13 +239,14 @@ async fn main() -> Result<()> {
         )
         .on_receive_request(
             async move |_new: NewSessionRequest, responder, _cx| {
-                responder.respond(NewSessionResponse::new("s1"))
+                let number = sessions.fetch_add(1, Ordering::SeqCst) + 1;
+                responder.respond(NewSessionResponse::new(format!("s{number}")))
             },
             agent_client_protocol::on_receive_request!(),
         )
         .on_receive_notification(
-            async move |_cancel: CancelNotification, _cx| {
-                on_cancel.notify_one();
+            async move |cancel: CancelNotification, _cx| {
+                on_cancel.of(&cancel.session_id).notify_one();
                 Ok(())
             },
             agent_client_protocol::on_receive_notification!(),
@@ -202,7 +255,7 @@ async fn main() -> Result<()> {
             async move |prompt: PromptRequest, responder, cx| {
                 let session = prompt.session_id.clone();
                 let words = prompt_text(&prompt);
-                let cancelled = cancelled.clone();
+                let cancelled = cancels.of(&session);
                 let turn = cx.clone();
                 // The handler returns at once and the turn runs in a task, so `session/cancel`
                 // is still dispatched while the turn goes on.

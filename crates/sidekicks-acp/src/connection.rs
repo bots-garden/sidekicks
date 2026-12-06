@@ -29,8 +29,11 @@ type Ending = Arc<Mutex<Option<Result<(), agent_client_protocol::Error>>>>;
 
 /// A running agent and its ACP connection.
 ///
-/// Open it with [`Connection::open`], then create sessions and send prompts. Every method takes
-/// `&self`, so a connection shared in an `Arc` can be cancelled while a prompt is awaited. [`close`] ends it
+/// Open it with [`Connection::open`], then create sessions and send prompts. One process serves
+/// all its sessions (one per channel the agent is a member of): turns of different sessions may
+/// run at the same time, and each update reaches [`ClientHandler::update`] with the
+/// [`SessionId`] it belongs to. Every method takes `&self`, so a connection shared in an `Arc`
+/// can be cancelled while a prompt is awaited. [`close`] ends it
 /// gently: the agent's standard input is closed, then its process group gets `SIGTERM`, then
 /// `SIGKILL` if it is still there two seconds later. Dropping the connection does the same in
 /// the background.
@@ -121,7 +124,8 @@ impl Connection {
     }
 
     /// Sends `text` to `session` and waits for the end of the turn. The answer arrives on the
-    /// way through [`ClientHandler::update`].
+    /// way through [`ClientHandler::update`]. A turn always ends with a [`StopReason`] or an
+    /// [`AgentError`] to show; an agent's failure never panics.
     ///
     /// # Errors
     ///

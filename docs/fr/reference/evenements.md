@@ -37,9 +37,25 @@ Les noms sont ceux de l'application Go.
 | `terminal:output` | terminal, données | `sidekicks-events` (`TerminalOutput`) | même terminal : données ajoutées à la suite |
 | `terminal:exit` | terminal | `sidekicks-events` (`TerminalExit`) | jamais |
 | `channels:changed`, `turn:changed` | la liste des canaux ; le tour d'un canal | `sidekicks-channels` (ticket #68) | — |
-| `message:updated`, `message:delta`, `usage:changed` | un message ; un changement d'un message en cours ; l'usage du contexte | ticket #40 | les deltas d'une même partie de message (prévu) |
+| `message:updated` | le message entier : identifiant, canal, agent, rôle (user, agent, system), parties, terminé, raison d'arrêt, erreur | `sidekicks-channels` (`ChannelEvent::MessageUpdated`, `Message`) | même message : la dernière version l'emporte |
+| `message:delta` | canal, identifiant du message, indice de la partie, genre de la partie (text, thought, tool, plan), changement : texte ajouté à la suite ou partie remplacée en entier | `sidekicks-channels` (`ChannelEvent::MessageDelta`, `MessageDelta`) | même partie du même message : le texte ajouté s'ajoute à la suite, une partie remplacée l'emporte (le texte ajouté ensuite s'y ajoute) |
+| `usage:changed` | canal, agent, usage (jetons utilisés, taille de la fenêtre ; 0 quand elle est inconnue) | `sidekicks-channels` (`ChannelEvent::UsageChanged`, `UsageChanged`) | même agent dans le même canal : le dernier usage l'emporte |
 | `permission:requested`, `permission:resolved` | une demande de permission ; son identifiant | ticket #41 | jamais (prévu) |
 | `form:requested`, `form:resolved` | un formulaire ; son identifiant | ticket #43 | jamais (prévu) |
 | `commands:changed` | les commandes `/` d'un agent | ticket #42 | — |
 
-Seuls les événements voisins fusionnent : l'ordre de tout le reste est conservé.
+Seuls les événements voisins fusionnent : l'ordre de tout le reste est conservé. Un `message:delta` ne fusionne jamais avec un `message:updated` du même message : un message terminé ne passe donc jamais devant ses derniers fragments.
+
+## Les messages et leurs deltas
+
+Les événements de message sont construits à partir de ce qu'un agent diffuse. `sidekicks-acp` transmet chaque `session/update` sous la forme d'un `Update` (un fragment de message ou de réflexion, un appel d'outil et ses mises à jour avec leur genre et leur état, le plan, l'usage, les commandes `/`) ; `Message::apply(&update)` l'ajoute au message en cours de réponse et renvoie le `MessageDelta` à émettre :
+
+| Update | Effet sur le message | Changement dans le delta |
+| --- | --- | --- |
+| fragment de message ou de réflexion | ajouté à la dernière partie quand elle est du même genre, sinon une nouvelle partie | le fragment (`Append`) |
+| appel d'outil | une nouvelle partie outil | la partie entière (`Replace`) |
+| mise à jour d'un appel d'outil | la partie de cet appel change (une nouvelle partie quand l'appel n'a jamais été annoncé) | la partie entière (`Replace`) |
+| plan | remplace la partie plan (une nouvelle partie la première fois) | la partie entière (`Replace`) |
+| usage, commandes | aucun : ce sont `usage:changed` et `commands:changed` | pas de delta |
+
+L'interface tient sa copie du message à jour avec `Message::apply_delta` ; appliquer les deltas fusionnés donne le même message que les appliquer un par un.

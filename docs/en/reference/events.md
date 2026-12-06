@@ -37,9 +37,25 @@ The names are those of the Go application.
 | `terminal:output` | terminal, data | `sidekicks-events` (`TerminalOutput`) | same terminal: data appended |
 | `terminal:exit` | terminal | `sidekicks-events` (`TerminalExit`) | never |
 | `channels:changed`, `turn:changed` | the channel list; a channel's turn | `sidekicks-channels` (issue #68) | — |
-| `message:updated`, `message:delta`, `usage:changed` | a message; a change of a streaming message; context use | issue #40 | deltas of the same message part (planned) |
+| `message:updated` | the whole message: id, channel, agent, role (user, agent, system), parts, done, stop reason, error | `sidekicks-channels` (`ChannelEvent::MessageUpdated`, `Message`) | same message: the last version wins |
+| `message:delta` | channel, message id, part index, part kind (text, thought, tool, plan), change: text appended or whole part replaced | `sidekicks-channels` (`ChannelEvent::MessageDelta`, `MessageDelta`) | same part of the same message: appended text is appended, a replaced part wins (text appended after it is added to it) |
+| `usage:changed` | channel, agent, usage (tokens used, window size; 0 when unknown) | `sidekicks-channels` (`ChannelEvent::UsageChanged`, `UsageChanged`) | same agent in the same channel: the last usage wins |
 | `permission:requested`, `permission:resolved` | a permission request; its id | issue #41 | never (planned) |
 | `form:requested`, `form:resolved` | a form; its id | issue #43 | never (planned) |
 | `commands:changed` | an agent's slash commands | issue #42 | — |
 
-Only adjacent events merge, so the order of everything else is kept.
+Only adjacent events merge, so the order of everything else is kept: a `message:delta` never merges into a `message:updated` of the same message, so a finished message never overtakes its last fragments.
+
+## Messages and their deltas
+
+The message events are built from what an agent streams. `sidekicks-acp` passes each `session/update` on as an `Update` (a message or thought fragment, a tool call and its updates with their kind and status, the plan, the usage, the slash commands); `Message::apply(&update)` adds it to the message being answered and returns the `MessageDelta` to emit:
+
+| Update | Effect on the message | Change in the delta |
+| --- | --- | --- |
+| message or thought fragment | appended to the last part when it is of the same kind, else a new part | the fragment (`Append`) |
+| tool call | a new tool part | the whole part (`Replace`) |
+| tool call update | the tool part of that call changes (a new part when the call was never announced) | the whole part (`Replace`) |
+| plan | replaces the plan part (a new part the first time) | the whole part (`Replace`) |
+| usage, commands | none: they are `usage:changed` and `commands:changed` | no delta |
+
+The interface keeps its copy of the message up to date with `Message::apply_delta`; applying the merged deltas gives the same message as applying each of them.
