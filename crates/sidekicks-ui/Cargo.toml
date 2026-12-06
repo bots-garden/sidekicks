@@ -14,6 +14,7 @@ workspace = true
 [dependencies]
 sidekicks-app.workspace = true
 serde.workspace = true
+pulldown-cmark.workspace = true
 serde_json.workspace = true
 zgui.workspace = true
 zgui-ui.workspace = true

@@ -30,7 +30,7 @@ pub use history::PromptHistory;
 pub use message_list::{MessageColumn, MessageColumnProps, MessageList, MessageListProps};
 pub use message_row::message_row;
 pub use model::{Activity, STUCK_AFTER, ending, tool_status, trailing_failures};
-pub use part_view::{PartView, PartViewProps, thought, tool_line};
+pub use part_view::{LinkHandler, PartView, PartViewProps, thought, tool_line};
 pub use state::ConversationState;
 pub use stuck_banner::{StuckBanner, StuckBannerProps};
 pub use style::CONVERSATION_CSS;
