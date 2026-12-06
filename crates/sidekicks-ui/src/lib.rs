@@ -10,6 +10,7 @@
 //! - [`bridge`]: the event bus drained into signals on the UI thread.
 //! - [`conversation`]: the conversation view, its messages and its message box.
 //! - [`i18n`]: the texts of the interface in English and French, switched live.
+//! - [`markdown`]: Markdown turned into zgui elements, for the answers.
 //! - [`shell`]: the window layout, the dock of panels and its saved layout.
 //! - [`settings`]: the Settings panel, the configuration file in a checked YAML editor.
 
@@ -18,6 +19,7 @@ pub mod assets;
 pub mod bridge;
 pub mod conversation;
 pub mod i18n;
+pub mod markdown;
 pub mod settings;
 pub mod shell;
 pub mod theme;

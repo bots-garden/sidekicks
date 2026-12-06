@@ -50,6 +50,8 @@ serde = { version = "1", features = ["derive"] }
 # unmaintained, RUSTSEC-2024-0449): safe Rust, typed and untyped reading with positions.
 serde-saphyr = { version = "2.2", default-features = false, features = ["deserialize"] }
 serde_json = "1"
+# Markdown of the answers (ADR 0002, decision 3; #58): the parser only, no HTML output.
+pulldown-cmark = { version = "0.13", default-features = false }
 tokio = { version = "1", default-features = false }
 # zgui from its git source with no `rev` (ADR 0002): zgui-editor and zgui-terminal depend on the
 # same source, and a second one would link two copies. Cargo.lock pins the revision; a bump is
