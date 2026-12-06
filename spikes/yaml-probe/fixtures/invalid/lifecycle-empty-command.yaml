@@ -1,9 +1,0 @@
-version: 1
-agents:
-  - name: milo
-    command: sbx
-    runtime:
-      type: sbx
-      sandbox: milo-sbx
-      lifecycle:
-        create: []

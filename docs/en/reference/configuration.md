@@ -195,6 +195,16 @@ A YAML syntax error is reported in English when the file cannot be read far enou
 
 Sidekicks saves the text of the file as it is, after checking it with every rule above: a file with errors is never written, and the previous one is kept. The file is replaced in one step, so a program reading it never sees half of it. Comments, quotes, the order of the keys and the entries of unsupported agents stay exactly as written.
 
+## Adding and removing an agent
+
+The assistants that create an agent add its entry at the end of `agents`, and removing an agent takes its entry out, together with its name in the `agents` of every channel. Both edit the text in place: every other line of the file stays exactly as written, comments, quotes, emoji and the entries of unsupported agents included. An empty `agents: []` becomes a list of entries; a file without `agents` gets one. The result is checked like a save, so an agent whose name is already taken is refused and nothing is written.
+
+One difference with the Go version: the comment written just above a removed entry stays in the file.
+
+## Reloading
+
+Sidekicks watches the file and reloads it about 0.2 seconds after each save, by Sidekicks or by another editor (a save in several steps counts once). A valid file is taken into account at once; a file with errors leaves the previous configuration in use, and its problems are shown. An agent that is running keeps the definition it was started with: when a save changes it, or changes the tools offered to the agents (`agentTools`), the agent is marked "restart to apply" until it is restarted.
+
 ## Full example
 
 ```yaml

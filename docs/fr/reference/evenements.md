@@ -29,7 +29,7 @@ Les noms sont ceux de l'application Go.
 
 | Nom | Contenu | Défini dans | Fusionne avec l'événement suivant quand |
 | --- | --- | --- | --- |
-| `config:changed` | chemin, valide, problèmes | `sidekicks-events` (`ConfigChanged`) | toujours : le dernier rechargement l'emporte |
+| `config:changed` | chemin, valide, problèmes, agents, canaux, agents à redémarrer | `sidekicks-events` (`ConfigChanged`) | toujours : le dernier rechargement l'emporte, les agents à redémarrer des deux sont gardés |
 | `agent:state` | agent, état (stopped, starting, ready, busy, error), erreur | `sidekicks-events` (`AgentState`) | même agent : le dernier état l'emporte |
 | `agent:log` | agent, ligne | `sidekicks-events` (`AgentLog`) | jamais |
 | `agent:progress` | agent, étape (checking, preparing, connecting), ligne, depuis | `sidekicks-events` (`AgentProgress`) | même agent : la dernière étape l'emporte |

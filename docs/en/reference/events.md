@@ -29,7 +29,7 @@ The names are those of the Go application.
 
 | Name | Payload | Defined in | Merges with the next event when |
 | --- | --- | --- | --- |
-| `config:changed` | path, valid, problems | `sidekicks-events` (`ConfigChanged`) | always: the last reload wins |
+| `config:changed` | path, valid, problems, agents, channels, agents to restart | `sidekicks-events` (`ConfigChanged`) | always: the last reload wins, the agents to restart of both are kept |
 | `agent:state` | agent, status (stopped, starting, ready, busy, error), error | `sidekicks-events` (`AgentState`) | same agent: the last state wins |
 | `agent:log` | agent, line | `sidekicks-events` (`AgentLog`) | never |
 | `agent:progress` | agent, step (checking, preparing, connecting), line, since | `sidekicks-events` (`AgentProgress`) | same agent: the last step wins |
