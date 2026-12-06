@@ -33,8 +33,8 @@ zgui's own repository pins `nightly-2026-04-16`, but only for its development (m
 | Themes, tokens | CSS variables | `ThemeProvider(scheme = ColorScheme::System\|Light\|Dark)` and `--zui-*` tokens | verified (the probe mounts one) |
 | Code editor (Settings, files) | CodeMirror 6 | `zgui-editor`: tree-sitter highlighting, shared `Document` between views, marks for diagnostics; grammars behind features (`lang-yaml`, `lang-json`, `lang-markdown`, `lang-rust`, `lang-toml`, `lang-python`, `lang-bash`) | verified: mounts with a language |
 | Terminal | xterm.js + creack/pty | `zgui-terminal` with a `Transport` trait: `Pty` (local, `portable-pty`), `ReadWrite`, `Channels` | verified: mounts over a real PTY; `docker exec`/`sbx exec` terminals go through a custom `Transport` or a `Pty` running the command |
-| Markdown in answers | markdown-it + DOMPurify | **nothing ready-made**: build it with `pulldown-cmark` into zgui elements (issue #58) | to build |
-| Coloured code in answers | Shiki | `zgui-editor`'s tree-sitter, or `syntect`, to be measured (issue #59) | to decide |
+| Markdown in answers | markdown-it + DOMPurify | **nothing ready-made**: build it with `pulldown-cmark` into zgui elements (issue #58) | built (`sidekicks_ui::markdown`) |
+| Coloured code in answers | Shiki | `zgui-editor`'s one-shot tree-sitter highlighter (`highlight`), its bundled grammars plus `tree-sitter-go`, `-javascript`, `-typescript` (MIT); colours from the theme tokens (issue #59) | decided by measurement (2026-12-06, release build, Linux arm64, 300-line blocks): tree-sitter 6–44 ms to compile a grammar's query the first time, then about 2 ms per block; `syntect` (`default-fancy`) 40–73 ms per block; tree-sitter adds 9 crates, `syntect` 48 |
 | Mermaid diagrams, SVG | Mermaid in the webview | `zgui-svg` (usvg) draws SVG; a Rust Mermaid renderer must produce it (issue #80) | to decide |
 | Native file dialog | Wails dialog | **not in zgui**: a separate crate such as `rfd` | to verify |
 | Drop of files | webview drop | window drop events exist in `zgui-platform-winit` / the event vocabulary | to verify |

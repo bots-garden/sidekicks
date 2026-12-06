@@ -25,6 +25,7 @@ The text of an agent is Markdown, drawn as it streams (`sidekicks_ui::markdown`,
 | Tables | A grid with a header row; a wide table scrolls sideways. |
 | Quotes, rules | A bar at the left; a line. |
 | Code blocks | A frame with the language above the code, in a fixed-width font, lines kept (a long line scrolls sideways). A fence not closed yet, while the answer is written, is already a code block, to the end of the text. |
+| Colours of code | Go, Bash (`sh`, `shell`, `zsh`), YAML (`yml`), JSON, TypeScript (`ts`), JavaScript (`js`), Python (`py`), Rust (`rs`), Markdown (`md`) and TOML are coloured, light and dark, with the colours of the theme: keywords, strings, comments (in italics), numbers and constants, functions, types, properties. The grammars are in the application: nothing is downloaded. A block is plain text first and is recoloured once its fence is closed and its grammar is ready (highlighted off the interface thread with tree-sitter); a block still being written, or in another language, stays plain. |
 | Raw HTML (`<b>`, `<script>`…) | Shown as text, never rendered. |
 | Links | Underlined; a click, or Enter, follows it: a site (`https:`, `http:`, `mailto:`) opens in the system browser; a file of the agent (a path, relative or absolute, or a `file:` URL) is for the panel beside the conversation, which comes with #81 (nothing happens until then); a heading of the text (`#…`) and other schemes do nothing. |
 

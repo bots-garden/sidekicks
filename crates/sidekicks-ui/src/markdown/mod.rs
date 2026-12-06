@@ -8,12 +8,14 @@
 //! Go reference: `frontend/src/lib/markdown.ts`, `chat/Markdown.svelte`.
 
 mod code;
+mod highlight;
 mod parse;
 mod read;
 mod style;
 mod view;
 
 pub use code::code_block;
+pub use highlight::{Segment, class_of, language_name, paint};
 pub use parse::{Block, CodeBlock, Inline, keyed, parse};
 pub use style::MARKDOWN_CSS;
 pub use view::{Markdown, MarkdownProps};

@@ -199,3 +199,36 @@ fn measure_a_stream_at_500_chunks_a_second() {
         "a frame of the stream exceeds a 60 Hz frame"
     );
 }
+
+/// Frames until a node of `class` shows, for at most five seconds (the colours are computed on a
+/// worker thread).
+fn wait_for_class(window: &Window, class: &str) -> bool {
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while Instant::now() < deadline {
+        window.frame();
+        if !with_class(window, class).is_empty() {
+            return true;
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    false
+}
+
+#[test]
+fn a_closed_block_is_plain_then_recoloured() {
+    let (window, _source, _followed) = shown("```rust\nfn main() { let x = \"hi\"; }\n```\n");
+    assert_eq!(with_class(&window, "sk-syn-keyword"), [], "plain first");
+    assert!(
+        wait_for_class(&window, "sk-syn-keyword"),
+        "coloured once ready"
+    );
+    assert_ne!(with_class(&window, "sk-syn-string"), []);
+    assert!(text_of(&window).contains("fn main() { let x = \"hi\"; }"));
+}
+
+#[test]
+fn a_block_being_written_or_in_an_unknown_language_stays_plain() {
+    let (window, _source, _followed) =
+        shown("```cobol\nDISPLAY 'HI'.\n```\n\n```rust\nfn main() {");
+    assert!(!wait_for_class(&window, "sk-syn-keyword"));
+}
