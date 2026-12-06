@@ -4,13 +4,17 @@
 //! answer at [`CHUNKS_PER_SECOND`], to check the conversation view in a window before the
 //! channels reach real agents (#68). The application starts it with `SIDEKICKS_DEMO=1`.
 //!
+//! Each answer reports the use of the agent's context window ([`usage`]), growing from one turn
+//! to the next, so the gauge of the conversation can be seen.
+//!
 //! A message containing `loop` gets tool calls that keep failing instead, until Stop: the
 //! stuck-agent banner shows after three of them.
 
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
-use sidekicks_acp::{StopReason, ToolCall, ToolCallUpdate, ToolStatus, Update};
+use sidekicks_acp::{StopReason, ToolCall, ToolCallUpdate, ToolStatus, Update, Usage};
 use sidekicks_agents::Spawn;
 use sidekicks_channels::ChannelEvent;
 use sidekicks_events::Emitter;
@@ -73,16 +77,41 @@ That is all."#;
 /// timed with tokio (the runtime of the application, ADR 0006).
 #[must_use]
 pub fn demo(events: Arc<dyn Emitter<ChannelEvent>>, spawn: Spawn) -> ScriptedConversations {
+    let answers = AtomicU64::new(0);
     ScriptedConversations::new(AGENT, events, move |turn: Turn| {
         let looping = turn.prompt().contains("loop");
+        let answer = answers.fetch_add(1, Ordering::Relaxed) + 1;
         spawn(Box::pin(async move {
             if looping {
                 fail_tools(turn).await;
             } else {
-                stream(turn, ANSWER).await;
+                stream(turn, ANSWER, usage(answer)).await;
             }
         }));
     })
+}
+
+/// The size of the demonstration agent's context window, in tokens.
+pub const WINDOW: u64 = 200_000;
+
+/// The context window use the demonstration agent reports at its answer number `answer`
+/// (counted from 1): 18 000 tokens, then 12 000 more each answer, up to the whole window.
+///
+/// ```
+/// use sidekicks_app::conversation::demo::{WINDOW, usage};
+///
+/// assert_eq!(usage(1).used, 18_000);
+/// assert_eq!(usage(2).used, 30_000);
+/// assert_eq!(usage(100).used, WINDOW);
+/// assert_eq!(usage(1).size, WINDOW);
+/// ```
+#[must_use]
+pub fn usage(answer: u64) -> Usage {
+    let used = answer.saturating_mul(12_000).saturating_add(6_000);
+    Usage {
+        used: used.min(WINDOW),
+        size: WINDOW,
+    }
 }
 
 /// The pause between two chunks.
@@ -90,9 +119,12 @@ fn pace() -> Duration {
     Duration::from_micros(1_000_000 / CHUNKS_PER_SECOND)
 }
 
-/// Writes a short thought, then `answer` chunk by chunk, then ends the turn.
-async fn stream(turn: Turn, answer: &str) {
-    if !turn.update(&Update::Thought("Let me look at the folder.".into())) {
+/// Writes a short thought, reports `usage`, then writes `answer` chunk by chunk, then ends the
+/// turn.
+async fn stream(turn: Turn, answer: &str, usage: Usage) {
+    if !turn.update(&Update::Thought("Let me look at the folder.".into()))
+        || !turn.update(&Update::Usage(usage))
+    {
         return;
     }
     let mut rest = answer;
@@ -167,6 +199,24 @@ mod tests {
             .filter(|event| matches!(event, ChannelEvent::MessageDelta(_)))
             .count();
         assert!(deltas > ANSWER.len() / CHUNK, "{deltas} chunks");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn each_answer_reports_a_larger_usage() {
+        let events = Arc::new(Recorder::new());
+        let service = demo(events.clone(), spawn());
+        service.send("general", "Hello");
+        service.send("general", "Again");
+        tokio::time::sleep(Duration::from_secs(20)).await;
+        let used: Vec<u64> = events
+            .all()
+            .into_iter()
+            .filter_map(|event| match event {
+                ChannelEvent::UsageChanged(changed) => Some(changed.usage.used),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(used, [usage(1).used, usage(2).used]);
     }
 
     #[tokio::test(start_paused = true)]

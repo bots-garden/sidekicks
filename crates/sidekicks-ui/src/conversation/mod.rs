@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Philippe Charrière — MIT License, see LICENSE
 
 //! The conversation view (ADR 0008): the messages of a channel with their parts, the turn
-//! state, Stop, the queue, the stuck-agent banner and the message box.
+//! state, Stop, the queue, the stuck-agent banner, the context usage gauge and the message box.
 //!
 //! The view talks to the domain through a
 //! [`Conversations`](sidekicks_app::conversation::Conversations) service and listens to the
@@ -22,6 +22,7 @@ mod state;
 mod stuck_banner;
 mod style;
 mod turn_line;
+mod usage_gauge;
 mod view;
 
 pub use composer::{Composer, ComposerActions, ComposerProps};
@@ -35,4 +36,5 @@ pub use state::ConversationState;
 pub use stuck_banner::{StuckBanner, StuckBannerProps};
 pub use style::CONVERSATION_CSS;
 pub use turn_line::turn_line;
+pub use usage_gauge::{UsageGauge, UsageGaugeProps, tokens, usage_share};
 pub use view::{ConversationView, ConversationViewProps};
