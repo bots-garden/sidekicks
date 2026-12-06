@@ -6,11 +6,13 @@ use std::rc::Rc;
 
 use sidekicks_app::conversation::{ChannelEvent, Conversations};
 use sidekicks_app::events::EventReceiver;
+use sidekicks_app::links::{LinkTarget, open_in_browser};
 use zgui::prelude::*;
 use zgui::reactive::UnsyncCallback;
 
 use super::composer::{ComposerActions, ComposerProps};
 use super::message_list::MessageListProps;
+use super::part_view::LinkHandler;
 use super::state::ConversationState;
 use super::stuck_banner::StuckBannerProps;
 use super::style::CONVERSATION_CSS;
@@ -52,6 +54,7 @@ pub fn ConversationView(
     events: EventReceiver<ChannelEvent>,
 ) -> impl IntoView {
     install_stylesheet("sk-conversation", CONVERSATION_CSS);
+    LinkHandler::provide(UnsyncCallback::new(|href: String| follow_link(&href)));
     let state = ConversationState::new(&channel);
     drain_events(events, move |batch| state.apply(batch));
     let prompts = service.prompts(&channel);
@@ -70,5 +73,14 @@ pub fn ConversationView(
             box(class = "sk-turn") {{turn_line(state)}}
             Composer(placeholder = placeholder, prompts = prompts, busy = busy, actions = actions)
         }
+    }
+}
+
+/// A link of an answer: a site opens in the system browser; a file of the agent will open beside
+/// the conversation (#81), and does nothing until then.
+fn follow_link(href: &str) {
+    if let LinkTarget::Site(url) = LinkTarget::of(href) {
+        // A browser that cannot be started is not worth interrupting the conversation for.
+        let _ = open_in_browser(&url);
     }
 }

@@ -14,6 +14,22 @@ The centre of the window when a conversation is open: its messages, the line say
 | The stuck banner | "alice is going in circles: 3 tools failed in a row." with a "■ Stop alice" button, while the answer being written ends with 3 or more failed tool calls in a row; announced as an alert. |
 | The empty conversation | "Write your first message to alice." |
 
+## Markdown in answers
+
+The text of an agent is Markdown, drawn as it streams (`sidekicks_ui::markdown`, built on `pulldown-cmark`: zgui has no Markdown component, ADR 0002 decision 3). The text of the person is shown as written.
+
+| Markdown | Drawn as |
+| --- | --- |
+| Headings, paragraphs, **bold**, *italic*, ~~struck~~, `code` | CommonMark. |
+| Lists, numbered lists, task lists (`- [x]`) | Bullets or numbers; ☑ and ☐ for the tasks. |
+| Tables | A grid with a header row; a wide table scrolls sideways. |
+| Quotes, rules | A bar at the left; a line. |
+| Code blocks | A frame with the language above the code, in a fixed-width font, lines kept (a long line scrolls sideways). A fence not closed yet, while the answer is written, is already a code block, to the end of the text. |
+| Raw HTML (`<b>`, `<script>`…) | Shown as text, never rendered. |
+| Links | Underlined; a click, or Enter, follows it: a site (`https:`, `http:`, `mailto:`) opens in the system browser; a file of the agent (a path, relative or absolute, or a `file:` URL) is for the panel beside the conversation, which comes with #81 (nothing happens until then); a heading of the text (`#…`) and other schemes do nothing. |
+
+The text is read again when it changes, once per frame at most; the blocks already written keep their elements, and only the block being written is rebuilt. Measured in the sandbox (Linux arm64, release build, 2026-12-06) with the demonstration answer repeated four times (2 784 bytes, 928 fragments) at 500 fragments a second, one frame every 1/60 s: 116 frames, mean 0.10 ms, p99 0.23 ms, max 0.24 ms per frame for parsing, rebuilding the block and flushing (layout and painting are not in the headless testkit; the Mac check covers them). Run it again with `cargo test -p sidekicks-ui --release --test markdown -- --ignored --nocapture`.
+
 ## The message box
 
 | Key or button | Effect |

@@ -14,6 +14,22 @@ Le centre de la fenêtre quand une conversation est ouverte : ses messages, la l
 | Le bandeau « tourne en rond » | « alice tourne en rond : 3 outils ont échoué d'affilée. » avec un bouton « ■ Arrêter alice », tant que la réponse en cours se termine par 3 appels d'outil échoués d'affilée ou plus ; annoncé comme une alerte. |
 | La conversation vide | « Écrivez votre premier message à alice. » |
 
+## Le Markdown des réponses
+
+Le texte d'un agent est du Markdown, dessiné au fil de l'eau (`sidekicks_ui::markdown`, construit sur `pulldown-cmark` : zgui n'a pas de composant Markdown, ADR 0002 décision 3). Le texte de la personne est affiché tel qu'écrit.
+
+| Markdown | Dessiné comme |
+| --- | --- |
+| Titres, paragraphes, **gras**, *italique*, ~~barré~~, `code` | CommonMark. |
+| Listes, listes numérotées, listes de tâches (`- [x]`) | Puces ou numéros ; ☑ et ☐ pour les tâches. |
+| Tableaux | Une grille avec une ligne d'en-tête ; un tableau large défile de côté. |
+| Citations, filets | Une barre à gauche ; une ligne. |
+| Blocs de code | Un cadre avec le langage au-dessus du code, en police à chasse fixe, lignes conservées (une longue ligne défile de côté). Une clôture pas encore fermée, pendant que la réponse s'écrit, est déjà un bloc de code, jusqu'à la fin du texte. |
+| HTML brut (`<b>`, `<script>`…) | Affiché comme du texte, jamais interprété. |
+| Liens | Soulignés ; un clic, ou Entrée, le suit : un site (`https:`, `http:`, `mailto:`) s'ouvre dans le navigateur du système ; un fichier de l'agent (un chemin, relatif ou absolu, ou une URL `file:`) est pour le panneau à côté de la conversation, qui arrive avec #81 (rien ne se passe d'ici là) ; un titre du texte (`#…`) et les autres schémas ne font rien. |
+
+Le texte est relu quand il change, au plus une fois par image ; les blocs déjà écrits gardent leurs éléments, et seul le bloc en cours d'écriture est reconstruit. Mesuré dans le sandbox (Linux arm64, compilation release, 2026-12-06) avec la réponse de démonstration répétée quatre fois (2 784 octets, 928 fragments) à 500 fragments par seconde, une image tous les 1/60 s : 116 images, moyenne 0,10 ms, p99 0,23 ms, max 0,24 ms par image pour l'analyse, la reconstruction du bloc et le vidage (la mise en page et le dessin ne sont pas dans le kit de test sans écran ; la vérification sur le Mac les couvre). Pour relancer : `cargo test -p sidekicks-ui --release --test markdown -- --ignored --nocapture`.
+
 ## La zone de saisie
 
 | Touche ou bouton | Effet |
