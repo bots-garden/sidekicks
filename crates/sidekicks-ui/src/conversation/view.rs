@@ -13,6 +13,7 @@ use zgui::reactive::UnsyncCallback;
 use super::composer::{ComposerActions, ComposerProps};
 use super::message_list::MessageListProps;
 use super::part_view::LinkHandler;
+use super::permission_card::PermissionActions;
 use super::state::ConversationState;
 use super::stuck_banner::StuckBannerProps;
 use super::style::CONVERSATION_CSS;
@@ -21,7 +22,8 @@ use super::usage_gauge::UsageGaugeProps;
 use crate::bridge::drain_events;
 use crate::i18n::{Text, current_language};
 
-/// A conversation: its messages (following the answer being written), the stuck-agent banner,
+/// A conversation: its messages (following the answer being written) with the permission cards
+/// of its agent (answered through `service`, one answer each), the stuck-agent banner,
 /// the turn line with the context usage gauge, and the message box.
 ///
 /// What the person does goes to `service`; what happens comes back through `events`, drained
@@ -58,12 +60,22 @@ pub fn ConversationView(
     LinkHandler::provide(UnsyncCallback::new(|href: String| follow_link(&href)));
     let state = ConversationState::new(&channel);
     drain_events(events, move |batch| state.apply(batch));
+    state.add_waiting(service.permissions(&channel));
     let prompts = service.prompts(&channel);
+    let on_answer = {
+        let service = Rc::clone(&service);
+        UnsyncCallback::new(move |(id, option): (String, String)| {
+            // Refused when the request no longer waits (already answered, or Stop came first):
+            // its card already says how it ended.
+            let _ = service.answer_permission(&id, &option);
+        })
+    };
     let on_send = {
         let (service, channel) = (Rc::clone(&service), channel.clone());
         UnsyncCallback::new(move |text: String| service.send(&channel, &text))
     };
     let on_stop = UnsyncCallback::new(move |()| service.stop(&channel));
+    PermissionActions { on_answer, on_stop }.provide();
     let actions = ComposerActions { on_send, on_stop };
     let busy = Signal::derive(move || state.turn().busy);
     let placeholder = Text::ComposerPlaceholder.render(current_language(), &[("agent", &agent)]);

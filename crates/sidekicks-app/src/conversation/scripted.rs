@@ -6,8 +6,11 @@
 use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-use sidekicks_acp::{StopReason, Update};
-use sidekicks_channels::{ChannelEvent, Message, Part, Role, TurnChanged, UsageChanged};
+use sidekicks_acp::{PendingAnswer, PermissionAnswer, PermissionRequest, StopReason, Update};
+use sidekicks_channels::{
+    ChannelEvent, Message, Part, Permission, PermissionError, Permissions, Role, TurnChanged,
+    UsageChanged,
+};
 use sidekicks_events::Emitter;
 
 use super::Conversations;
@@ -19,7 +22,9 @@ type Answer = dyn Fn(Turn) + Send + Sync;
 ///
 /// One turn at a time per channel: a message sent while an answer is written waits in the
 /// queue (`queued`) and is answered when the turn ends; Stop ends the answer as cancelled and
-/// marks the queued messages not sent. Every change is emitted as a [`ChannelEvent`], in the
+/// marks the queued messages not sent and cancels the permission requests waiting. A turn may
+/// ask a permission ([`Turn::ask`]), answered with
+/// [`answer_permission`](Conversations::answer_permission). Every change is emitted as a [`ChannelEvent`], in the
 /// order the interface needs: the message, its fragments, its end, the turn state.
 ///
 /// It stands in for the channels of #68 in the tests of the interface and in the demonstration
@@ -34,6 +39,7 @@ struct Shared {
     agent: String,
     events: Arc<dyn Emitter<ChannelEvent>>,
     answer: Box<Answer>,
+    permissions: Permissions,
     state: Mutex<State>,
 }
 
@@ -73,6 +79,7 @@ impl ScriptedConversations {
         Self {
             shared: Arc::new(Shared {
                 agent: agent.into(),
+                permissions: Permissions::new(Arc::clone(&events)),
                 events,
                 answer: Box::new(answer),
                 state: Mutex::new(State::default()),
@@ -110,6 +117,7 @@ impl Conversations for ScriptedConversations {
 
     fn stop(&self, channel: &str) {
         let mut state = self.shared.lock();
+        self.shared.permissions.cancel(channel, None);
         let Some(room) = state.channels.get_mut(channel) else {
             return;
         };
@@ -133,6 +141,14 @@ impl Conversations for ScriptedConversations {
             .get(channel)
             .map(|room| room.prompts.clone())
             .unwrap_or_default()
+    }
+
+    fn answer_permission(&self, id: &str, option: &str) -> Result<(), PermissionError> {
+        self.shared.permissions.answer(id, option)
+    }
+
+    fn permissions(&self, channel: &str) -> Vec<Permission> {
+        self.shared.permissions.pending(channel)
     }
 }
 
@@ -158,6 +174,7 @@ impl Shared {
     fn start(self: &Arc<Self>, state: &mut State, channel: &str, prompt: &str) -> Turn {
         let answer = state.message(channel, Role::Agent, &self.agent);
         let id = answer.id.clone();
+        self.permissions.begin_turn(channel, &self.agent);
         self.emit(ChannelEvent::MessageUpdated(answer.clone()));
         let room = state.channels.entry(channel.to_owned()).or_default();
         room.current = Some(answer);
@@ -210,6 +227,20 @@ impl Turn {
             self.shared.emit(ChannelEvent::MessageDelta(delta));
         }
         true
+    }
+
+    /// Asks the person whether the agent may run a tool call: emits `permission:requested`, the
+    /// card going under the answer being written, and gives the future of the person's answer.
+    /// Stop answers it [`PermissionAnswer::Cancelled`]; so does a turn already over, at once.
+    pub fn ask(&self, request: PermissionRequest) -> PendingAnswer {
+        let mut state = self.shared.lock();
+        let Some(answer) = self.answer(&mut state) else {
+            return Box::pin(std::future::ready(PermissionAnswer::Cancelled));
+        };
+        let agent = answer.agent.clone();
+        self.shared
+            .permissions
+            .request(&self.channel, &agent, Some(answer), request)
     }
 
     /// Ends the answer with `reason`, then answers the next queued message, if any.
@@ -395,6 +426,69 @@ mod tests {
         turns.lock().unwrap().remove(0).fail("the agent crashed");
         let done = finished(&events.all());
         assert_eq!(done[1].error.as_deref(), Some("the agent crashed"));
+    }
+
+    fn asked(events: &[ChannelEvent]) -> Vec<Permission> {
+        events
+            .iter()
+            .filter_map(|event| match event {
+                ChannelEvent::PermissionRequested(permission) => Some(permission.clone()),
+                _ => None,
+            })
+            .collect()
+    }
+
+    fn request() -> PermissionRequest {
+        use sidekicks_acp::{PermissionKind, PermissionOption, SessionId};
+        PermissionRequest {
+            title: "Run the tests".into(),
+            options: vec![PermissionOption {
+                id: "yes".into(),
+                name: "Yes".into(),
+                kind: PermissionKind::AllowOnce,
+            }],
+            ..PermissionRequest::new(SessionId("s".into()), "t1")
+        }
+    }
+
+    #[test]
+    fn a_permission_goes_under_the_answer_and_is_answered_once() {
+        let (service, events, turns) = service();
+        service.send("general", "Hello");
+        let turn = turns.lock().unwrap().remove(0);
+        let answer = turn.ask(request());
+        let permission = asked(&events.all()).remove(0);
+        assert_eq!(permission.message.as_deref(), Some("m2"));
+        assert_eq!(
+            service.permissions("general"),
+            std::slice::from_ref(&permission)
+        );
+        service.answer_permission(&permission.id, "yes").unwrap();
+        assert_eq!(
+            futures::executor::block_on(answer),
+            PermissionAnswer::Selected("yes".into())
+        );
+        assert!(service.answer_permission(&permission.id, "yes").is_err());
+        assert!(service.permissions("general").is_empty(), "nothing waits");
+    }
+
+    #[test]
+    fn stop_cancels_the_permission_waiting() {
+        let (service, events, turns) = service();
+        service.send("general", "Hello");
+        let turn = turns.lock().unwrap().remove(0);
+        let answer = turn.ask(request());
+        service.stop("general");
+        assert_eq!(
+            futures::executor::block_on(answer),
+            PermissionAnswer::Cancelled
+        );
+        assert_eq!(
+            futures::executor::block_on(turn.ask(request())),
+            PermissionAnswer::Cancelled,
+            "a stopped turn asks nothing"
+        );
+        assert_eq!(asked(&events.all()).len(), 1);
     }
 
     #[test]

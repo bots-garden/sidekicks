@@ -8,6 +8,7 @@ use zgui_ui::prelude::*;
 
 use super::follow::Follow;
 use super::message_row::message_row;
+use super::permission_card::permission_card;
 use super::state::ConversationState;
 use crate::i18n::{Text, tr, tr_with};
 
@@ -24,8 +25,9 @@ pub fn MessageList(state: ConversationState, agent: String) -> impl IntoView {
     }
 }
 
-/// The column inside the scroll area: the messages keyed by id, and an end marker brought into
-/// view after each change while the reader is at the bottom ([`Follow`]).
+/// The column inside the scroll area: the messages keyed by id, the permission cards that go
+/// under no message, and an end marker brought into view after each change while the reader is
+/// at the bottom ([`Follow`]).
 ///
 /// Props: as [`MessageList`].
 #[component]
@@ -48,7 +50,10 @@ pub fn MessageColumn(state: ConversationState, agent: String) -> impl IntoView {
                 text(class = "sk-conversation-empty") {{empty.clone()}}
             }
             for id in move || state.ids(), key = |id: &String| id.clone() {
-                {message_row(state.message(&id))}
+                {message_row(state, state.message(&id))}
+            }
+            for asked in move || state.permission_ids(None), key = |asked: &String| asked.clone() {
+                {permission_card(state, asked)}
             }
             box(node_ref = end, class = "sk-messages-end")
         }

@@ -236,7 +236,7 @@ impl Permissions {
     /// `permission:requested`, and returns the future the connection waits on.
     ///
     /// `answer` is the message the agent is writing: the card goes under it, and a request that
-    /// only names its tool call gets the title and kind the message holds for that call.
+    /// only names its tool call gets the title, kind and input the message holds for that call.
     pub fn request(
         &self,
         channel: &str,
@@ -249,6 +249,9 @@ impl Permissions {
                 request.title.clone_from(&known.title);
             }
             request.kind.get_or_insert(known.kind);
+            if request.input.is_none() {
+                request.input.clone_from(&known.input);
+            }
         }
         request.options.sort_by_key(|option| option.kind.rank());
         let (sender, receiver) = oneshot::channel();

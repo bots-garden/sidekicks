@@ -53,6 +53,25 @@ pub const CONVERSATION_CSS: &str = css!(
         background: color-mix(in oklab, var(--zui-color-destructive) 14%, var(--zui-color-muted)); }
     .sk-tool-note { padding: 0 8px; font-size: 11px; font-style: italic;
         color: var(--zui-color-muted-foreground); }
+    .sk-permission { gap: 6px; min-width: 0; padding: 10px 12px; font-size: 13px;
+        border: 2px solid var(--zui-color-warning); border-radius: var(--zui-radius-md);
+        background: var(--zui-color-card); }
+    .sk-permission[data-state=allowed], .sk-permission[data-state=refused],
+    .sk-permission[data-state=cancelled] { border-width: 1px;
+        border-color: var(--zui-color-border); }
+    .sk-permission-title { font-weight: 600; }
+    .sk-permission-detail { white-space: pre-wrap; overflow-wrap: anywhere; padding: 6px 8px;
+        border-radius: var(--zui-radius-sm); background: var(--zui-color-muted);
+        font-family: var(--zui-type-family-mono); font-size: 12px; }
+    .sk-permission-danger { font-weight: 600; color: var(--zui-color-destructive); }
+    .sk-permission-insists { color: var(--zui-color-warning); }
+    .sk-permission-buttons { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .sk-permission-stop { margin-left: auto; }
+    .sk-permission-outcome { font-style: italic; color: var(--zui-color-muted-foreground); }
+    .sk-permission[data-state=allowed] .sk-permission-outcome { color: var(--zui-color-success); }
+    .sk-permission[data-state=refused] .sk-permission-outcome {
+        color: var(--zui-color-destructive); }
+    .sk-permission-details { font-size: 12px; color: var(--zui-color-muted-foreground); }
     .sk-part-plan { font-size: 13px; white-space: pre-wrap; }
     .sk-message-ending { font-size: 12px; color: var(--zui-color-muted-foreground); }
     .sk-stuck { flex-direction: row; align-items: center; gap: 10px; margin: 0 18px 8px;

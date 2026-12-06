@@ -1,7 +1,8 @@
 // Copyright (c) 2026 Philippe Charrière — MIT License, see LICENSE
 
 //! The conversation view (ADR 0008): the messages of a channel with their parts, the turn
-//! state, Stop, the queue, the stuck-agent banner, the context usage gauge and the message box.
+//! state, Stop, the queue, the permission cards, the stuck-agent banner, the context usage gauge
+//! and the message box.
 //!
 //! The view talks to the domain through a
 //! [`Conversations`](sidekicks_app::conversation::Conversations) service and listens to the
@@ -18,6 +19,8 @@ mod message_list;
 mod message_row;
 mod model;
 mod part_view;
+mod permission_card;
+mod permission_model;
 mod state;
 mod stuck_banner;
 mod style;
@@ -34,6 +37,11 @@ pub use message_list::{MessageColumn, MessageColumnProps, MessageList, MessageLi
 pub use message_row::message_row;
 pub use model::{Activity, STUCK_AFTER, ending, tool_status, trailing_failures};
 pub use part_view::{LinkHandler, PartView, PartViewProps, thought};
+pub use permission_card::{PermissionActions, permission_card};
+pub use permission_model::{
+    AskedPermission, asks, is_irreversible, is_main_option, kind_name, main_detail, option_text,
+    outcome_name, outcome_text,
+};
 pub use state::ConversationState;
 pub use stuck_banner::{StuckBanner, StuckBannerProps};
 pub use style::CONVERSATION_CSS;

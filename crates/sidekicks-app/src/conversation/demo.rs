@@ -9,15 +9,21 @@
 //! two tools, so their cards can be seen: an edit of `notes.md` with its diff ([`edit_call`]),
 //! then the tests, whose long output ([`TEST_OUTPUT_LINES`] lines) is folded ([`test_call`]).
 //!
+//! Before running the tests, the agent asks the person's permission ([`test_permission`], the four
+//! kinds of answer offered), so the permission card can be seen: allowed, the tests run; refused,
+//! they do not and the answer says so; Stop ends the answer. "Always" and "never" are remembered
+//! for the rest of the session: the agent no longer asks.
+//!
 //! A message containing `loop` gets tool calls that keep failing instead, until Stop: the
 //! stuck-agent banner shows after three of them.
 
-use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
 use sidekicks_acp::{
-    Diff, StopReason, ToolCall, ToolCallUpdate, ToolKind, ToolStatus, Update, Usage,
+    Diff, PermissionAnswer, PermissionKind, PermissionOption, PermissionRequest, SessionId,
+    StopReason, ToolCall, ToolCallUpdate, ToolKind, ToolStatus, Update, Usage,
 };
 use sidekicks_agents::Spawn;
 use sidekicks_channels::ChannelEvent;
@@ -82,14 +88,16 @@ That is all."#;
 #[must_use]
 pub fn demo(events: Arc<dyn Emitter<ChannelEvent>>, spawn: Spawn) -> ScriptedConversations {
     let answers = AtomicU64::new(0);
+    let remembered = Remembered::default();
     ScriptedConversations::new(AGENT, events, move |turn: Turn| {
         let looping = turn.prompt().contains("loop");
         let answer = answers.fetch_add(1, Ordering::Relaxed) + 1;
+        let remembered = Arc::clone(&remembered);
         spawn(Box::pin(async move {
             if looping {
                 fail_tools(turn).await;
             } else {
-                stream(turn, ANSWER, usage(answer)).await;
+                stream(turn, ANSWER, usage(answer), &remembered).await;
             }
         }));
     })
@@ -202,19 +210,114 @@ pub fn test_call() -> Vec<Update> {
     ]
 }
 
-/// Writes a short thought, reports `usage`, runs the two tools of the demonstration, then writes
-/// `answer` chunk by chunk, then ends the turn.
-async fn stream(turn: Turn, answer: &str, usage: Usage) {
+/// The ids of the four options of [`test_permission`]: allow once, allow always, reject once,
+/// reject always ("never").
+pub const OPTIONS: [&str; 4] = ["allow", "always", "reject", "never"];
+
+/// The permission the demonstration agent asks before running the tests, offering the four
+/// kinds of answer ([`OPTIONS`]), in an order of its own as real agents do.
+///
+/// ```
+/// use sidekicks_app::conversation::PermissionKind;
+/// use sidekicks_app::conversation::demo::test_permission;
+///
+/// let request = test_permission();
+/// assert_eq!(request.options.len(), 4);
+/// let reject = request.reject_option().map(|option| option.kind);
+/// assert_eq!(reject, Some(PermissionKind::RejectAlways));
+/// ```
+#[must_use]
+pub fn test_permission() -> PermissionRequest {
+    let option = |id: &str, name: &str, kind| PermissionOption {
+        id: id.into(),
+        name: name.into(),
+        kind,
+    };
+    PermissionRequest {
+        title: "Run the tests".into(),
+        kind: Some(ToolKind::Execute),
+        raw_input: Some(r#"{"command":"cargo test --workspace"}"#.into()),
+        input: Some("cargo test --workspace".into()),
+        options: vec![
+            option(OPTIONS[0], "Yes", PermissionKind::AllowOnce),
+            option(OPTIONS[2], "No", PermissionKind::RejectOnce),
+            option(
+                OPTIONS[1],
+                "Yes, don't ask again",
+                PermissionKind::AllowAlways,
+            ),
+            option(
+                OPTIONS[3],
+                "No, don't ask again",
+                PermissionKind::RejectAlways,
+            ),
+        ],
+        ..PermissionRequest::new(SessionId(AGENT.into()), "demo-test")
+    }
+}
+
+/// What the person answered "always" or "never" in this session: `Some(true)` the tests run
+/// without asking, `Some(false)` they never run.
+type Remembered = Arc<Mutex<Option<bool>>>;
+
+/// Whether the tests may run: what was remembered, else the person's answer (`None` when the
+/// turn was stopped).
+async fn may_run_tests(turn: &Turn, remembered: &Remembered) -> Option<bool> {
+    let known = *remembered.lock().unwrap_or_else(PoisonError::into_inner);
+    if known.is_some() {
+        return known;
+    }
+    let PermissionAnswer::Selected(chosen) = turn.ask(test_permission()).await else {
+        return None;
+    };
+    let allowed = chosen == OPTIONS[0] || chosen == OPTIONS[1];
+    if chosen == OPTIONS[1] || chosen == OPTIONS[3] {
+        *remembered.lock().unwrap_or_else(PoisonError::into_inner) = Some(allowed);
+    }
+    Some(allowed)
+}
+
+/// Sends `steps` to the turn, a pause before each; `false` once the turn is over.
+async fn play(turn: &Turn, steps: impl IntoIterator<Item = Update>) -> bool {
+    for step in steps {
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        if !turn.update(&step) {
+            return false;
+        }
+    }
+    true
+}
+
+/// The test run refused: its card fails, and the answer says why.
+fn skip_tests(turn: &Turn) -> bool {
+    turn.update(&Update::ToolCallUpdate(ToolCallUpdate {
+        status: Some(ToolStatus::Failed),
+        output: Some("Not run: the person refused.".into()),
+        ..ToolCallUpdate::new("demo-test")
+    })) && turn.update(&Update::Message(
+        "I did not run the tests, as you asked.\n\n".into(),
+    ))
+}
+
+/// Writes a short thought, reports `usage`, edits `notes.md`, runs the tests when the person
+/// allows it, then writes `answer` chunk by chunk, then ends the turn.
+async fn stream(turn: Turn, answer: &str, usage: Usage, remembered: &Remembered) {
     if !turn.update(&Update::Thought("Let me look at the folder.".into()))
         || !turn.update(&Update::Usage(usage))
     {
         return;
     }
-    for step in edit_call().into_iter().chain(test_call()) {
-        tokio::time::sleep(Duration::from_millis(300)).await;
-        if !turn.update(&step) {
-            return;
-        }
+    let mut tests = test_call().into_iter();
+    if !play(&turn, edit_call().into_iter().chain(tests.next())).await {
+        return;
+    }
+    let went_on = match may_run_tests(&turn, remembered).await {
+        None => false,
+        Some(true) => play(&turn, tests).await,
+        Some(false) => skip_tests(&turn),
+    };
+    if !went_on {
+        return;
     }
     let mut rest = answer;
     while !rest.is_empty() {
@@ -273,12 +376,21 @@ mod tests {
             })
     }
 
+    /// Waits for the demo to ask, then answers `option` to every request waiting.
+    async fn answer(service: &ScriptedConversations, option: &str) {
+        tokio::time::sleep(Duration::from_secs(5)).await;
+        for permission in service.permissions("general") {
+            service.answer_permission(&permission.id, option).unwrap();
+        }
+        tokio::time::sleep(Duration::from_secs(10)).await;
+    }
+
     #[tokio::test(start_paused = true)]
     async fn the_demo_agent_streams_its_answer_then_ends_its_turn() {
         let events = Arc::new(Recorder::new());
         let service = demo(events.clone(), spawn());
         service.send("general", "Hello");
-        tokio::time::sleep(Duration::from_secs(10)).await;
+        answer(&service, OPTIONS[0]).await;
         let answer = last_answer(&events).expect("an answer");
         assert!(answer.done);
         assert_eq!(answer.stop_reason, Some(StopReason::EndTurn));
@@ -295,7 +407,7 @@ mod tests {
         let events = Arc::new(Recorder::new());
         let service = demo(events.clone(), spawn());
         service.send("general", "Hello");
-        tokio::time::sleep(Duration::from_secs(10)).await;
+        answer(&service, OPTIONS[0]).await;
         let answer = last_answer(&events).expect("an answer");
         let calls: Vec<&ToolCall> = answer
             .parts
@@ -321,7 +433,8 @@ mod tests {
         let service = demo(events.clone(), spawn());
         service.send("general", "Hello");
         service.send("general", "Again");
-        tokio::time::sleep(Duration::from_secs(20)).await;
+        answer(&service, OPTIONS[1]).await;
+        tokio::time::sleep(Duration::from_secs(10)).await;
         let used: Vec<u64> = events
             .all()
             .into_iter()
@@ -331,6 +444,68 @@ mod tests {
             })
             .collect();
         assert_eq!(used, [usage(1).used, usage(2).used]);
+    }
+
+    fn requests(events: &Recorder<ChannelEvent>) -> usize {
+        events
+            .all()
+            .iter()
+            .filter(|event| matches!(event, ChannelEvent::PermissionRequested(_)))
+            .count()
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn always_is_remembered_and_the_second_answer_does_not_ask() {
+        let events = Arc::new(Recorder::new());
+        let service = demo(events.clone(), spawn());
+        service.send("general", "Hello");
+        answer(&service, OPTIONS[1]).await;
+        service.send("general", "Again");
+        tokio::time::sleep(Duration::from_secs(10)).await;
+        assert_eq!(requests(&events), 1);
+        let answer = last_answer(&events).expect("an answer");
+        assert_eq!(answer.stop_reason, Some(StopReason::EndTurn));
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn a_refusal_skips_the_tests_and_says_so() {
+        let events = Arc::new(Recorder::new());
+        let service = demo(events.clone(), spawn());
+        service.send("general", "Hello");
+        answer(&service, OPTIONS[2]).await;
+        let answer = last_answer(&events).expect("an answer");
+        assert_eq!(answer.stop_reason, Some(StopReason::EndTurn));
+        let test_run = answer.parts.iter().find_map(|part| match part {
+            Part::Tool(call) if call.id == "demo-test" => Some(call),
+            _ => None,
+        });
+        assert_eq!(test_run.map(|call| call.status), Some(ToolStatus::Failed));
+        let text: String = answer
+            .parts
+            .iter()
+            .filter_map(|part| match part {
+                Part::Text(text) => Some(text.as_str()),
+                _ => None,
+            })
+            .collect();
+        assert!(text.starts_with("I did not run the tests"), "{text}");
+        service.send("general", "Again");
+        tokio::time::sleep(Duration::from_secs(5)).await;
+        assert_eq!(requests(&events), 2, "a refusal once is not remembered");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn stop_while_asking_ends_the_answer() {
+        let events = Arc::new(Recorder::new());
+        let service = demo(events.clone(), spawn());
+        service.send("general", "Hello");
+        tokio::time::sleep(Duration::from_secs(5)).await;
+        assert_eq!(service.permissions("general").len(), 1);
+        service.stop("general");
+        tokio::time::sleep(Duration::from_secs(5)).await;
+        assert!(service.permissions("general").is_empty(), "nothing waits");
+        let answer = last_answer(&events).expect("an answer");
+        assert_eq!(answer.stop_reason, Some(StopReason::Cancelled));
     }
 
     #[tokio::test(start_paused = true)]

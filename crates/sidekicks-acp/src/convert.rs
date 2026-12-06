@@ -116,6 +116,7 @@ pub(crate) fn permission_request(request: RequestPermissionRequest) -> Permissio
         tool_call: request.tool_call.tool_call_id.0.to_string(),
         title: fields.title.unwrap_or_default(),
         kind: fields.kind.map(tool_kind),
+        input: fields.raw_input.as_ref().and_then(tool_convert::input),
         raw_input: fields.raw_input.map(|input| input.to_string()),
         locations: fields
             .locations

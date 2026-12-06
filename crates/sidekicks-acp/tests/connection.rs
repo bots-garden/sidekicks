@@ -161,6 +161,7 @@ async fn a_full_turn_streams_asks_and_ignores_unknown_updates() {
     assert_eq!(request.title, "bash: ls");
     assert_eq!(request.kind, Some(ToolKind::Execute));
     assert_eq!(request.raw_input.as_deref(), Some(r#"{"command":"ls"}"#));
+    assert_eq!(request.input.as_deref(), Some("ls"), "as a person reads it");
     assert_eq!(request.locations, [std::path::PathBuf::from("/workspace")]);
     let kinds: Vec<_> = request.options.iter().map(|option| option.kind).collect();
     assert_eq!(

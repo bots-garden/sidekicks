@@ -120,6 +120,7 @@ fn a_request_naming_its_call_only_is_completed_from_the_answer() {
     let mut answer = Message::new("m7", "general", Role::Agent, "alice");
     answer.apply(&Update::ToolCall(ToolCall {
         kind: ToolKind::Edit,
+        input: Some("notes.txt".into()),
         ..ToolCall::new("t1", "write_file: notes.txt")
     }));
     let _answer = permissions.request("general", "alice", Some(&answer), request("t1"));
@@ -127,6 +128,7 @@ fn a_request_naming_its_call_only_is_completed_from_the_answer() {
     assert_eq!(permission.message.as_deref(), Some("m7"));
     assert_eq!(permission.request.title, "write_file: notes.txt");
     assert_eq!(permission.request.kind, Some(ToolKind::Edit));
+    assert_eq!(permission.request.input.as_deref(), Some("notes.txt"));
 }
 
 #[test]

@@ -143,6 +143,10 @@ pub struct PermissionRequest {
     /// The call's raw input, as JSON text (`{"command":"ls"}`); `None` when the agent did not
     /// send it.
     pub raw_input: Option<String>,
+    /// What the call was given, as a person reads it: the command, the file, the address or
+    /// the query found in its raw input, read as a tool call's
+    /// [`input`](crate::ToolCall::input) is; `None` when the agent sent no input.
+    pub input: Option<String>,
     /// The files the call reads or changes, as absolute paths.
     pub locations: Vec<PathBuf>,
     /// The answers offered, in the agent's order.
@@ -166,6 +170,7 @@ impl PermissionRequest {
             title: String::new(),
             kind: None,
             raw_input: None,
+            input: None,
             locations: Vec::new(),
             options: Vec::new(),
         }

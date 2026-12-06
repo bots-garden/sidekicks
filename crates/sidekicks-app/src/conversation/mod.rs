@@ -12,6 +12,10 @@
 //! queued and dropped by Stop, exactly as ADR 0008 says, with the answer written by whoever
 //! holds the [`Turn`] — a test, or the demonstration agent of [`demo`].
 //!
+//! A turn may ask the person a permission ([`Turn::ask`]): the request is announced as
+//! `permission:requested`, answered once with [`Conversations::answer_permission`] (or cancelled
+//! by Stop), and the end is announced as `permission:resolved`.
+//!
 //! ```
 //! use std::sync::{Arc, Mutex};
 //! use sidekicks_app::conversation::{ChannelEvent, Conversations, ScriptedConversations, Turn};
@@ -38,11 +42,13 @@ mod scripted;
 
 pub use scripted::{ScriptedConversations, Turn};
 pub use sidekicks_acp::{
-    Diff, DiffLine, LineChange, PlanEntry, PlanPriority, PlanStatus, StopReason, ToolCall,
+    Diff, DiffLine, LineChange, PendingAnswer, PermissionAnswer, PermissionKind, PermissionOption,
+    PermissionRequest, PlanEntry, PlanPriority, PlanStatus, SessionId, StopReason, ToolCall,
     ToolCallUpdate, ToolKind, ToolStatus, Update, Usage,
 };
 pub use sidekicks_channels::{
-    Change, ChannelEvent, Message, MessageDelta, Part, PartKind, Role, TurnChanged, UsageChanged,
+    Change, ChannelEvent, Message, MessageDelta, Outcome, PROPOSE_STOP_AFTER, Part, PartKind,
+    Permission, PermissionError, PermissionResolved, Role, TurnChanged, UsageChanged,
 };
 
 /// The conversation services the interface calls. They never wait for an agent: what happens
@@ -58,4 +64,18 @@ pub trait Conversations {
     /// The messages the person sent in `channel`, oldest first, without consecutive repeats:
     /// what ↑ brings back in the message box.
     fn prompts(&self, channel: &str) -> Vec<String>;
+
+    /// Gives the person's choice, the option `option`, to the permission request `id`; what
+    /// follows arrives as `permission:resolved`.
+    ///
+    /// # Errors
+    ///
+    /// [`PermissionError::NotPending`] when the request was already answered or cancelled (a
+    /// request is answered once), [`PermissionError::UnknownOption`] when it does not offer
+    /// `option`.
+    fn answer_permission(&self, id: &str, option: &str) -> Result<(), PermissionError>;
+
+    /// The permission requests of `channel` still waiting for an answer, oldest first: what a
+    /// view opened while they wait shows.
+    fn permissions(&self, channel: &str) -> Vec<Permission>;
 }

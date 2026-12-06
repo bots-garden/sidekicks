@@ -1,6 +1,6 @@
 # Permissions: why "never" comes before "reject once"
 
-An agent can run commands and change files in its sandbox. ACP lets it ask first: it describes the tool call (a kind such as `execute` or `edit`, a title such as `bash: ls`, its raw input, the files it touches) and offers options. Sidekicks turns that request into a card in the conversation of the agent that asks. This page explains the choices behind it; the decisions are ADR 0001 (fact list) and ADR 0008 (decisions 3 and 6), the exact behaviour is in the [events reference](../reference/events.md#permission-requests).
+An agent can run commands and change files in its sandbox. ACP lets it ask first: it describes the tool call (a kind such as `execute` or `edit`, a title such as `bash: ls`, its raw input, the files it touches) and offers options. Sidekicks turns that request into a card in the conversation of the agent that asks. This page explains the choices behind it; the decisions are ADR 0001 (fact list) and ADR 0008 (decisions 3 and 6), the exact behaviour is in the [events reference](../reference/events.md#permission-requests), and what the card shows in [the conversation reference](../reference/the-conversation.md#permission-cards).
 
 ## Options are read by kind, not by position
 
