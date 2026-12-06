@@ -120,4 +120,12 @@ impl AgentProcess for Connection {
             }
         })
     }
+
+    /// [`Connection::ended`]: the exit status and the end of the agent's standard error, in a
+    /// sentence for people. It also resolves when the manager stops the agent, which the
+    /// manager tells apart.
+    fn ended(&self) -> Option<BoxFuture<'static, String>> {
+        let ended = Connection::ended(self);
+        Some(Box::pin(async move { ended.await.to_string() }))
+    }
 }

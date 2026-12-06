@@ -460,3 +460,52 @@ async fn close_ends_an_agent_that_ignores_its_stdin_and_sigterm() {
     assert!(!alive, "the agent is still running");
     assert!(took < Duration::from_secs(6), "took {took:?}");
 }
+
+#[tokio::test]
+async fn ended_resolves_with_the_exit_status_and_stderr_of_a_crash() {
+    let (connection, _seen) = open(&fake()).await;
+    let ended = connection.ended();
+    let session = session(&connection).await;
+    let _ = connection.prompt(&session, prompts::CRASH).await;
+    let reason = tokio::time::timeout(Duration::from_secs(5), ended)
+        .await
+        .expect("ended resolves");
+    let AgentError::Exited { detail } = &reason else {
+        panic!("{reason:?}")
+    };
+    assert!(detail.contains("exit status: 3"), "{detail}");
+    assert!(detail.contains("crashing on purpose"), "{detail}");
+}
+
+#[tokio::test]
+async fn ended_resolves_when_the_process_is_killed_from_outside() {
+    let pid_file =
+        std::env::temp_dir().join(format!("fake-acp-agent-killed-{}.pid", std::process::id()));
+    let command = fake().env("FAKE_PID_FILE", pid_file.display().to_string());
+    let (connection, _seen) = open(&command).await;
+    // Nobody talks to the agent: only `ended` can notice.
+    let ended = connection.ended();
+    let pid = std::fs::read_to_string(&pid_file).expect("the agent wrote its pid");
+    let _ = std::fs::remove_file(&pid_file);
+    std::process::Command::new("kill")
+        .args(["-KILL", pid.trim()])
+        .status()
+        .unwrap();
+    let reason = tokio::time::timeout(Duration::from_secs(5), ended)
+        .await
+        .expect("ended resolves");
+    assert!(reason.to_string().contains("SIGKILL"), "{reason}");
+    // Asked again, it gives the same reason at once.
+    assert_eq!(connection.ended().await, reason);
+}
+
+#[tokio::test]
+async fn ended_also_resolves_after_close() {
+    let (connection, _seen) = open(&fake()).await;
+    let ended = connection.ended();
+    close(connection).await;
+    let reason = tokio::time::timeout(Duration::from_secs(5), ended)
+        .await
+        .expect("ended resolves");
+    assert!(matches!(reason, AgentError::Exited { .. }), "{reason:?}");
+}

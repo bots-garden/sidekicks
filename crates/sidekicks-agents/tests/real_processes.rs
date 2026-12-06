@@ -68,6 +68,84 @@ async fn the_fake_agent_starts_answers_and_its_stderr_reaches_the_watched_log() 
     drop(watch);
 }
 
+/// The fake agent `alice`, whose `afterStop` writes `unloaded`, and the process id file it
+/// writes when it starts.
+fn crashing_alice(tag: &str) -> (Agent, PathBuf) {
+    let pid_file =
+        std::env::temp_dir().join(format!("sidekicks-agents-{tag}-{}.pid", std::process::id()));
+    let mut alice = agent("alice");
+    alice.command = fake_agent();
+    alice.workspace = here();
+    alice.env = BTreeMap::from([("FAKE_PID_FILE".to_owned(), pid_file.display().to_string())]);
+    alice.after_stop = Some(CommandLine {
+        program: "sh".into(),
+        args: ["-c", "echo unloaded"].map(str::to_owned).to_vec(),
+    });
+    (alice, pid_file)
+}
+
+/// Waits (5 s at most) until `alice` is in the error state and its `afterStop` has written in
+/// its log.
+async fn until_crashed(manager: &Manager<AcpLauncher>) {
+    for _ in 0..100 {
+        let crashed = manager.agents()[0].status == AgentStatus::Error;
+        let unloaded = manager
+            .logs("alice")
+            .unwrap()
+            .iter()
+            .any(|line| line == "afterStop: unloaded");
+        if crashed && unloaded {
+            return;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    }
+    panic!("not crashed: {:?}", manager.agents()[0]);
+}
+
+#[tokio::test]
+async fn an_agent_that_crashes_is_in_the_error_state_with_its_reason_then_after_stop_runs() {
+    let (alice, pid_file) = crashing_alice("crash");
+    let (manager, recorder) = acp_manager(&[alice]);
+    let lease = manager.acquire("alice").await.unwrap();
+    let session = lease.new_session(&here()).await.unwrap();
+    let error = lease.prompt(&session, prompts::CRASH).await.unwrap_err();
+    // The conversation reports what it got: the error state at once, not `ready`.
+    lease.report(&error);
+    assert_eq!(manager.agents()[0].status, AgentStatus::Error);
+    drop(lease);
+    until_crashed(&manager).await;
+    let reason = manager.agents()[0].error.clone().unwrap();
+    assert!(reason.starts_with("The agent stopped"), "{reason}");
+    assert!(reason.contains("exit status: 3"), "{reason}");
+    assert!(
+        recorder
+            .all()
+            .iter()
+            .any(|event| matches!(event, CoreEvent::AgentState(state) if state.status == AgentStatus::Error)),
+        "agent:state error emitted"
+    );
+    let _ = std::fs::remove_file(&pid_file);
+    manager.shutdown().await;
+}
+
+#[tokio::test]
+async fn an_agent_killed_from_outside_is_noticed_without_talking_to_it() {
+    let (alice, pid_file) = crashing_alice("killed");
+    let (manager, _recorder) = acp_manager(&[alice]);
+    manager.start("alice").await.unwrap();
+    assert_eq!(manager.agents()[0].status, AgentStatus::Ready);
+    let pid = std::fs::read_to_string(&pid_file).expect("the agent wrote its pid");
+    let _ = std::fs::remove_file(&pid_file);
+    std::process::Command::new("kill")
+        .args(["-KILL", pid.trim()])
+        .status()
+        .unwrap();
+    until_crashed(&manager).await;
+    let reason = manager.agents()[0].error.clone().unwrap();
+    assert!(reason.contains("SIGKILL"), "{reason}");
+    manager.shutdown().await;
+}
+
 #[tokio::test]
 async fn an_agent_is_started_through_sbx_with_its_configured_arguments() {
     let fakes = FakeCommands::new().script("sbx", &format!("exec '{}'", fake_agent().display()));

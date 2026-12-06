@@ -6,9 +6,13 @@
 use std::ops::Deref;
 use std::sync::Arc;
 
-use sidekicks_acp::SessionId;
+use sidekicks_acp::{AgentError, SessionId};
 
 use crate::shared::Shared;
+
+/// What a lease calls with (agent, generation, reason) when its user learns that the agent's
+/// process is gone: the manager's crash handling.
+pub(crate) type OnExit = Arc<dyn Fn(&str, u64, String) + Send + Sync>;
 
 /// A running agent, borrowed by a conversation: the agent is `busy` while at least one lease
 /// is held, and `ready` again once the last one is dropped.
@@ -20,6 +24,7 @@ pub struct Lease<P> {
     name: String,
     generation: u64,
     process: Arc<P>,
+    on_exit: OnExit,
 }
 
 impl<P> Lease<P> {
@@ -28,12 +33,14 @@ impl<P> Lease<P> {
         name: &str,
         generation: u64,
         process: Arc<P>,
+        on_exit: OnExit,
     ) -> Self {
         Self {
             shared,
             name: name.to_owned(),
             generation,
             process,
+            on_exit,
         }
     }
 
@@ -41,6 +48,26 @@ impl<P> Lease<P> {
     #[must_use]
     pub fn agent(&self) -> &str {
         &self.name
+    }
+
+    /// Tells the manager what a request to the agent ended with. When `error` says the agent
+    /// stopped ([`AgentError::Exited`]), the agent goes to the `error` state with that reason,
+    /// its `afterStop` runs and `agent:state` is emitted at once, rather than the agent showing
+    /// `ready` until someone talks to it. Any other error is the agent's own answer and changes
+    /// nothing. Reporting a process the manager already stopped, or already saw crash, does
+    /// nothing more.
+    ///
+    /// ```no_run
+    /// # async fn turn(lease: sidekicks_agents::Lease<sidekicks_acp::Connection>, session: sidekicks_acp::SessionId) {
+    /// if let Err(error) = lease.prompt(&session, "Hello").await {
+    ///     lease.report(&error); // `error` state at once when the agent stopped
+    /// }
+    /// # }
+    /// ```
+    pub fn report(&self, error: &AgentError) {
+        if matches!(error, AgentError::Exited { .. }) {
+            (self.on_exit)(&self.name, self.generation, error.to_string());
+        }
     }
 
     /// Declares a turn in progress in `session` until the returned guard is dropped, so the

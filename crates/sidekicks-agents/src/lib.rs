@@ -11,6 +11,10 @@
 //! is emitted as `agent:state`; standard error lines are kept per agent and emitted as
 //! `agent:log` only while a log panel watches them ([`Manager::watch_log`]). Each time an
 //! agent's process ends, its `afterStop` command runs in its workspace with its environment.
+//! A process that ends on its own (a crash, a kill from outside) is noticed at once
+//! ([`AgentProcess::ended`], [`sidekicks_acp::Connection::ended`]) and its agent goes to the
+//! error state with the reason; a conversation that gets [`sidekicks_acp::AgentError::Exited`]
+//! reports it with [`Lease::report`].
 //!
 //! Only agents in `sbx` sandboxes are started: the others are listed in the error state, with a
 //! message in the interface language ([`unsupported_runtime`]).

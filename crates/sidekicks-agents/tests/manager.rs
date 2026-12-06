@@ -11,6 +11,7 @@ use common::{
     Behaviour, FakeLauncher, agent, agent_with, entries, limit, log_events, manager, settle,
     states, statuses, with_after_stop,
 };
+use sidekicks_acp::AgentError;
 use sidekicks_agents::{ManagerError, Options};
 use sidekicks_config::{Language, RuntimeKind};
 use sidekicks_events::AgentStatus;
@@ -272,6 +273,48 @@ async fn a_crash_is_an_error_state_followed_by_after_stop() {
 
     drop(lease); // a late release changes nothing
     assert_eq!(manager.agents()[0].status, AgentStatus::Error);
+}
+
+#[tokio::test(start_paused = true)]
+async fn a_conversation_that_finds_the_agent_stopped_reports_it() {
+    let (manager, recorder, journal) = manager(
+        &[with_after_stop(agent("alice"))],
+        limit(2),
+        FakeLauncher::new(),
+    );
+    let lease = manager.acquire("alice").await.unwrap();
+
+    // The agent's own error is an answer: the agent stays.
+    lease.report(&AgentError::Agent {
+        message: "exceeded maximum tool call iterations".into(),
+    });
+    assert_eq!(statuses(&manager)[0].1, AgentStatus::Busy);
+
+    let exited = AgentError::Exited {
+        detail: "Process exited with exit status: 3".into(),
+    };
+    lease.report(&exited);
+    settle().await;
+    let view = &manager.agents()[0];
+    assert_eq!(view.status, AgentStatus::Error);
+    assert_eq!(view.error.as_deref(), Some(exited.to_string().as_str()));
+    assert_eq!(
+        states(&recorder),
+        ["alice Starting", "alice Busy", "alice Error"]
+    );
+    assert!(entries(&journal).contains(&"alice afterStop done".to_owned()));
+
+    lease.report(&exited); // reported twice: nothing more
+    drop(lease);
+    settle().await;
+    assert_eq!(states(&recorder).len(), 3);
+    assert_eq!(
+        entries(&journal)
+            .iter()
+            .filter(|entry| entry.ends_with("afterStop done"))
+            .count(),
+        1
+    );
 }
 
 #[tokio::test(start_paused = true)]

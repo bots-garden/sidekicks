@@ -26,7 +26,7 @@ Seuls les agents dans des sandboxes Docker sont démarrés (`runtime: type: sbx`
 | `ready`, `busy` | arrêt demandé, Sidekicks quitte | `stopped` |
 | `ready` | inutilisé pendant `limits.stopIdleAgentsAfter` (vérifié toutes les 30 secondes ; `0` ne l'arrête jamais) | `stopped` |
 | `ready` | un autre agent doit démarrer, la limite est atteinte, et celui-ci est l'agent inoccupé utilisé le moins récemment | `stopped` |
-| `ready`, `busy` | le processus s'arrête tout seul | `error` (jamais redémarré automatiquement) |
+| `ready`, `busy` | le processus s'arrête tout seul ou est tué de l'extérieur (remarqué aussitôt, sans parler à l'agent), ou une conversation trouve l'agent arrêté | `error`, avec le code de sortie et les dernières lignes de la sortie d'erreur ; `afterStop` s'exécute (jamais redémarré automatiquement) |
 | `starting` | arrêt demandé | `stopped` une fois le démarrage terminé |
 
 Un agent dans l'état `error` est redémarré la prochaine fois qu'on en a besoin, sauf un agent dont le runtime n'est pas pris en charge (ci-dessous).
