@@ -1,9 +1,9 @@
-# Quality report — 2026-12-05T23:49:33Z
+# Quality report — 2026-12-06T00:42:12Z
 
 - **Gate**: ✅ **PASS**
-- **Commit**: `7da8ea2` on `39-real-agent-fixes`
+- **Commit**: `03f037b` on `109-release-0.1.0`
 - **qlty**: qlty 0.675.0 linux-arm64 (3d23f9d 2026-11-30)
-- **Run**: #22 (previous: 2026-12-05T22:27:23Z)
+- **Run**: #23 (previous: 2026-12-05T23:49:33Z)
 
 ## Lint issues (`qlty check`)
 
@@ -49,14 +49,14 @@ _none_
 
 | metric | total | vs previous |
 |---|---|---|
-| funcs | 459 | +6 |
-| classes | 81 | +2 |
-| fields | 190 | +6 |
-| cyclo | 701 | +11 |
-| complex | 346 | +12 |
+| funcs | 459 | ±0 |
+| classes | 81 | ±0 |
+| fields | 190 | ±0 |
+| cyclo | 701 | ±0 |
+| complex | 346 | ±0 |
 | lcom | 36 | ±0 |
-| lines | 9727 | +137 |
-| loc | 8851 | +129 |
+| lines | 9732 | +5 |
+| loc | 8855 | +4 |
 
 ### Most complex files
 
@@ -64,7 +64,7 @@ _none_
 |---|---|---|---|
 | crates/sidekicks-testkit/tests/layering.rs | 36 | 26 | 309 |
 | crates/sidekicks-config/src/schema.rs | 28 | 49 | 261 |
-| crates/sidekicks-acp/examples/acp_check.rs | 20 | 26 | 196 |
+| crates/sidekicks-acp/examples/acp_check.rs | 20 | 26 | 200 |
 | crates/sidekicks-ui/src/theme/tests.rs | 20 | 12 | 104 |
 | crates/sidekicks-config/src/catalogue.rs | 19 | 97 | 349 |
 | crates/sidekicks-acp/src/connection.rs | 18 | 23 | 276 |
@@ -82,7 +82,6 @@ _none_
 
 | run | timestamp | error | warning | smells | complex | gate |
 |---|---|---|---|---|---|---|
-| 13 | 2026-12-05T20:11:49Z | 0 | 0 | 2 | 155 | FAIL |
 | 14 | 2026-12-05T20:13:47Z | 0 | 0 | 0 | 156 | PASS |
 | 15 | 2026-12-05T20:17:08Z | 0 | 0 | 0 | 210 | PASS |
 | 16 | 2026-12-05T20:19:35Z | 0 | 0 | 0 | 296 | PASS |
@@ -92,3 +91,4 @@ _none_
 | 20 | 2026-12-05T20:31:04Z | 0 | 0 | 0 | 334 | PASS |
 | 21 | 2026-12-05T22:27:23Z | 0 | 0 | 0 | 334 | PASS |
 | 22 | 2026-12-05T23:49:33Z | 0 | 0 | 0 | 346 | PASS |
+| 23 | 2026-12-06T00:42:12Z | 0 | 0 | 0 | 346 | PASS |
