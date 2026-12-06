@@ -6,8 +6,10 @@
 //!
 //! - [`theme`]: the palette, the light/dark/system choice and the contrast rules.
 //! - [`assets`]: the logo and the application icon.
+//! - [`bridge`]: the event bus drained into signals on the UI thread.
 //! - [`shell`]: the window layout, the dock of panels and its saved layout.
 
 pub mod assets;
+pub mod bridge;
 pub mod shell;
 pub mod theme;

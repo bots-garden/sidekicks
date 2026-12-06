@@ -6,3 +6,14 @@
 //! into messages for people. No zgui here: the services are tested without a window.
 //!
 //! Go reference: `internal/app`.
+
+/// The event bus, for the interface: it drains an [`events::EventReceiver`] without depending on
+/// a domain crate directly (ADR 0007, decision 5).
+///
+/// ```
+/// use sidekicks_app::events::{channel, CoreEvent};
+///
+/// let (_emitter, receiver) = channel::<CoreEvent>();
+/// assert_eq!(receiver.backlog(), 0);
+/// ```
+pub use sidekicks_events as events;
