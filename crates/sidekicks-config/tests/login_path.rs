@@ -12,6 +12,10 @@ use std::time::{Duration, Instant};
 
 use sidekicks_config::{login_shell_path, resolve_path};
 
+/// Generous on purpose: a loaded machine (several builds at once) can take seconds to start a
+/// shell. The timeout itself is tested with a short one, in `a_slow_shell_is_given_up_after_the_timeout`.
+const ANSWER_TIMEOUT: Duration = Duration::from_secs(30);
+
 fn fake_shell(name: &str, body: &str) -> PathBuf {
     let folder = std::env::temp_dir().join(format!("sidekicks-shell-{}", std::process::id()));
     std::fs::create_dir_all(&folder).unwrap();
@@ -35,7 +39,7 @@ fn printing_shell(name: &str, path: &str, exit: u8) -> PathBuf {
 fn the_login_shell_path_is_read() {
     let shell = printing_shell("ok", "/opt/homebrew/bin:/usr/bin", 0);
     assert_eq!(
-        login_shell_path(&shell, Duration::from_secs(3)).as_deref(),
+        login_shell_path(&shell, ANSWER_TIMEOUT).as_deref(),
         Some("/opt/homebrew/bin:/usr/bin")
     );
 }
@@ -44,7 +48,7 @@ fn the_login_shell_path_is_read() {
 fn a_shell_that_fails_after_printing_still_answers() {
     let shell = printing_shell("noisy", "/a:/b", 1);
     assert_eq!(
-        login_shell_path(&shell, Duration::from_secs(3)).as_deref(),
+        login_shell_path(&shell, ANSWER_TIMEOUT).as_deref(),
         Some("/a:/b")
     );
 }
@@ -76,7 +80,7 @@ fn the_resolved_path_puts_the_shell_first_then_the_inherited_then_the_usual_fold
         Some(OsStr::new("/usr/bin:/inherited")),
         Some(&shell),
         Some(Path::new("/home/me")),
-        Duration::from_secs(3),
+        ANSWER_TIMEOUT,
     );
     let path = path.to_string_lossy();
     assert!(
