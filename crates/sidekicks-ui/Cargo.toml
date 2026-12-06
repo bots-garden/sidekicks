@@ -18,6 +18,7 @@ serde_json.workspace = true
 zgui.workspace = true
 zgui-ui.workspace = true
 zgui-ui-tokens.workspace = true
+zgui-editor.workspace = true
 
 [dev-dependencies]
 zgui-testkit-view.workspace = true

@@ -10,12 +10,15 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
 
+use sidekicks_app::config::{ConfigOptions, ConfigService, Language as FileLanguage};
 use sidekicks_app::conversation::{ChannelEvent, demo};
-use sidekicks_app::events::channel;
+use sidekicks_app::events::{Discard, channel};
+use sidekicks_config::{
+    Environment, PreferencesStore, Source, default_path, ensure_default, locate,
+};
 use sidekicks_ui::conversation::ConversationViewProps;
-
-use sidekicks_config::{Environment, default_path};
 use sidekicks_ui::i18n::{Language, provide_language};
+use sidekicks_ui::settings::{SETTINGS_CSS, provide_settings};
 use sidekicks_ui::shell::{Layout, SHELL_CSS, ShellProps, default_panels};
 use sidekicks_ui::t;
 use sidekicks_ui::theme::SidekicksThemeProps;
@@ -58,13 +61,57 @@ fn centre() -> AnyView {
     })
 }
 
+/// The configuration in use (`SIDEKICKS_CONFIG` > last opened > the default file, created if
+/// missing), watched; `None` when no file can be chosen.
+fn config_service() -> Option<Arc<ConfigService>> {
+    let environment = Environment::from_system();
+    let preferences = PreferencesStore::default_path(&environment).map(PreferencesStore::new);
+    let last_opened = preferences
+        .as_ref()
+        .and_then(|preferences| preferences.load().last_opened);
+    let location = locate(None, last_opened.as_deref(), &environment).ok()?;
+    if location.source == Source::Default {
+        // A file that cannot be created shows as a problem in the Settings panel.
+        let _ = ensure_default(&location.path);
+    }
+    let options = ConfigOptions {
+        preferences,
+        ..ConfigOptions::default()
+    };
+    // Nothing listens to the events yet: the status bar and the Agents panel will (#50, #51).
+    let service = ConfigService::new(location, environment, Arc::new(Discard), options);
+    // Not watched: the file is still read at each launch and by Revert.
+    let _ = service.watch();
+    Some(service)
+}
+
+/// The language of `ui.language`, English when the file never loaded.
+fn interface_language(service: Option<&ConfigService>) -> Language {
+    match service
+        .and_then(ConfigService::config)
+        .map(|config| config.ui.language)
+    {
+        Some(FileLanguage::Fr) => Language::French,
+        _ => Language::English,
+    }
+}
+
 /// The window's content: the theme, the shell, and the effect that saves the layout.
 #[component]
 fn Root() -> impl IntoView {
-    // English until `ui.language` of the configuration is read here (#36/#45 wire it).
-    provide_language(RwSignal::new(Language::English));
+    let service = config_service();
+    provide_language(RwSignal::new(interface_language(service.as_deref())));
+    if let Some(service) = service {
+        provide_settings(service);
+    }
     let path = layout_path();
-    let layout = RwSignal::new(path.as_deref().map(Layout::load).unwrap_or_default());
+    // Never on the Settings panel at launch: it opens when asked for (#36).
+    let layout = RwSignal::new(
+        path.as_deref()
+            .map(Layout::load)
+            .unwrap_or_default()
+            .at_launch(),
+    );
     let saving = RenderEffect::new(move |_| {
         let current = layout.get();
         if let Some(path) = &path {
@@ -99,7 +146,8 @@ fn main() -> Result<(), zgui::Error> {
         .with_title("Sidekicks")
         .with_size(1200.0, 800.0)
         .with_min_size(720.0, 480.0)
-        .with_stylesheet(SHELL_CSS);
+        .with_stylesheet(SHELL_CSS)
+        .with_stylesheet(SETTINGS_CSS);
     if cfg!(target_os = "macos") {
         // The content runs under the window buttons; the shell leaves them room.
         application = application.with_decorations(zgui::platform::Decorations::NoTitleBar);

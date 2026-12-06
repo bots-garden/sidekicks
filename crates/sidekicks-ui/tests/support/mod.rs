@@ -10,6 +10,10 @@
 //! Each test file that needs it says `mod support;` (cargo does not compile this folder as a
 //! test of its own).
 
+// Each test file that uses the harness is its own crate and uses a part of it: the rest is dead
+// there.
+#![allow(dead_code)]
+
 use std::cell::Cell;
 
 use zgui::prelude::*;

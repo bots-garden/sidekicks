@@ -19,7 +19,7 @@ Le dock prend 24 % de la fenêtre au départ, entre 12 % et 50 %.
 | --- | --- | --- | --- |
 | `channels` | Channels | `#` | les canaux (#69) |
 | `agents` | Agents | `◎` | les agents et leur état |
-| `settings` | Settings | `⚙` | l'éditeur de configuration |
+| `settings` | Settings | `⚙` | l'éditeur de configuration (#36) ; jamais affiché au lancement |
 | `logs` | Logs | `≡` | la sortie d'erreur des agents (#50) |
 
 ## La disposition enregistrée
@@ -30,7 +30,7 @@ Le dock prend 24 % de la fenêtre au départ, entre 12 % et 50 %.
 | --- | --- | --- | --- |
 | `dock` | nombre | `24` | la part du dock dans la fenêtre, en %, gardée entre 12 et 50 |
 | `collapsed` | booléen | `false` | si le dock est replié |
-| `panel` | texte | `"channels"` | le panneau affiché ; un identifiant qui n'existe plus affiche le premier panneau |
+| `panel` | texte | `"channels"` | le panneau affiché ; un identifiant qui n'existe plus affiche le premier panneau ; `"settings"` est lu comme le panneau par défaut au lancement |
 
 ## macOS
 

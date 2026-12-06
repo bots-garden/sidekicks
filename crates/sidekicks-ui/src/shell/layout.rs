@@ -79,6 +79,25 @@ impl Layout {
         };
         self
     }
+
+    /// The layout to start with: the saved one, but never on the Settings panel, which opens
+    /// only when asked for (the panel shown is then the default one).
+    ///
+    /// ```
+    /// use sidekicks_ui::shell::Layout;
+    ///
+    /// let saved = Layout { panel: "settings".into(), ..Layout::default() };
+    /// assert_eq!(saved.at_launch().panel, Layout::default().panel);
+    /// let agents = Layout { panel: "agents".into(), ..Layout::default() };
+    /// assert_eq!(agents.at_launch().panel, "agents");
+    /// ```
+    #[must_use]
+    pub fn at_launch(mut self) -> Self {
+        if self.panel == "settings" {
+            self.panel = Self::default().panel;
+        }
+        self
+    }
 }
 
 #[cfg(test)]

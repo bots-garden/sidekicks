@@ -4,6 +4,10 @@ Organisée selon la méthode [Diátaxis](https://diataxis.fr), en quatre sortes 
 
 ## Guides pratiques
 
+Pour les personnes qui utilisent Sidekicks :
+
+- [Comment modifier ou changer de configuration](how-to/modifier-ou-changer-la-configuration.md) : le panneau Réglages, son éditeur vérifié, Enregistrer, Revenir au fichier, Ouvrir… et les fichiers récents.
+
 Pour les personnes qui développent Sidekicks :
 
 - [Comment revérifier le client ACP avec de vrais agents (guide de test, 2026-12-06)](how-to/test-2026-12-06-0048-comment-reverifier-le-client-acp-avec-de-vrais-agents.md) : remplace la partie 1 de l'entrée suivante (`--workdir`, une annulation qui marche avec Claude).
