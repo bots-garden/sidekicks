@@ -6,8 +6,8 @@
 # 04-publish-rust-toolchain-kit.sh.
 #
 #   docker login                          once, with the Docker Hub account
-#   scripts/publish-dev-kit.sh            pushes docker.io/k33g/sidekicks-dev-kit:0.1.0 and :latest
-#   TAG=0.1.1 scripts/publish-dev-kit.sh  another version (keep it equal to `version:` in the yaml)
+#   scripts/publish-dev-kit.sh            pushes docker.io/k33g/sidekicks-dev-kit:0.1.1 and :latest
+#   TAG=0.1.2 scripts/publish-dev-kit.sh  another version (keep it equal to `version:` in the yaml)
 #   DOCKER_HUB_NAMESPACE=foo …            another namespace
 #   SIGN=1 …                              sign the kit after the push (`sbx kit sign`)
 
@@ -15,7 +15,7 @@ set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 namespace="${DOCKER_HUB_NAMESPACE:-k33g}"
-tag="${TAG:-0.1.0}"
+tag="${TAG:-0.1.1}"
 kit_dir="${root}/sbx/kits/sidekicks-dev"
 image="docker.io/${namespace}/sidekicks-dev-kit"
 builder="sandbox-kit-builder"

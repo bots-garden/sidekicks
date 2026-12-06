@@ -1,18 +1,20 @@
 # syntax=docker/dockerfile:1
 # Copyright (c) 2026 Philippe Charrière — MIT License, see LICENSE
 
-# --- libraries stage: the zgui system libraries, from the workload's own distro --------------
-# The .deb files apt would add to the sandbox template are unpacked into the overlay, so they
-# match its release and the libraries already installed (the rust-toolchain kit does the same
-# for gcc). The list is the one of scripts/setup-dev-env.sh, without what rust-toolchain-kit
-# brings (gcc, libc6-dev).
-FROM docker/sandbox-templates:shell AS libraries
-USER root
+# --- libraries stage: the C toolchain and the zgui system libraries, from Debian trixie -------
+# The sandboxes of the `claude` agent start from Docker Hardened Images' Debian 13 (trixie), which
+# has no gcc, no xz and none of these libraries. The .deb files are taken from plain Debian trixie
+# (the same release) and unpacked into the overlay. They are downloaded from an image that has
+# none of them, so the overlay always carries them: a kit that only fills what its build image
+# lacks (as rust-toolchain-kit does for gcc, from Ubuntu's `shell` template, which has gcc)
+# brings nothing to a sandbox whose template lacks more. The list is the one of
+# scripts/setup-dev-env.sh, build-essential reduced to what Rust needs (gcc, libc6-dev, make).
+FROM debian:trixie-slim AS libraries
 RUN <<SCRIPT
 set -eu
 apt-get update
 apt-get install -y --no-install-recommends --download-only \
-  make pkg-config xz-utils \
+  gcc libc6-dev make pkg-config xz-utils \
   libfontconfig-dev libfreetype-dev \
   libxkbcommon-dev libxkbcommon-x11-dev \
   libwayland-dev \
@@ -24,6 +26,8 @@ for deb in /var/cache/apt/archives/*.deb; do
   [ -e "${deb}" ] || continue
   dpkg-deb -x "${deb}" /out
 done
+# Set by update-alternatives in a real install, which unpacking skips: rustc links through `cc`.
+ln -sf gcc /out/usr/bin/cc
 rm -rf /out/usr/share/doc /out/usr/share/man /out/usr/share/info /out/usr/share/locale
 SCRIPT
 

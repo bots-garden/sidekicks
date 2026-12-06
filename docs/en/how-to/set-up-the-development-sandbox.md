@@ -44,7 +44,7 @@ The steps above are for the Docker sandbox. On a Mac, which runs the application
 
 ## Variants
 
-- **With the `sidekicks-dev` kit, nothing to install.** Once the kit is published (`scripts/publish-dev-kit.sh`, see `sbx/kits/sidekicks-dev/README.md`), list it after the Rust kit in the `kits:` of your `sbxenv.yaml` (`docker.io/k33g/sidekicks-dev-kit:0.1.0`): it brings make, pkg-config, zgui's libraries, cargo-deny, cargo-nextest and qlty, and `scripts/setup-dev-env.sh --check` passes in a new sandbox without running the installer. The hosts of step 1 are still needed (cargo and qlty download at run time).
+- **With the `sidekicks-dev` kit, nothing to install.** Once the kit is published (`scripts/publish-dev-kit.sh`, see `sbx/kits/sidekicks-dev/README.md`), list it after the Rust kit in the `kits:` of your `sbxenv.yaml` (`docker.io/k33g/sidekicks-dev-kit:0.1.1`): it brings make, pkg-config, zgui's libraries, cargo-deny, cargo-nextest and qlty, and `scripts/setup-dev-env.sh --check` passes in a new sandbox without running the installer. The hosts of step 1 are still needed (cargo and qlty download at run time).
 - **Several sandboxes.** Drop `--sandbox <sandbox-name>` from the `allow` command (or from the `secret set` command) to apply the rule to all of them.
 - **The two Debian package repositories** (`deb.debian.org` and `dhi.io`) are reachable by default. If `apt-get update` fails with a 403, allow them the same way.
 - **Updating the Rust toolchain** needs `static.rust-lang.org` and `sh.rustup.rs`.
