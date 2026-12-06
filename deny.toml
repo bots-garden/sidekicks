@@ -50,7 +50,7 @@ allow = [
 ]
 confidence-threshold = 0.9
 # notify (#35, reloads the configuration on every save) is CC0-1.0, a public-domain dedication:
-# allowed for that crate only, not for the whole tree. To confirm by the owner.
+# allowed for that crate only, not for the whole tree. Accepted by the owner on 2026-12-06.
 exceptions = [
     { crate = "notify", allow = ["CC0-1.0"] },
 ]
