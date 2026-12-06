@@ -1,0 +1,419 @@
+// Copyright (c) 2026 Philippe Charrière — MIT License, see LICENSE
+
+//! [`Manager`]: owns every agent process.
+
+use std::sync::{Arc, Weak};
+
+use sidekicks_config::Agent;
+use sidekicks_events::{CoreEvent, Emitter};
+use tokio::time::{Instant, sleep, timeout};
+
+use crate::error::{self, ManagerError};
+use crate::lease::{Lease, LogWatch};
+use crate::options::{IDLE_SWEEP, Options};
+use crate::process::{AgentProcess, Launcher, Spawn};
+use crate::registry::{Attempt, Begin, Finish, Registry, Wanted};
+use crate::shared::Shared;
+use crate::slot::{AgentView, Retired};
+
+/// Owns the agent processes: starts an agent the first time it is needed, keeps at most
+/// [`Options::max_running_agents`] running (stopping the least recently used idle one to make
+/// room), stops the ones left idle, and reports every state change as `agent:state`.
+///
+/// Cloning it is cheap: every clone drives the same agents.
+///
+/// ```no_run
+/// # async fn run(config: sidekicks_config::Config, emitter: std::sync::Arc<dyn sidekicks_events::Emitter<sidekicks_events::CoreEvent>>) -> Result<(), Box<dyn std::error::Error>> {
+/// use std::sync::Arc;
+/// use sidekicks_agents::{AcpLauncher, Manager, Options, Spawn};
+///
+/// let spawn: Spawn = Arc::new(|task| { tokio::spawn(task); });
+/// let launcher = AcpLauncher::new(spawn.clone(), |_agent| -> Arc<dyn sidekicks_acp::ClientHandler> { todo!() });
+/// let manager = Manager::new(&config.agents, Options::from_config(&config), launcher, emitter, spawn);
+///
+/// let claude = manager.acquire("claude").await?; // started on first use, now busy
+/// let session = claude.new_session(&config.agents[0].workspace).await?;
+/// let turn = claude.turn(session.clone());
+/// claude.prompt(&session, "Hello").await?;
+/// drop(turn);
+/// drop(claude); // ready again
+/// manager.shutdown().await;
+/// # Ok(()) }
+/// ```
+pub struct Manager<L: Launcher> {
+    inner: Arc<Inner<L>>,
+}
+
+impl<L: Launcher> Clone for Manager<L> {
+    fn clone(&self) -> Self {
+        Self {
+            inner: self.inner.clone(),
+        }
+    }
+}
+
+struct Inner<L: Launcher> {
+    shared: Arc<Shared<L::Process>>,
+    launcher: L,
+    spawn: Spawn,
+    options: Options,
+}
+
+impl<L: Launcher> Manager<L> {
+    /// A manager for `agents`, all stopped, except the agents whose runtime is not supported:
+    /// they are in the error state for good (CLAUDE.md rule 9). Nothing is started yet.
+    pub fn new(
+        agents: &[Agent],
+        options: Options,
+        launcher: L,
+        emitter: Arc<dyn Emitter<CoreEvent>>,
+        spawn: Spawn,
+    ) -> Self {
+        let registry = Registry::new(
+            agents,
+            options.max_running_agents,
+            options.language,
+            Instant::now(),
+        );
+        Self {
+            inner: Arc::new(Inner {
+                shared: Arc::new(Shared::new(registry, emitter)),
+                launcher,
+                spawn,
+                options,
+            }),
+        }
+    }
+
+    /// Every agent, in the order of the configuration.
+    #[must_use]
+    pub fn agents(&self) -> Vec<AgentView> {
+        self.inner.shared.lock().views()
+    }
+
+    /// The last lines of the log of `name`, oldest first.
+    ///
+    /// # Errors
+    ///
+    /// [`ManagerError::UnknownAgent`].
+    pub fn logs(&self, name: &str) -> Result<Vec<String>, ManagerError> {
+        Ok(self.inner.shared.lock().slot(name)?.lines())
+    }
+
+    /// Starts watching the log of `name`: new lines are emitted as `agent:log` until the watch
+    /// is dropped.
+    ///
+    /// # Errors
+    ///
+    /// [`ManagerError::UnknownAgent`].
+    pub fn watch_log(&self, name: &str) -> Result<LogWatch<L::Process>, ManagerError> {
+        let lines = self.inner.shared.lock().slot_mut(name)?.watch();
+        Ok(LogWatch::new(self.inner.shared.clone(), name, lines))
+    }
+
+    /// Adds a line to the log of `name`, for what Sidekicks runs on the agent's behalf.
+    ///
+    /// # Errors
+    ///
+    /// [`ManagerError::UnknownAgent`].
+    pub fn log(&self, name: &str, line: impl Into<String>) -> Result<(), ManagerError> {
+        self.inner.shared.lock().slot(name)?;
+        self.inner.shared.log(name, line.into());
+        Ok(())
+    }
+
+    /// Gives the agent `name`, starting it first if needed (waiting for a start already in
+    /// progress); it is `busy` until the lease is dropped.
+    ///
+    /// # Errors
+    ///
+    /// Unknown or unsupported agent, limit reached with every running agent busy, failed start,
+    /// stop during the start, or the shutdown has begun.
+    pub async fn acquire(&self, name: &str) -> Result<Lease<L::Process>, ManagerError> {
+        // `obtain` gives a lease whenever one is asked for; the error is never returned.
+        self.inner
+            .obtain(name, Wanted::Lease)
+            .await?
+            .ok_or_else(|| ManagerError::StoppedWhileStarting {
+                agent: name.to_owned(),
+            })
+    }
+
+    /// Starts the agent `name` if it is not running, without using it.
+    ///
+    /// # Errors
+    ///
+    /// As [`Manager::acquire`].
+    pub async fn start(&self, name: &str) -> Result<(), ManagerError> {
+        self.inner.obtain(name, Wanted::Start).await.map(drop)
+    }
+
+    /// Stops the agent `name`, even if busy, and waits for its process to end (killed after the
+    /// grace period); its `afterStop` then runs in the background. A starting agent stops once
+    /// its start ends. Stopping a stopped agent does nothing.
+    ///
+    /// # Errors
+    ///
+    /// [`ManagerError::UnknownAgent`].
+    pub async fn stop(&self, name: &str) -> Result<(), ManagerError> {
+        let shared = &self.inner.shared;
+        let retired = shared.lock().stop(name, shared.emitter())?;
+        if let Some(retired) = retired {
+            self.inner.end_then_after_stop_in_background(retired).await;
+        }
+        Ok(())
+    }
+
+    /// Stops then starts the agent `name`, after a crash or a change of its configuration.
+    ///
+    /// # Errors
+    ///
+    /// As [`Manager::stop`] and [`Manager::start`].
+    pub async fn restart(&self, name: &str) -> Result<(), ManagerError> {
+        self.stop(name).await?;
+        self.inner
+            .shared
+            .wait_until(|registry| {
+                registry
+                    .slot(name)
+                    .is_ok_and(|slot| slot.status != sidekicks_events::AgentStatus::Starting)
+            })
+            .await;
+        self.start(name).await
+    }
+
+    /// Stops the agents nobody has used for [`Options::stop_idle_agents_after`] and returns
+    /// their names.
+    pub async fn stop_idle(&self) -> Vec<String> {
+        let idle = self
+            .inner
+            .shared
+            .lock()
+            .idle(Instant::now(), self.inner.options.stop_idle_agents_after);
+        for name in &idle {
+            // The names come from the registry: they exist.
+            let _ = self.stop(name).await;
+        }
+        idle
+    }
+
+    /// Calls [`Manager::stop_idle`] every 30 seconds, forever: spawn it once, and drop it (or
+    /// let the runtime end) to stop it.
+    pub async fn run_idle_stop(&self) {
+        loop {
+            sleep(IDLE_SWEEP).await;
+            self.stop_idle().await;
+        }
+    }
+
+    /// Quits, in the order of ADR 0006: new uses are refused; every tracked turn is cancelled
+    /// and given [`Options::grace`] to end; every agent is stopped concurrently (killed after
+    /// the grace period); each agent's `afterStop` runs once its own process has ended, bounded
+    /// by [`Options::after_stop_timeout`]. Returns when all is done, in at most
+    /// `2 × grace + afterStop timeout` (plus a start still in progress).
+    pub async fn shutdown(&self) {
+        let inner = &self.inner;
+        let options = inner.options;
+        let in_progress = inner.shared.lock().close();
+        for (process, sessions) in &in_progress {
+            for session in sessions {
+                process.cancel(session);
+            }
+        }
+        drop(in_progress);
+        let _ = timeout(options.grace, inner.shared.wait_until(Registry::unused)).await;
+        let retired = {
+            let shared = &inner.shared;
+            shared.lock().stop_all(shared.emitter())
+        };
+        futures::future::join_all(retired.into_iter().map(|retired| async move {
+            inner.end(retired.process, &retired.name).await;
+            inner.after_stop(&retired.definition).await;
+        }))
+        .await;
+        let _ = timeout(
+            options.start_timeout + options.grace + options.after_stop_timeout,
+            inner.shared.wait_until(Registry::settled),
+        )
+        .await;
+    }
+}
+
+impl<L: Launcher> Inner<L> {
+    /// Gets the agent `name` running (and leased, if `wanted`).
+    async fn obtain(
+        self: &Arc<Self>,
+        name: &str,
+        wanted: Wanted,
+    ) -> Result<Option<Lease<L::Process>>, ManagerError> {
+        loop {
+            let begin = {
+                let shared = &self.shared;
+                shared
+                    .lock()
+                    .begin(name, wanted, Instant::now(), shared.emitter())?
+            };
+            match begin {
+                Begin::Wait => {
+                    self.shared
+                        .wait_until(|registry| {
+                            registry.slot(name).is_ok_and(|slot| {
+                                slot.status != sidekicks_events::AgentStatus::Starting
+                            })
+                        })
+                        .await;
+                }
+                Begin::Running => return Ok(None),
+                Begin::Leased {
+                    process,
+                    generation,
+                } => return Ok(Some(self.lease(name, generation, process))),
+                Begin::Launch {
+                    definition,
+                    generation,
+                    evicted,
+                } => {
+                    for retired in evicted {
+                        self.end_then_after_stop_in_background(retired).await;
+                    }
+                    return self.launch(&definition, generation, wanted).await;
+                }
+            }
+        }
+    }
+
+    /// Starts `definition` and records the outcome.
+    async fn launch(
+        self: &Arc<Self>,
+        definition: &Agent,
+        generation: u64,
+        wanted: Wanted,
+    ) -> Result<Option<Lease<L::Process>>, ManagerError> {
+        let name = definition.name.as_str();
+        let started = timeout(
+            self.options.start_timeout,
+            self.launcher.launch(definition, self.shared.sink(name)),
+        )
+        .await;
+        let result = match started {
+            Ok(Ok(process)) => Ok(process),
+            Ok(Err(error)) => Err(error.to_string()),
+            Err(_) => Err(error::start_timed_out(self.options.start_timeout)),
+        };
+        let finish = {
+            let shared = &self.shared;
+            shared.lock().finish_start(
+                name,
+                Attempt { generation, wanted },
+                result,
+                shared.emitter(),
+            )
+        };
+        self.shared.notify();
+        match finish? {
+            Finish::Failed(message) => Err(ManagerError::StartFailed {
+                agent: name.to_owned(),
+                message,
+            }),
+            Finish::StoppedWhileStarting(retired) => {
+                self.end_then_after_stop_in_background(retired).await;
+                Err(ManagerError::StoppedWhileStarting {
+                    agent: name.to_owned(),
+                })
+            }
+            Finish::Ready {
+                process,
+                generation,
+            } => {
+                self.watch_for_crash(name, generation, &process);
+                Ok((wanted == Wanted::Lease).then(|| self.lease(name, generation, process)))
+            }
+        }
+    }
+
+    fn lease(&self, name: &str, generation: u64, process: Arc<L::Process>) -> Lease<L::Process> {
+        Lease::new(self.shared.clone(), name, generation, process)
+    }
+
+    /// Ends `process`, giving it the grace period before it is killed.
+    async fn end(&self, process: Arc<L::Process>, name: &str) {
+        if timeout(self.options.grace, process.stop()).await.is_err() {
+            self.shared
+                .log(name, error::killed_after(self.options.grace));
+        }
+    }
+
+    /// Runs the `afterStop` of `definition`, if any, bounded by its timeout.
+    async fn after_stop(&self, definition: &Agent) {
+        let Some(command) = &definition.after_stop else {
+            return;
+        };
+        let sink = self.shared.sink(&definition.name);
+        let run = self.launcher.after_stop(definition, command, sink);
+        if timeout(self.options.after_stop_timeout, run).await.is_err() {
+            self.shared.log(
+                &definition.name,
+                error::after_stop_timed_out(self.options.after_stop_timeout),
+            );
+        }
+    }
+
+    /// Ends the process now, then runs its `afterStop` in the background (the shutdown waits
+    /// for it).
+    async fn end_then_after_stop_in_background(self: &Arc<Self>, retired: Retired<L::Process>) {
+        let Retired {
+            name,
+            definition,
+            process,
+        } = retired;
+        self.end(process, &name).await;
+        self.after_stop_in_background(definition);
+    }
+
+    /// Runs the `afterStop` of `definition` on the spawner, counted so the shutdown can wait
+    /// for it.
+    fn after_stop_in_background(self: &Arc<Self>, definition: Box<Agent>) {
+        if definition.after_stop.is_none() {
+            return;
+        }
+        self.shared.lock().background += 1;
+        let inner = self.clone();
+        (self.spawn)(Box::pin(async move {
+            inner.after_stop(&definition).await;
+            inner.shared.lock().background -= 1;
+            inner.shared.notify();
+        }));
+    }
+
+    /// Notices a process that ends on its own: the error state, then its `afterStop`.
+    fn watch_for_crash(self: &Arc<Self>, name: &str, generation: u64, process: &L::Process) {
+        let Some(ended) = process.ended() else {
+            return;
+        };
+        let inner: Weak<Self> = Arc::downgrade(self);
+        let name = name.to_owned();
+        (self.spawn)(Box::pin(async move {
+            let reason = ended.await;
+            let Some(inner) = inner.upgrade() else {
+                return;
+            };
+            let reason = if reason.is_empty() {
+                error::STOPPED_ON_ITS_OWN.to_owned()
+            } else {
+                reason
+            };
+            let crashed = {
+                let shared = &inner.shared;
+                shared
+                    .lock()
+                    .crashed(&name, generation, reason, shared.emitter())
+            };
+            if let Some(retired) = crashed {
+                inner.shared.notify();
+                let definition = retired.definition;
+                drop(retired.process);
+                inner.after_stop_in_background(definition);
+            }
+        }));
+    }
+}

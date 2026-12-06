@@ -50,9 +50,10 @@ Les règles écrites dérivent ; un test, non. Le test `layering` de `sidekicks-
 - une crate du workspace n'a pas de couche (une nouvelle crate doit être placée) ;
 - une crate dépend d'une crate de la même couche ou d'une couche supérieure ;
 - `sidekicks-testkit` est utilisée ailleurs qu'en dépendance de test ;
-- une crate autre que `sidekicks-ui` et `sidekicks` atteint zgui, directement ou par une autre crate.
+- une crate autre que `sidekicks-ui` et `sidekicks` atteint zgui, directement ou par une autre crate ;
+- une crate autre que le binaire active le runtime de tokio (`rt`, `rt-multi-thread`, `full`, `test-util`) ailleurs que dans ses dépendances de test. Cargo fusionne les fonctionnalités demandées par toutes les crates, donc le graphe résolu ne dit pas quelle crate a activé le runtime : cette règle lit plutôt les fonctionnalités que chaque crate *déclare*. Les tests peuvent construire un runtime (dépendances de test), tout comme `sidekicks-testkit`, qui n'est qu'une dépendance de test et dont le faux agent est un programme à part.
 
-Il tourne à chaque `make check`. Une règle n'est pas encore testée : seul le binaire démarre le runtime tokio. Cargo fusionne les fonctionnalités demandées par toutes les crates, donc le graphe ne dit pas quelle crate a activé le runtime ; ce contrôle arrivera avec le bus d'événements, quand tokio entrera dans le workspace.
+Il tourne à chaque `make check`.
 
 ## Alternatives écartées
 

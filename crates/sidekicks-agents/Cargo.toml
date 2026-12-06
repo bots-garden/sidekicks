@@ -15,3 +15,11 @@ workspace = true
 sidekicks-acp.workspace = true
 sidekicks-config.workspace = true
 sidekicks-events.workspace = true
+futures = { workspace = true, features = ["alloc"] }
+# Timers, locks and the `afterStop` process; never the runtime itself, which only the
+# `sidekicks` binary builds (ADR 0006, checked by the layering test of sidekicks-testkit).
+tokio = { workspace = true, features = ["time", "sync", "process"] }
+
+[dev-dependencies]
+sidekicks-testkit.workspace = true
+tokio = { workspace = true, features = ["rt", "macros", "test-util"] }
