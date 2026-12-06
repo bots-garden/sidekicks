@@ -17,7 +17,11 @@ Everything the domain reports to the interface goes through the event bus of `si
 | `Mapped` | Converts a crate's event into the application's event type. |
 | `Discard` | Drops every event. |
 
-An event emitted after the receiver is gone is dropped silently.
+An event emitted after the receiver is gone is dropped silently; `ChannelEmitter::is_closed()` tells the domain so.
+
+## On the interface side
+
+`sidekicks_ui::bridge::drain_events(receiver, apply)` runs a UI-thread task, owned by the view it is called in, that loops on `next_batch()` and gives each batch to `apply`, which writes the signals in one go. Unmounting the view ends the task and drops the receiver. The interface reaches the bus through `sidekicks_app::events` (a re-export), never through `sidekicks-events` directly.
 
 ## The catalogue
 

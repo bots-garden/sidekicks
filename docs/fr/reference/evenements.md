@@ -17,7 +17,11 @@ Tout ce que le domaine signale à l'interface passe par le bus d'événements de
 | `Mapped` | Convertit l'événement d'une crate dans le type d'événement de l'application. |
 | `Discard` | Jette tous les événements. |
 
-Un événement émis après la disparition du récepteur est jeté sans bruit.
+Un événement émis après la disparition du récepteur est jeté sans bruit ; `ChannelEmitter::is_closed()` le signale au domaine.
+
+## Du côté de l'interface
+
+`sidekicks_ui::bridge::drain_events(receiver, apply)` lance une tâche sur le fil de l'interface, rattachée à la vue où elle est appelée, qui boucle sur `next_batch()` et donne chaque lot à `apply`, qui écrit les signaux d'un coup. Démonter la vue termine la tâche et libère le récepteur. L'interface accède au bus par `sidekicks_app::events` (une réexportation), jamais par `sidekicks-events` directement.
 
 ## Le catalogue
 

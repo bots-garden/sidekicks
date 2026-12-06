@@ -41,6 +41,24 @@ impl<E> Clone for ChannelEmitter<E> {
     }
 }
 
+impl<E> ChannelEmitter<E> {
+    /// Whether the receiver is gone (the view that showed these events was closed): what is
+    /// emitted now is dropped.
+    ///
+    /// ```
+    /// use sidekicks_events::channel;
+    ///
+    /// let (emitter, receiver) = channel::<u32>();
+    /// assert!(!emitter.is_closed());
+    /// drop(receiver);
+    /// assert!(emitter.is_closed());
+    /// ```
+    #[must_use]
+    pub fn is_closed(&self) -> bool {
+        self.sender.is_closed()
+    }
+}
+
 impl<E: Send> Emitter<E> for ChannelEmitter<E> {
     /// Queues `event`. An unbounded channel is never full; when the receiver is gone (the window
     /// is closing) the event is dropped, which is what the domain wants: nobody is listening.
