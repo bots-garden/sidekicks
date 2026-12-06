@@ -19,7 +19,7 @@ The dock takes 24 % of the window at first, between 12 % and 50 %.
 | --- | --- | --- | --- |
 | `channels` | Channels | `#` | the channels (#69) |
 | `agents` | Agents | `◎` | the agents and their state |
-| `settings` | Settings | `⚙` | the configuration editor |
+| `settings` | Settings | `⚙` | the configuration editor (#36); never shown at launch |
 | `logs` | Logs | `≡` | the agents' standard error (#50) |
 
 ## The saved layout
@@ -30,7 +30,7 @@ The dock takes 24 % of the window at first, between 12 % and 50 %.
 | --- | --- | --- | --- |
 | `dock` | number | `24` | the dock's share of the window, in %, kept between 12 and 50 |
 | `collapsed` | boolean | `false` | whether the dock is folded |
-| `panel` | text | `"channels"` | the panel shown; an id no longer registered shows the first panel |
+| `panel` | text | `"channels"` | the panel shown; an id no longer registered shows the first panel; `"settings"` is read as the default panel at launch |
 
 ## macOS
 

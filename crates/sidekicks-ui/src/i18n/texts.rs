@@ -121,4 +121,28 @@ texts! {
     ComposerSend => ("Send", "Envoyer"),
     /// The button that stops the answer being written.
     ComposerStop => ("■ Stop", "■ Arrêter"),
+    /// The Settings editor (its accessible name).
+    SettingsEditor => ("Configuration file", "Fichier de configuration"),
+    /// The Settings button that writes the file.
+    SettingsSave => ("Save", "Enregistrer"),
+    /// The Settings button that puts the file's text back in the editor.
+    SettingsRevert => ("Revert", "Revenir au fichier"),
+    /// Said once the file is written.
+    SettingsSaved => ("Saved.", "Enregistré."),
+    /// Said when the file could not be written.
+    SettingsSaveFailed => ("Not saved: {error}", "Non enregistré : {error}"),
+    /// The list of the problems of the text (its accessible name).
+    SettingsProblems => ("Problems of the configuration", "Problèmes de la configuration"),
+    /// Shown when the text has no problem.
+    SettingsValid => ("No problem: the configuration is valid.", "Aucun problème : la configuration est valide."),
+    /// The field where the path of another configuration is typed.
+    SettingsOpenPath => ("Path of a configuration file", "Chemin d'un fichier de configuration"),
+    /// The Settings button that opens the file typed.
+    SettingsOpen => ("Open…", "Ouvrir…"),
+    /// A recent file's button (its accessible name).
+    SettingsOpenRecent => ("Open {file}", "Ouvrir {file}"),
+    /// Said when another configuration could not be opened.
+    SettingsOpenFailed => ("Cannot open {file}: {error}", "Impossible d'ouvrir {file} : {error}"),
+    /// The title of the recent files.
+    SettingsRecent => ("Recent files", "Fichiers récents"),
 }

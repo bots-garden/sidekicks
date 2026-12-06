@@ -4,6 +4,10 @@ Organised with the [Diátaxis](https://diataxis.fr) method, in four kinds of pag
 
 ## How-to guides
 
+For people who use Sidekicks:
+
+- [How to edit or switch the configuration](how-to/edit-or-switch-the-configuration.md): the Settings panel, its checked editor, Save, Revert, Open… and the recent files.
+
 For people who develop Sidekicks:
 
 - [How to re-check the ACP client with real agents (test guide, 2026-12-06)](how-to/test-2026-12-06-0048-how-to-recheck-the-acp-client-with-real-agents.md): replaces part 1 of the next entry (`--workdir`, a cancel that works with Claude).

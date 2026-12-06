@@ -7,6 +7,7 @@ use zgui::prelude::*;
 
 use super::registry::{Panel, PanelRegistry};
 use crate::i18n::{Text, tr};
+use crate::settings::SettingsPanelProps;
 
 fn placeholder(text: Text) -> AnyView {
     AnyView::new(view! { text(class = "sk-placeholder") {{tr(text)}} })
@@ -21,7 +22,7 @@ fn agents() -> AnyView {
 }
 
 fn settings() -> AnyView {
-    placeholder(Text::SettingsPlaceholder)
+    AnyView::new(view! { SettingsPanel() })
 }
 
 fn logs() -> AnyView {
