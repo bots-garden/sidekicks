@@ -88,7 +88,7 @@ texts! {
     /// An answer the agent refused to give.
     StopRefusal => ("The agent refused to answer.", "L'agent a refusé de répondre."),
     /// An answer that ended with an error, followed by the agent's explanation.
-    MessageError => ("The answer ended with an error: {error}", "La réponse s'est terminée sur une erreur : {error}"),
+    MessageError => ("The answer ended with an error.", "La réponse s'est terminée sur une erreur."),
     /// A message of the person that Stop dropped from the queue.
     MessageNotSent => ("Message not sent (answer stopped).", "Message non envoyé (réponse arrêtée)."),
     /// A tool call not started yet.
@@ -215,8 +215,6 @@ texts! {
     SettingsRevert => ("Revert", "Revenir au fichier"),
     /// Said once the file is written.
     SettingsSaved => ("Saved.", "Enregistré."),
-    /// Said when the file could not be written.
-    SettingsSaveFailed => ("Not saved: {error}", "Non enregistré : {error}"),
     /// The list of the problems of the text (its accessible name).
     SettingsProblems => ("Problems of the configuration", "Problèmes de la configuration"),
     /// Shown when the text has no problem.
@@ -227,8 +225,6 @@ texts! {
     SettingsOpen => ("Open…", "Ouvrir…"),
     /// A recent file's button (its accessible name).
     SettingsOpenRecent => ("Open {file}", "Ouvrir {file}"),
-    /// Said when another configuration could not be opened.
-    SettingsOpenFailed => ("Cannot open {file}: {error}", "Impossible d'ouvrir {file} : {error}"),
     /// The title of the recent files.
     SettingsRecent => ("Recent files", "Fichiers récents"),
     /// The status line: one agent running.
@@ -275,4 +271,88 @@ texts! {
     StepPreparing => ("creating its sandbox…", "crée sa sandbox…"),
     /// Said in the Logs panel while the log shown is empty.
     LogsEmpty => ("Nothing yet: the log fills up when the agent starts.", "Rien pour l'instant : le journal se remplit quand l'agent démarre."),
+    /// An error explained (its accessible name): its message.
+    ErrorLabel => ("Error: {message}", "Erreur : {message}"),
+    /// The folded technical text of an error explained.
+    ErrorDetails => ("Technical details", "Détails techniques"),
+    /// Error: sbx needs the person signed in to Docker.
+    ErrorSbxNotSignedIn => ("Docker Sandboxes (sbx) needs you to be signed in to Docker.", "Docker Sandboxes (sbx) a besoin que vous soyez connecté à Docker."),
+    /// What to do: sign in to Docker.
+    ErrorSbxNotSignedInAction => ("In a terminal, run sbx login (a free Docker account is enough), then start the agent again.", "Dans un terminal, lancez sbx login (un compte Docker gratuit suffit), puis redémarrez l'agent."),
+    /// Error: sbx cannot be started.
+    ErrorSbxMissing => ("Sidekicks cannot run Docker Sandboxes (sbx): it is not installed, or not where Sidekicks looks for it.", "Sidekicks ne peut pas lancer Docker Sandboxes (sbx) : il n'est pas installé, ou pas là où Sidekicks le cherche."),
+    /// What to do: install sbx.
+    ErrorSbxMissingAction => ("Install Docker Sandboxes, check that sbx works in a terminal, then start the agent again.", "Installez Docker Sandboxes, vérifiez que sbx fonctionne dans un terminal, puis redémarrez l'agent."),
+    /// Error: the agent's sandbox does not exist.
+    ErrorSandboxMissing => ("The sbx sandbox {sandbox} does not exist.", "La sandbox sbx {sandbox} n'existe pas."),
+    /// What to do: create the sandbox.
+    ErrorSandboxMissingAction => ("Create it with sbx env create in the agent's folder, or correct the agent's command in Settings.", "Créez-la avec sbx env create dans le dossier de l'agent, ou corrigez la commande de l'agent dans les Réglages."),
+    /// Error: a runtime Sidekicks does not run.
+    ErrorUnsupportedRuntime => ("This agent uses the runtime {runtime}, which Sidekicks does not run: only agents in Docker sandboxes are supported.", "Cet agent utilise le runtime {runtime}, que Sidekicks ne lance pas : seuls les agents dans des sandboxes Docker sont pris en charge."),
+    /// What to do: move the agent to an sbx sandbox.
+    ErrorUnsupportedRuntimeAction => ("Describe the agent with an sbxenv.yaml and set runtime: type: sbx in Settings. Its entry is kept as written meanwhile.", "Décrivez l'agent avec un sbxenv.yaml et mettez runtime: type: sbx dans les Réglages. Son entrée est gardée telle quelle en attendant."),
+    /// Error: the agent's program cannot be found.
+    ErrorProgramNotFound => ("The program {program} cannot be found.", "Le programme {program} est introuvable."),
+    /// What to do: install the program or give its path.
+    ErrorProgramNotFoundAction => ("Install it, or write its full path in the agent's command in Settings, then start the agent again.", "Installez-le, ou écrivez son chemin complet dans la commande de l'agent dans les Réglages, puis redémarrez l'agent."),
+    /// Error: the agent's program is not executable.
+    ErrorProgramNotExecutable => ("The program {program} cannot be run: it is not executable.", "Le programme {program} ne peut pas être lancé : il n'est pas exécutable."),
+    /// What to do: make the program executable.
+    ErrorProgramNotExecutableAction => ("In a terminal, run chmod +x on it, then start the agent again.", "Dans un terminal, lancez chmod +x dessus, puis redémarrez l'agent."),
+    /// Error: the agent's program could not be started.
+    ErrorStartFailed => ("Sidekicks could not start the program {program}.", "Sidekicks n'a pas pu démarrer le programme {program}."),
+    /// What to do: check the program.
+    ErrorStartFailedAction => ("Check that it is installed and starts in a terminal, then start the agent again; the technical details say more.", "Vérifiez qu'il est installé et qu'il démarre dans un terminal, puis redémarrez l'agent ; les détails techniques en disent plus."),
+    /// Error: the agent did not finish its start in time.
+    ErrorNoAnswer => ("The agent did not answer within {seconds} seconds of its start.", "L'agent n'a pas répondu dans les {seconds} secondes après son démarrage."),
+    /// What to do: check the sandbox and that the program speaks ACP.
+    ErrorNoAnswerAction => ("Check that its sandbox exists and that its program speaks ACP (its log, in the Logs panel, tells more), then start it again.", "Vérifiez que sa sandbox existe et que son programme parle ACP (son journal, dans le panneau Journaux, en dit plus), puis redémarrez-le."),
+    /// Error: the agent speaks another version of ACP.
+    ErrorProtocolRefused => ("This agent speaks a version of the Agent Client Protocol that Sidekicks does not know.", "Cet agent parle une version de l'Agent Client Protocol que Sidekicks ne connaît pas."),
+    /// What to do: update the agent or Sidekicks.
+    ErrorProtocolRefusedAction => ("Update the agent or Sidekicks, and check that the agent's command starts it in ACP mode.", "Mettez à jour l'agent ou Sidekicks, et vérifiez que la commande de l'agent le démarre en mode ACP."),
+    /// Error: the agent is not signed in to its service.
+    ErrorAuthRequired => ("The agent is not signed in: it has no API key, and nobody signed in with an account yet.", "L'agent n'est pas connecté : il n'a pas de clé d'API, et personne ne s'est encore connecté avec un compte."),
+    /// What to do: sign the agent in.
+    ErrorAuthRequiredAction => ("Give it its key as a secret of its sandbox (sbx secret set), or sign in in its sandbox, then start it again.", "Donnez-lui sa clé comme secret de sa sandbox (sbx secret set), ou connectez-vous dans sa sandbox, puis redémarrez-le."),
+    /// Error: the agent cannot reach a service.
+    ErrorUnreachable => ("The agent cannot reach a service it needs, such as its model server.", "L'agent n'arrive pas à joindre un service dont il a besoin, comme son serveur de modèles."),
+    /// What to do: check the service and the network policy.
+    ErrorUnreachableAction => ("Check that the service runs; from a sandbox, sbx policy log shows whether its network policy blocks it. Then try again.", "Vérifiez que le service tourne ; depuis une sandbox, sbx policy log montre si sa politique réseau le bloque. Puis réessayez."),
+    /// Error: the agent's process stopped on its own.
+    ErrorAgentStopped => ("The agent stopped unexpectedly.", "L'agent s'est arrêté de façon inattendue."),
+    /// What to do: read its log and start it again.
+    ErrorAgentStoppedAction => ("Its log, in the Logs panel, tells why. Start it again from the Agents panel.", "Son journal, dans le panneau Journaux, en donne la raison. Redémarrez-le depuis le panneau Agents."),
+    /// Error: the agent answered with an error.
+    ErrorAgentReported => ("The agent could not do what was asked.", "L'agent n'a pas pu faire ce qui était demandé."),
+    /// What to do: try again.
+    ErrorAgentReportedAction => ("Try again, perhaps in other words; the technical details give the agent's own message.", "Réessayez, peut-être en d'autres mots ; les détails techniques donnent le message de l'agent."),
+    /// Error: the agent was stopped while it was starting.
+    ErrorStoppedWhileStarting => ("The agent was stopped while it was starting.", "L'agent a été arrêté pendant son démarrage."),
+    /// What to do: start it again.
+    ErrorStoppedWhileStartingAction => ("Start it again if you still need it.", "Redémarrez-le si vous en avez encore besoin."),
+    /// Error: no agent has this name.
+    ErrorUnknownAgent => ("The agent {agent} is not in the configuration.", "L'agent {agent} n'est pas dans la configuration."),
+    /// What to do: add it back or talk to another agent.
+    ErrorUnknownAgentAction => ("Add it back in Settings, or talk to another agent.", "Ajoutez-le de nouveau dans les Réglages, ou parlez à un autre agent."),
+    /// Error: the limit of running agents is reached.
+    ErrorLimitReached => ("Already {limit} agents are working, the most allowed at once.", "Déjà {limit} agents travaillent, le maximum autorisé en même temps."),
+    /// What to do: wait, stop one, or raise the limit.
+    ErrorLimitReachedAction => ("Wait for one to finish, stop one in the Agents panel, or raise limits.maxRunningAgents in Settings.", "Attendez qu'un agent ait fini, arrêtez-en un dans le panneau Agents, ou augmentez limits.maxRunningAgents dans les Réglages."),
+    /// Error: Sidekicks is quitting.
+    ErrorShuttingDown => ("Sidekicks is quitting: no agent is started any more.", "Sidekicks se ferme : plus aucun agent n'est démarré."),
+    /// What to do: open Sidekicks again.
+    ErrorShuttingDownAction => ("Open Sidekicks again to go on.", "Rouvrez Sidekicks pour continuer."),
+    /// Error: the configuration has mistakes.
+    ErrorConfigInvalid => ("The configuration has mistakes: Sidekicks did not write it.", "La configuration contient des erreurs : Sidekicks ne l'a pas écrite."),
+    /// What to do: fix the problems listed.
+    ErrorConfigInvalidAction => ("Fix the problems listed, each says what to change on its line, then try again.", "Corrigez les problèmes listés, chacun dit quoi changer sur sa ligne, puis réessayez."),
+    /// Error: the configuration file cannot be read.
+    ErrorConfigUnreadable => ("Sidekicks cannot read the configuration file {file}.", "Sidekicks ne peut pas lire le fichier de configuration {file}."),
+    /// What to do: check the file.
+    ErrorConfigUnreadableAction => ("Check that the file exists and that you may read it, or open another configuration.", "Vérifiez que le fichier existe et que vous pouvez le lire, ou ouvrez une autre configuration."),
+    /// Error: the configuration file cannot be written.
+    ErrorConfigUnwritable => ("Sidekicks cannot write the configuration file {file}.", "Sidekicks ne peut pas écrire le fichier de configuration {file}."),
+    /// What to do: check the folder and the rights.
+    ErrorConfigUnwritableAction => ("Check that its folder exists and that you may write in it (the file may be read-only), then save again.", "Vérifiez que son dossier existe et que vous pouvez y écrire (le fichier est peut-être en lecture seule), puis enregistrez de nouveau."),
 }

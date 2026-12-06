@@ -6,13 +6,13 @@ This guide shows how to change the configuration file from the **Settings** pane
 
 1. Click **Settings** (⚙) in the dock. The panel shows the path of the file and its text, coloured as YAML. Sidekicks always starts with another panel open: Settings is shown only when you ask for it.
 2. Type your change. The text is checked as you type, with the same rules as when the file is loaded: under the editor, each problem is listed with its line and its key, in the language of the interface; a mark in the margin shows the line. "No problem: the configuration is valid." means the text can be saved.
-3. Click **Save**. The button stays disabled while the text has an error (warnings, such as an unsupported runtime, do not prevent saving) or while it is the same as the file. The text is written exactly as typed, comments included, and taken into account at once.
+3. Click **Save**. The button stays disabled while the text has an error (warnings, such as an unsupported runtime, do not prevent saving) or while it is the same as the file. The text is written exactly as typed, comments included, and taken into account at once. If the file cannot be written, the panel says why and what to do ([error messages](../reference/error-messages.md)).
 4. **Revert** puts the text of the file, as it is on disk, back in the editor.
 
 ## Open another configuration file
 
 1. In **Settings**, type the path of a `.yaml` file in the field at the bottom and click **Open…**.
-2. Sidekicks loads that file, even if it has problems, which are then shown; the file is watched in place of the previous one. A path that is not a file is refused with a message, and the file in use stays.
+2. Sidekicks loads that file, even if it has problems, which are then shown; the file is watched in place of the previous one. A path that is not a file is refused with a message saying what to do ([error messages](../reference/error-messages.md)), and the file in use stays.
 3. The file is remembered: **Recent files** lists the last ones opened (8 at most), each a button that opens it again, and the next launch opens the last one (unless `--config` or `SIDEKICKS_CONFIG` says otherwise).
 
 ## Variants

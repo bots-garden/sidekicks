@@ -195,7 +195,12 @@ fn a_missing_file_is_not_opened() {
     panel.type_path("/nowhere/config.yaml");
     panel.harness.click_label("Open…");
     let text = panel.harness.text();
-    assert!(text.contains("Cannot open /nowhere/config.yaml"), "{text}");
+    assert!(
+        text.contains("Sidekicks cannot read the configuration file /nowhere/config.yaml."),
+        "{text}"
+    );
+    assert!(text.contains("or open another configuration"), "{text}");
+    assert_eq!(panel.harness.by_role(zgui::vocab::Role::Alert).len(), 1);
     assert!(text.contains(&panel.path.display().to_string()));
 }
 

@@ -90,3 +90,15 @@
 - Owner: the CI runs locally on the Mac, not in GitHub Actions; asked how it ties to the pull requests merged from the sandbox, chose a commit status (rejected: a watcher loop, a check unrelated to the PRs). The Actions branch `31-ci-macos` (never pushed) deleted; the `workflow` token scope is no longer needed.
 - #31 rewritten; `scripts/ci-mac.sh` + `make ci PR=<n>|BRANCH=<name>` (macOS only, CI worktree at a fixed place, statuses pending → success/failure with `gh api`), 8 stubbed tests in `make test-scripts` (mutation check: 2 mutations caught), SC2016 directive as in setup-dev-env_test. ADR 0012 accepted (option A + status), CLAUDE.md rule 4 + Commands row, how-to EN+FR "run the CI on the Mac", make-targets reference EN+FR. `make check` green (521 tests), qlty PASS. Not run on a real Mac yet: the owner's first `make ci` is its real test. #31 itself merged without `ci/macos` (the script does not exist on the Mac before it is merged).
 - Sub-agent for #58/#59 hit the 5-hour usage limit (resets 13:10 UTC); #58 rebased by me onto main (`02a2dc3`, not gated yet), #59 uncommitted in its worktree (Markdown colour test being fixed).
+
+## 2026-12-06 — v0.2.0: #58, #59, #62, #60 ready for the Mac CI
+
+- **Changes**: #58 Markdown streaming, #59 coloured code blocks, #62 usage gauge, #60 tool call cards with diffs (sub-agents in worktrees, integrated by me): PRs #177, #178, #179, #180, stacked; `make check` and qlty green in the sandbox on each.
+- **Decisions**: #60 shows the main value of a tool's input (else indented JSON), folds outputs over 20 lines / 2,000 characters, bounds diffs (3 lines of context, 300 rows); terminal output inside a tool call left for later.
+- **Next**: merge after `ci/macos` = success; #61 started.
+
+## 2026-12-06 — v0.2.0: #61 merged, #52 error catalogue; owner-facing rules
+
+- **Changes**: #58, #59, #62, #60 merged after green `ci/macos` (PRs #177–#180); #61 permission cards merged (#181); #52 error catalogue (`sidekicks_app::errors`, 20 entries + Unknown, `ErrorText` in `sidekicks-ui`, 42 texts EN/FR, reference page "error messages") by a sub-agent, PR with this entry.
+- **Decisions**: owner keeps "for this session" in the permission buttons. Owner asked for an unmistakable action block (🚨 … 🍏, coloured diff lines, numbered steps) and a progress report every 15 minutes during long work: rule 10 of `.claude/CLAUDE.md`. #52 left the Settings problem list, status bar count, Logs panel and stuck banner as they are (not technical error messages); sbx wording for "sandbox missing"/"not signed in" follows the Go patterns, unchecked against a real `sbx`.
+- **Next**: #170 wiring, consolidated Mac test guide, #110 publish.

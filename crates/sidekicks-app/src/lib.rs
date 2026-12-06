@@ -10,6 +10,7 @@
 //!   `config:changed`.
 //! - [`conversation`]: what the conversation view calls (send, stop, the earlier messages) and
 //!   the channel events it shows.
+//! - [`errors`]: which known failure an error is, for the messages that say what to do.
 //! - [`links`]: where a link of an answer leads, and opening a site in the system browser.
 //!
 //! Go reference: `internal/app`.
@@ -17,6 +18,7 @@
 pub mod agents;
 pub mod config;
 pub mod conversation;
+pub mod errors;
 pub mod links;
 
 /// The event bus, for the interface: it drains an [`events::EventReceiver`] without depending on

@@ -28,7 +28,7 @@ pub(crate) const CSS: &str = css!(
     .sk-agent-open { flex: 1; min-width: 0; justify-content: flex-start; gap: 6px; }
     .sk-agent-actions { flex-direction: row; gap: 2px; }
     .sk-agent-state { padding-left: 14px; font-size: 12px; color: var(--zui-color-muted-foreground); }
-    .sk-agent-error { padding-left: 14px; font-size: 12px; color: var(--zui-color-danger); }
+    .sk-agent-error { padding-left: 14px; }
     .sk-dot { width: 8px; height: 8px; border-radius: 4px; background: var(--zui-color-muted-foreground); }
     .sk-dot[data-state=ready] { background: var(--zui-color-success); }
     .sk-dot[data-state=starting], .sk-dot[data-state=busy] { background: var(--zui-color-warning); }

@@ -94,6 +94,17 @@ impl Harness {
             .collect()
     }
 
+    /// Whether the element named `label` is expanded (a fold, a disclosure); `None` when it has
+    /// no such state or there is no such element.
+    pub(crate) fn expanded(&self, label: &str) -> Option<bool> {
+        let node = self.by_label(label)?;
+        self.window
+            .dom
+            .tree()
+            .semantics(node)
+            .and_then(|semantics| semantics.expanded)
+    }
+
     /// Clicks `node` (placed first in a free 40 × 40 spot below the window's content) and runs a
     /// frame. Answers whether a handler received the click.
     pub(crate) fn click(&self, node: Node) -> bool {

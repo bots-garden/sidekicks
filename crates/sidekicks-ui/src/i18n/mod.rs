@@ -148,18 +148,19 @@ macro_rules! t {
     };
 }
 
+/// The `{variables}` of a template, for the tests of the texts.
+#[cfg(test)]
+pub(crate) fn variables(template: &str) -> std::collections::BTreeSet<&str> {
+    template
+        .split('{')
+        .skip(1)
+        .filter_map(|rest| rest.split_once('}').map(|(name, _)| name))
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::collections::BTreeSet;
-
-    fn variables(template: &str) -> BTreeSet<&str> {
-        template
-            .split('{')
-            .skip(1)
-            .filter_map(|rest| rest.split_once('}').map(|(name, _)| name))
-            .collect()
-    }
 
     #[test]
     fn both_languages_use_the_same_variables() {
