@@ -233,3 +233,7 @@ channels:
   - name: general
     agents: [claude]
 ```
+
+## Where programs are looked for
+
+An application opened from the Finder or a desktop launcher does not inherit the PATH of your shell. At start, Sidekicks asks your login shell (`$SHELL -i -l`, or `/bin/zsh` on macOS and `/bin/sh` elsewhere when `SHELL` is not set) for its PATH, waiting at most 3 seconds, and looks for programs (`sbx`, an agent's `command`, `afterStop`) in, in this order: that PATH, the PATH Sidekicks inherited, then `/opt/homebrew/bin`, `/usr/local/bin`, `~/.local/bin`, `~/.docker/bin`, `~/bin`. A shell that takes longer, or prints nothing, is ignored. On Windows the inherited PATH is used as it is.

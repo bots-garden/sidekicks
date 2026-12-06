@@ -69,6 +69,28 @@ impl Environment {
         self
     }
 
+    /// The same environment with its PATH replaced by the one Sidekicks uses for the processes
+    /// it starts: the login shell's PATH, then this PATH, then the usual install folders of
+    /// `sbx` (issue #46, [`resolve_path`](crate::resolve_path)). Waits at most
+    /// [`SHELL_TIMEOUT`](crate::SHELL_TIMEOUT) for the shell; the shell is `$SHELL`.
+    ///
+    /// ```no_run
+    /// use sidekicks_config::Environment;
+    ///
+    /// let environment = Environment::from_system().with_login_path();
+    /// ```
+    #[must_use]
+    pub fn with_login_path(mut self) -> Self {
+        let shell = std::env::var_os("SHELL").map(PathBuf::from);
+        self.path = Some(crate::resolve_path(
+            self.path.as_deref(),
+            shell.as_deref(),
+            self.home.as_deref(),
+            crate::SHELL_TIMEOUT,
+        ));
+        self
+    }
+
     /// The same environment with another `PATH`.
     ///
     /// ```

@@ -1,15 +1,15 @@
-# Quality report — 2026-12-06T01:22:15Z
+# Quality report — 2026-12-06T01:35:39Z
 
 - **Gate**: ✅ **PASS**
-- **Commit**: `5902e6b` on `45-agent-manager`
+- **Commit**: `8b247a8` on `46-login-shell-path`
 - **qlty**: qlty 0.675.0 linux-arm64 (3d23f9d 2026-11-30)
-- **Run**: #30 (previous: 2026-12-06T01:18:57Z)
+- **Run**: #31 (previous: 2026-12-06T01:22:15Z)
 
 ## Lint issues (`qlty check`)
 
 | level | count | vs previous |
 |---|---|---|
-| note | 46 | +10 |
+| note | 46 | ±0 |
 
 ### Top rules
 
@@ -49,14 +49,14 @@ _none_
 
 | metric | total | vs previous |
 |---|---|---|
-| funcs | 703 | +154 |
-| classes | 126 | +25 |
-| fields | 288 | +70 |
-| cyclo | 985 | +162 |
-| complex | 480 | +82 |
-| lcom | 52 | +10 |
-| lines | 14652 | +2926 |
-| loc | 13338 | +2644 |
+| funcs | 721 | +18 |
+| classes | 126 | ±0 |
+| fields | 288 | ±0 |
+| cyclo | 1011 | +26 |
+| complex | 498 | +18 |
+| lcom | 51 | -1 |
+| lines | 14951 | +299 |
+| loc | 13608 | +270 |
 
 ### Most complex files
 
@@ -70,19 +70,18 @@ _none_
 | crates/sidekicks-channels/src/message.rs | 19 | 36 | 418 |
 | crates/sidekicks-config/src/catalogue.rs | 19 | 97 | 349 |
 | crates/sidekicks-acp/src/connection.rs | 18 | 23 | 280 |
+| crates/sidekicks-config/src/login_path.rs | 18 | 24 | 158 |
 | crates/sidekicks-agents/src/registry.rs | 17 | 47 | 306 |
 | crates/sidekicks-config/src/rules.rs | 16 | 23 | 172 |
 | crates/sidekicks-config/src/locate.rs | 15 | 19 | 157 |
 | crates/sidekicks-channels/src/event.rs | 13 | 22 | 313 |
 | crates/sidekicks-config/src/paths.rs | 13 | 15 | 121 |
 | crates/sidekicks-testkit/tests/fake_agent.rs | 13 | 18 | 170 |
-| crates/sidekicks-testkit/src/bin/fake_acp_agent.rs | 11 | 33 | 258 |
 
 ## Trend
 
 | run | timestamp | error | warning | smells | complex | gate |
 |---|---|---|---|---|---|---|
-| 21 | 2026-12-05T22:27:23Z | 0 | 0 | 0 | 334 | PASS |
 | 22 | 2026-12-05T23:49:33Z | 0 | 0 | 0 | 346 | PASS |
 | 23 | 2026-12-06T00:42:12Z | 0 | 0 | 0 | 346 | PASS |
 | 24 | 2026-12-06T00:49:29Z | 0 | 0 | 0 | 348 | PASS |
@@ -92,3 +91,4 @@ _none_
 | 28 | 2026-12-06T01:13:38Z | 0 | 0 | 0 | 398 | PASS |
 | 29 | 2026-12-06T01:18:57Z | 0 | 0 | 0 | 398 | PASS |
 | 30 | 2026-12-06T01:22:15Z | 0 | 0 | 0 | 480 | PASS |
+| 31 | 2026-12-06T01:35:39Z | 0 | 0 | 0 | 498 | PASS |
