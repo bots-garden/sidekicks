@@ -1,21 +1,21 @@
-# Quality report — 2026-12-06T00:49:29Z
+# Quality report — 2026-12-06T01:03:27Z
 
 - **Gate**: ✅ **PASS**
-- **Commit**: `4d0d2f3` on `139-ui-event-bridge`
+- **Commit**: `1979339` on `29-headless-ui-tests`
 - **qlty**: qlty 0.675.0 linux-arm64 (3d23f9d 2026-11-30)
-- **Run**: #24 (previous: 2026-12-06T00:42:12Z)
+- **Run**: #26 (previous: 2026-12-06T00:53:27Z)
 
 ## Lint issues (`qlty check`)
 
 | level | count | vs previous |
 |---|---|---|
-| note | 33 | +1 |
+| note | 34 | ±0 |
 
 ### Top rules
 
 | rule | count |
 |---|---|
-| rustfmt:fmt | 17 |
+| rustfmt:fmt | 18 |
 | editorconfig-checker:indent_size | 15 |
 | shellcheck:2086 | 1 |
 
@@ -49,14 +49,14 @@ _none_
 
 | metric | total | vs previous |
 |---|---|---|
-| funcs | 467 | +8 |
-| classes | 81 | ±0 |
-| fields | 190 | ±0 |
-| cyclo | 705 | +4 |
-| complex | 348 | +2 |
-| lcom | 36 | ±0 |
-| lines | 9888 | +156 |
-| loc | 8995 | +140 |
+| funcs | 483 | ±0 |
+| classes | 82 | ±0 |
+| fields | 192 | ±0 |
+| cyclo | 711 | ±0 |
+| complex | 350 | ±0 |
+| lcom | 37 | ±0 |
+| lines | 10097 | ±0 |
+| loc | 9179 | ±0 |
 
 ### Most complex files
 
@@ -82,8 +82,6 @@ _none_
 
 | run | timestamp | error | warning | smells | complex | gate |
 |---|---|---|---|---|---|---|
-| 15 | 2026-12-05T20:17:08Z | 0 | 0 | 0 | 210 | PASS |
-| 16 | 2026-12-05T20:19:35Z | 0 | 0 | 0 | 296 | PASS |
 | 17 | 2026-12-05T20:21:05Z | 0 | 0 | 0 | 319 | PASS |
 | 18 | 2026-12-05T20:30:25Z | 0 | 0 | 2 | 334 | FAIL |
 | 19 | 2026-12-05T20:30:50Z | 0 | 0 | 1 | 334 | FAIL |
@@ -92,3 +90,5 @@ _none_
 | 22 | 2026-12-05T23:49:33Z | 0 | 0 | 0 | 346 | PASS |
 | 23 | 2026-12-06T00:42:12Z | 0 | 0 | 0 | 346 | PASS |
 | 24 | 2026-12-06T00:49:29Z | 0 | 0 | 0 | 348 | PASS |
+| 25 | 2026-12-06T00:53:27Z | 0 | 0 | 0 | 350 | PASS |
+| 26 | 2026-12-06T01:03:27Z | 0 | 0 | 0 | 350 | PASS |
