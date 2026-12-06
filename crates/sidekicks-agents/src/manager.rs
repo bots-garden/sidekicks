@@ -9,7 +9,7 @@ use sidekicks_events::{CoreEvent, Emitter};
 use tokio::time::{Instant, sleep, timeout};
 
 use crate::error::{self, ManagerError};
-use crate::lease::{Lease, LogWatch};
+use crate::lease::{Lease, LogWatch, OnExit};
 use crate::options::{IDLE_SWEEP, Options};
 use crate::process::{AgentProcess, Launcher, Spawn};
 use crate::registry::{Attempt, Begin, Finish, Registry, Wanted};
@@ -331,8 +331,19 @@ impl<L: Launcher> Inner<L> {
         }
     }
 
-    fn lease(&self, name: &str, generation: u64, process: Arc<L::Process>) -> Lease<L::Process> {
-        Lease::new(self.shared.clone(), name, generation, process)
+    fn lease(
+        self: &Arc<Self>,
+        name: &str,
+        generation: u64,
+        process: Arc<L::Process>,
+    ) -> Lease<L::Process> {
+        let inner: Weak<Self> = Arc::downgrade(self);
+        let on_exit: OnExit = Arc::new(move |name, generation, reason| {
+            if let Some(inner) = inner.upgrade() {
+                inner.crashed(name, generation, reason);
+            }
+        });
+        Lease::new(self.shared.clone(), name, generation, process, on_exit)
     }
 
     /// Ends `process`, giving it the grace period before it is killed.
@@ -394,26 +405,32 @@ impl<L: Launcher> Inner<L> {
         let name = name.to_owned();
         (self.spawn)(Box::pin(async move {
             let reason = ended.await;
-            let Some(inner) = inner.upgrade() else {
-                return;
-            };
-            let reason = if reason.is_empty() {
-                error::STOPPED_ON_ITS_OWN.to_owned()
-            } else {
-                reason
-            };
-            let crashed = {
-                let shared = &inner.shared;
-                shared
-                    .lock()
-                    .crashed(&name, generation, reason, shared.emitter())
-            };
-            if let Some(retired) = crashed {
-                inner.shared.notify();
-                let definition = retired.definition;
-                drop(retired.process);
-                inner.after_stop_in_background(definition);
+            if let Some(inner) = inner.upgrade() {
+                inner.crashed(&name, generation, reason);
             }
         }));
+    }
+
+    /// The process of generation `generation` of `name` ended on its own (noticed by the
+    /// watcher or reported by a lease): the error state with `reason`, then its `afterStop` in
+    /// the background. Nothing happens when that process was already stopped or replaced.
+    fn crashed(self: &Arc<Self>, name: &str, generation: u64, reason: String) {
+        let reason = if reason.is_empty() {
+            error::STOPPED_ON_ITS_OWN.to_owned()
+        } else {
+            reason
+        };
+        let crashed = {
+            let shared = &self.shared;
+            shared
+                .lock()
+                .crashed(name, generation, reason, shared.emitter())
+        };
+        if let Some(retired) = crashed {
+            self.shared.notify();
+            let definition = retired.definition;
+            drop(retired.process);
+            self.after_stop_in_background(definition);
+        }
     }
 }

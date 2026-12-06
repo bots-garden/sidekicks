@@ -26,7 +26,7 @@ Only agents in Docker sandboxes are started (`runtime: type: sbx` in [the config
 | `ready`, `busy` | stop requested, Sidekicks quits | `stopped` |
 | `ready` | unused for `limits.stopIdleAgentsAfter` (checked every 30 seconds; `0` never stops it) | `stopped` |
 | `ready` | another agent must start, the limit is reached, and this one is the least recently used idle agent | `stopped` |
-| `ready`, `busy` | the process exits on its own | `error` (never restarted automatically) |
+| `ready`, `busy` | the process exits on its own or is killed from outside (noticed at once, without talking to the agent), or a conversation finds the agent stopped | `error`, with the exit status and the last lines of the standard error; `afterStop` runs (never restarted automatically) |
 | `starting` | stop requested | `stopped` once the start ends |
 
 An agent in the `error` state is started again the next time it is needed, except an agent whose runtime is not supported (below).

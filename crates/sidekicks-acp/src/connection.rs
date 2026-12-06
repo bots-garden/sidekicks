@@ -14,7 +14,9 @@ use agent_client_protocol::v1::schema::{
     PromptRequest, RequestPermissionRequest, SessionNotification, TextContent,
 };
 use agent_client_protocol::{AcpAgent, AcpAgentConfig, Agent, Client, LineDirection};
+use futures::FutureExt;
 use futures::channel::oneshot;
+use futures::future::Shared;
 
 use crate::command::AgentCommand;
 use crate::convert;
@@ -44,7 +46,7 @@ pub struct Connection {
     to_agent: ConnectionTo<Agent>,
     info: AgentInfo,
     close: Mutex<Option<oneshot::Sender<()>>>,
-    ended: Mutex<Option<oneshot::Receiver<()>>>,
+    ended: Shared<oneshot::Receiver<()>>,
     ending: Ending,
     waits: Arc<PermissionWaits>,
 }
@@ -68,7 +70,8 @@ impl Connection {
     ) -> Result<Self, AgentError> {
         let (to_agent_tx, to_agent_rx) = oneshot::channel();
         let (close_tx, close_rx) = oneshot::channel::<()>();
-        let (ended_tx, ended_rx) = oneshot::channel();
+        let (ended_tx, ended_rx) = oneshot::channel::<()>();
+        let ended_rx = ended_rx.shared();
         let ending: Ending = Arc::default();
         let waits = Arc::new(PermissionWaits::default());
 
@@ -86,14 +89,14 @@ impl Connection {
 
         let Ok(to_agent) = to_agent_rx.await else {
             // The task ended before connecting: the program did not start.
-            let _ = ended_rx.await;
+            let _ = ended_rx.clone().await;
             return Err(start_error(command, &ending));
         };
         let mut connection = Self {
             to_agent,
             info: convert::agent_info(None),
             close: Mutex::new(Some(close_tx)),
-            ended: Mutex::new(Some(ended_rx)),
+            ended: ended_rx,
             ending,
             waits,
         };
@@ -176,7 +179,7 @@ impl Connection {
     /// [`AgentError::Exited`] when the agent exited with an error status.
     pub async fn close(self) -> Result<(), AgentError> {
         self.wait_for_end().await;
-        match take_ending(&self.ending) {
+        match ending_of(&self.ending) {
             Some(Err(error)) => Err(AgentError::Exited {
                 detail: error.to_string(),
             }),
@@ -194,7 +197,7 @@ impl Connection {
         }
         if is_connection_lost(error) {
             self.wait_for_end().await;
-            let detail = match take_ending(&self.ending) {
+            let detail = match ending_of(&self.ending) {
                 Some(Err(ending)) => describe(&ending),
                 _ => text,
             };
@@ -206,16 +209,43 @@ impl Connection {
         }
         AgentError::Agent { message: text }
     }
+
+    /// A future that resolves when the agent's process or its connection ends, for whatever
+    /// reason: a crash, a process killed from outside, an agent that closed its output, or
+    /// [`close`](Connection::close). It resolves with [`AgentError::Exited`], whose detail is
+    /// the exit status and the last lines of the agent's standard error when the process
+    /// failed. It does not keep the connection alive, and may be asked for several times.
+    ///
+    /// ```no_run
+    /// # async fn watch(agent: &sidekicks_acp::Connection) {
+    /// let ended = agent.ended();
+    /// // … later, in a task of its own:
+    /// let reason = ended.await;
+    /// eprintln!("{reason}"); // The agent stopped: Process exited with exit status: 3: …
+    /// # }
+    /// ```
+    pub fn ended(&self) -> impl Future<Output = AgentError> + Send + 'static {
+        let (ended, ending) = (self.ended.clone(), self.ending.clone());
+        async move {
+            let _ = ended.await;
+            AgentError::Exited {
+                detail: match ending_of(&ending) {
+                    Some(Err(error)) => describe(&error),
+                    _ => ENDED_CLEANLY.to_owned(),
+                },
+            }
+        }
+    }
 }
+
+/// The reason given when the connection ended without an error.
+const ENDED_CLEANLY: &str = "its process ended";
 
 impl Connection {
     /// Lets the background task end (if it has not already) and waits until it has.
     async fn wait_for_end(&self) {
         lock(&self.close).take();
-        let ended = lock(&self.ended).take();
-        if let Some(ended) = ended {
-            let _ = ended.await;
-        }
+        let _ = self.ended.clone().await;
     }
 }
 
@@ -294,12 +324,15 @@ async fn drive(command: AgentCommand, handler: Arc<dyn ClientHandler>, links: Li
     let _ = ended_tx.send(());
 }
 
-fn take_ending(ending: &Ending) -> Option<Result<(), agent_client_protocol::Error>> {
-    ending.lock().unwrap_or_else(PoisonError::into_inner).take()
+fn ending_of(ending: &Ending) -> Option<Result<(), agent_client_protocol::Error>> {
+    ending
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .clone()
 }
 
 fn start_error(command: &AgentCommand, ending: &Ending) -> AgentError {
-    let detail = match take_ending(ending) {
+    let detail = match ending_of(ending) {
         Some(Err(error)) => describe(&error),
         _ => "it ended at once".to_owned(),
     };
