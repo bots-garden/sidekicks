@@ -91,3 +91,7 @@ Two limits to design around, both for the issues that follow:
 - Elicitation uses the standard schema types; the extension mechanism is kept for `_trust/decision` and, later, `org.mini-me/tools` (epic #118).
 - Every handler that needs the user answers from a spawned task.
 - `spikes/acp-probe` stays as the seed of #28 and #39 (its fake agent and scenario move into `sidekicks-testkit`, #28) and is deleted by the last of them. A permission request and `session/cancel` against a real agent are checked in #39.
+
+## Verified with `sidekicks-acp` on the Mac (2026-12-06, #39)
+
+The production client (not the probe) against two demo agents through `sbx env exec -i -w <workspace> <folder> -- <program>`: claude-agent-acp 0.115.0 and mm v2.2.1 — handshake, a streamed turn with a tool call, `session/cancel` mid-answer (`Cancelled`), and, with mm in `yolo: false`, a cancel sent while a permission request was still open: the turn ended `Cancelled` before the late answer to the permission. The demo agents are configured not to ask permissions (Claude `bypassPermissions`, mm `yolo: true`); the interface still has to handle the requests of agents that ask.
