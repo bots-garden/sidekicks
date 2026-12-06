@@ -6,17 +6,15 @@
 use agent_client_protocol::v1::schema::{
     self as acp, ContentBlock, PermissionOptionKind, PlanEntryPriority, PlanEntryStatus,
     RequestPermissionOutcome, RequestPermissionRequest, RequestPermissionResponse,
-    SelectedPermissionOutcome, SessionUpdate, ToolCallStatus,
+    SelectedPermissionOutcome, SessionUpdate,
 };
 
+use crate::tool_convert::{self, tool_kind};
 use crate::types::{
     AgentInfo, PermissionAnswer, PermissionKind, PermissionOption, PermissionRequest, SessionId,
     StopReason,
 };
-use crate::update::{
-    Command, PlanEntry, PlanPriority, PlanStatus, ToolCall, ToolCallUpdate, ToolKind, ToolStatus,
-    Update, Usage,
-};
+use crate::update::{Command, PlanEntry, PlanPriority, PlanStatus, Update, Usage};
 
 pub(crate) fn agent_info(info: Option<acp::Implementation>) -> AgentInfo {
     info.map_or_else(
@@ -60,18 +58,10 @@ pub(crate) fn update(update: SessionUpdate) -> Option<Update> {
     match update {
         SessionUpdate::AgentMessageChunk(chunk) => text(chunk.content).map(Update::Message),
         SessionUpdate::AgentThoughtChunk(chunk) => text(chunk.content).map(Update::Thought),
-        SessionUpdate::ToolCall(call) => Some(Update::ToolCall(ToolCall {
-            id: call.tool_call_id.0.to_string(),
-            title: call.title,
-            kind: tool_kind(call.kind),
-            status: tool_status(call.status),
-        })),
-        SessionUpdate::ToolCallUpdate(call) => Some(Update::ToolCallUpdate(ToolCallUpdate {
-            id: call.tool_call_id.0.to_string(),
-            title: call.fields.title,
-            kind: call.fields.kind.map(tool_kind),
-            status: call.fields.status.map(tool_status),
-        })),
+        SessionUpdate::ToolCall(call) => Some(Update::ToolCall(tool_convert::tool_call(call))),
+        SessionUpdate::ToolCallUpdate(call) => {
+            Some(Update::ToolCallUpdate(tool_convert::tool_call_update(call)))
+        }
         SessionUpdate::Plan(plan) => Some(Update::Plan(
             plan.entries.into_iter().map(plan_entry).collect(),
         )),
@@ -90,32 +80,6 @@ pub(crate) fn update(update: SessionUpdate) -> Option<Update> {
                 .collect(),
         )),
         _ => None,
-    }
-}
-
-fn tool_kind(kind: acp::ToolKind) -> ToolKind {
-    match kind {
-        acp::ToolKind::Read => ToolKind::Read,
-        acp::ToolKind::Edit => ToolKind::Edit,
-        acp::ToolKind::Delete => ToolKind::Delete,
-        acp::ToolKind::Move => ToolKind::Move,
-        acp::ToolKind::Search => ToolKind::Search,
-        acp::ToolKind::Execute => ToolKind::Execute,
-        acp::ToolKind::Think => ToolKind::Think,
-        acp::ToolKind::Fetch => ToolKind::Fetch,
-        acp::ToolKind::SwitchMode => ToolKind::SwitchMode,
-        // `Other`, and any kind a later version adds.
-        _ => ToolKind::Other,
-    }
-}
-
-fn tool_status(status: ToolCallStatus) -> ToolStatus {
-    match status {
-        ToolCallStatus::InProgress => ToolStatus::InProgress,
-        ToolCallStatus::Completed => ToolStatus::Completed,
-        ToolCallStatus::Failed => ToolStatus::Failed,
-        // `Pending`, and any status a later version adds: not known to be running.
-        _ => ToolStatus::Pending,
     }
 }
 

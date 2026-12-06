@@ -50,13 +50,13 @@ Only adjacent events merge, so the order of everything else is kept: a `message:
 
 ## Messages and their deltas
 
-The message events are built from what an agent streams. `sidekicks-acp` passes each `session/update` on as an `Update` (a message or thought fragment, a tool call and its updates with their kind and status, the plan, the usage, the slash commands); `Message::apply(&update)` adds it to the message being answered and returns the `MessageDelta` to emit:
+The message events are built from what an agent streams. `sidekicks-acp` passes each `session/update` on as an `Update` (a message or thought fragment, a tool call and its updates with their kind, status, input, output, locations and diffs, the plan, the usage, the slash commands); `Message::apply(&update)` adds it to the message being answered and returns the `MessageDelta` to emit:
 
 | Update | Effect on the message | Change in the delta |
 | --- | --- | --- |
 | message or thought fragment | appended to the last part when it is of the same kind, else a new part | the fragment (`Append`) |
 | tool call | a new tool part | the whole part (`Replace`) |
-| tool call update | the tool part of that call changes (a new part when the call was never announced) | the whole part (`Replace`) |
+| tool call update | the tool part of that call changes in place, only in the fields the update gives; a content it gives replaces the output and the diffs (a new part when the call was never announced) | the whole part (`Replace`) |
 | plan | replaces the plan part (a new part the first time) | the whole part (`Replace`) |
 | usage, commands | none: they are `usage:changed` and `commands:changed` | no delta |
 

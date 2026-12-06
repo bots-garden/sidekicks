@@ -23,7 +23,36 @@ pub const CONVERSATION_CSS: &str = css!(
     .sk-part-text { white-space: pre-wrap; }
     .sk-part-thought { font-size: 13px; color: var(--zui-color-muted-foreground); }
     .sk-part-thought-text { white-space: pre-wrap; padding-left: 14px; }
-    .sk-part-tool { font-size: 13px; color: var(--zui-color-muted-foreground); }
+    .sk-tool { min-width: 0; font-size: 13px; border: 1px solid var(--zui-color-border);
+        border-radius: var(--zui-radius-md); background: var(--zui-color-card); }
+    .sk-tool[data-status=failed] { border-color: var(--zui-color-destructive); }
+    .sk-tool-head { flex-direction: row; align-items: center; gap: 8px; padding: 6px 10px;
+        cursor: pointer; }
+    .sk-tool-mark { flex: none; width: 14px; color: var(--zui-color-warning); }
+    .sk-tool-kind { flex: none; font-size: 12px; color: var(--zui-color-muted-foreground); }
+    .sk-tool-title { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap;
+        font-family: var(--zui-type-family-mono); }
+    .sk-tool-status { flex: none; font-size: 12px; color: var(--zui-color-warning); }
+    .sk-tool[data-status=completed] .sk-tool-mark,
+    .sk-tool[data-status=completed] .sk-tool-status { color: var(--zui-color-success); }
+    .sk-tool[data-status=failed] .sk-tool-mark,
+    .sk-tool[data-status=failed] .sk-tool-status { color: var(--zui-color-destructive); }
+    .sk-tool-body { gap: 8px; padding: 0 10px 8px; }
+    .sk-tool-section { gap: 2px; min-width: 0; }
+    .sk-tool-label { font-size: 11px; color: var(--zui-color-muted-foreground); }
+    .sk-tool-pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 6px 8px;
+        border-radius: var(--zui-radius-sm); background: var(--zui-color-muted);
+        font-family: var(--zui-type-family-mono); font-size: 12px; }
+    .sk-tool-diff { padding: 6px 0; overflow-x: auto; border-radius: var(--zui-radius-sm);
+        background: var(--zui-color-muted); }
+    .sk-tool-line { white-space: pre; padding: 0 8px; font-family: var(--zui-type-family-mono);
+        font-size: 12px; }
+    .sk-tool-line[data-change=added] { color: var(--zui-color-success);
+        background: color-mix(in oklab, var(--zui-color-success) 14%, var(--zui-color-muted)); }
+    .sk-tool-line[data-change=removed] { color: var(--zui-color-destructive);
+        background: color-mix(in oklab, var(--zui-color-destructive) 14%, var(--zui-color-muted)); }
+    .sk-tool-note { padding: 0 8px; font-size: 11px; font-style: italic;
+        color: var(--zui-color-muted-foreground); }
     .sk-part-plan { font-size: 13px; white-space: pre-wrap; }
     .sk-message-ending { font-size: 12px; color: var(--zui-color-muted-foreground); }
     .sk-stuck { flex-direction: row; align-items: center; gap: 10px; margin: 0 18px 8px;

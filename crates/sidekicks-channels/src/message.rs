@@ -328,7 +328,7 @@ impl Message {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use sidekicks_acp::{PlanPriority, PlanStatus, ToolCallUpdate, ToolStatus, Usage};
+    use sidekicks_acp::{Diff, PlanPriority, PlanStatus, ToolCallUpdate, ToolStatus, Usage};
 
     fn answer() -> Message {
         Message::new("m1", "general", Role::Agent, "alice")
@@ -381,6 +381,41 @@ mod tests {
                 ..ToolCall::new("t1", "bash: ls")
             })
         );
+    }
+
+    #[test]
+    fn a_tool_call_keeps_its_diffs_until_an_update_replaces_them() {
+        let mut message = answer();
+        let diff = Diff::new("notes.md", Some("a"), "b");
+        message.apply(&Update::ToolCall(ToolCall {
+            input: Some("notes.md".into()),
+            diffs: vec![diff.clone()],
+            ..ToolCall::new("t1", "Edit notes.md")
+        }));
+        message.apply(&Update::ToolCallUpdate(ToolCallUpdate {
+            status: Some(ToolStatus::InProgress),
+            output: Some("first".into()),
+            ..ToolCallUpdate::new("t1")
+        }));
+        let delta = message
+            .apply(&Update::ToolCallUpdate(ToolCallUpdate {
+                status: Some(ToolStatus::Completed),
+                output: Some("first\nsecond".into()),
+                ..ToolCallUpdate::new("t1")
+            }))
+            .unwrap();
+        assert_eq!(delta.index, 0, "the same part, changed in place");
+        let Part::Tool(call) = &message.parts[0] else {
+            panic!("a tool part");
+        };
+        assert_eq!(call.input.as_deref(), Some("notes.md"));
+        assert_eq!(call.output, "first\nsecond");
+        assert_eq!(call.diffs, [diff]);
+        message.apply(&Update::ToolCallUpdate(ToolCallUpdate {
+            diffs: Some(Vec::new()),
+            ..ToolCallUpdate::new("t1")
+        }));
+        assert!(matches!(&message.parts[0], Part::Tool(call) if call.diffs.is_empty()));
     }
 
     #[test]

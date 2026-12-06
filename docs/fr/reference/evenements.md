@@ -50,13 +50,13 @@ Seuls les événements voisins fusionnent : l'ordre de tout le reste est conserv
 
 ## Les messages et leurs deltas
 
-Les événements de message sont construits à partir de ce qu'un agent diffuse. `sidekicks-acp` transmet chaque `session/update` sous la forme d'un `Update` (un fragment de message ou de réflexion, un appel d'outil et ses mises à jour avec leur genre et leur état, le plan, l'usage, les commandes `/`) ; `Message::apply(&update)` l'ajoute au message en cours de réponse et renvoie le `MessageDelta` à émettre :
+Les événements de message sont construits à partir de ce qu'un agent diffuse. `sidekicks-acp` transmet chaque `session/update` sous la forme d'un `Update` (un fragment de message ou de réflexion, un appel d'outil et ses mises à jour avec leur genre, leur état, leur entrée, leur sortie, leurs emplacements et leurs diffs, le plan, l'usage, les commandes `/`) ; `Message::apply(&update)` l'ajoute au message en cours de réponse et renvoie le `MessageDelta` à émettre :
 
 | Update | Effet sur le message | Changement dans le delta |
 | --- | --- | --- |
 | fragment de message ou de réflexion | ajouté à la dernière partie quand elle est du même genre, sinon une nouvelle partie | le fragment (`Append`) |
 | appel d'outil | une nouvelle partie outil | la partie entière (`Replace`) |
-| mise à jour d'un appel d'outil | la partie de cet appel change (une nouvelle partie quand l'appel n'a jamais été annoncé) | la partie entière (`Replace`) |
+| mise à jour d'un appel d'outil | la partie de cet appel change sur place, seulement dans les champs que donne la mise à jour ; un contenu donné remplace la sortie et les diffs (une nouvelle partie quand l'appel n'a jamais été annoncé) | la partie entière (`Replace`) |
 | plan | remplace la partie plan (une nouvelle partie la première fois) | la partie entière (`Replace`) |
 | usage, commandes | aucun : ce sont `usage:changed` et `commands:changed` | pas de delta |
 

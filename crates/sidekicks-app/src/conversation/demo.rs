@@ -5,7 +5,9 @@
 //! channels reach real agents (#68). The application starts it with `SIDEKICKS_DEMO=1`.
 //!
 //! Each answer reports the use of the agent's context window ([`usage`]), growing from one turn
-//! to the next, so the gauge of the conversation can be seen.
+//! to the next, so the gauge of the conversation can be seen. Before its text, each answer runs
+//! two tools, so their cards can be seen: an edit of `notes.md` with its diff ([`edit_call`]),
+//! then the tests, whose long output ([`TEST_OUTPUT_LINES`] lines) is folded ([`test_call`]).
 //!
 //! A message containing `loop` gets tool calls that keep failing instead, until Stop: the
 //! stuck-agent banner shows after three of them.
@@ -14,7 +16,9 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
-use sidekicks_acp::{StopReason, ToolCall, ToolCallUpdate, ToolStatus, Update, Usage};
+use sidekicks_acp::{
+    Diff, StopReason, ToolCall, ToolCallUpdate, ToolKind, ToolStatus, Update, Usage,
+};
 use sidekicks_agents::Spawn;
 use sidekicks_channels::ChannelEvent;
 use sidekicks_events::Emitter;
@@ -119,13 +123,98 @@ fn pace() -> Duration {
     Duration::from_micros(1_000_000 / CHUNKS_PER_SECOND)
 }
 
-/// Writes a short thought, reports `usage`, then writes `answer` chunk by chunk, then ends the
-/// turn.
+/// How many lines the demonstration's test run writes: enough for its card to be folded.
+pub const TEST_OUTPUT_LINES: usize = 40;
+
+/// The edit the demonstration agent makes to `notes.md`, step by step: announced (pending),
+/// running with its diff, then completed.
+///
+/// ```
+/// use sidekicks_app::conversation::{ToolKind, ToolStatus, Update};
+/// use sidekicks_app::conversation::demo::edit_call;
+///
+/// let steps = edit_call();
+/// assert!(matches!(&steps[0], Update::ToolCall(call) if call.kind == ToolKind::Edit));
+/// assert!(matches!(&steps[1], Update::ToolCallUpdate(update) if update.diffs.is_some()));
+/// assert!(matches!(&steps[2], Update::ToolCallUpdate(update)
+///     if update.status == Some(ToolStatus::Completed)));
+/// ```
+#[must_use]
+pub fn edit_call() -> Vec<Update> {
+    let old = "# Notes\n\n- read the code\n- write the tests\n- ship it\n";
+    let new =
+        "# Notes\n\n- read the code\n- write the tests first\n- run `make check`\n- ship it\n";
+    vec![
+        Update::ToolCall(ToolCall {
+            kind: ToolKind::Edit,
+            input: Some("notes.md".into()),
+            locations: vec!["notes.md".into()],
+            ..ToolCall::new("demo-edit", "Edit notes.md")
+        }),
+        Update::ToolCallUpdate(ToolCallUpdate {
+            status: Some(ToolStatus::InProgress),
+            diffs: Some(vec![Diff::new("notes.md", Some(old), new)]),
+            ..ToolCallUpdate::new("demo-edit")
+        }),
+        Update::ToolCallUpdate(ToolCallUpdate {
+            status: Some(ToolStatus::Completed),
+            ..ToolCallUpdate::new("demo-edit")
+        }),
+    ]
+}
+
+/// The test run of the demonstration agent, step by step: announced, running with the first
+/// lines of its output, then completed with all [`TEST_OUTPUT_LINES`] lines.
+///
+/// ```
+/// use sidekicks_app::conversation::Update;
+/// use sidekicks_app::conversation::demo::{TEST_OUTPUT_LINES, test_call};
+///
+/// let steps = test_call();
+/// let Some(Update::ToolCallUpdate(last)) = steps.last() else { panic!() };
+/// assert_eq!(last.output.as_deref().unwrap().lines().count(), TEST_OUTPUT_LINES);
+/// ```
+#[must_use]
+pub fn test_call() -> Vec<Update> {
+    let lines: Vec<String> = (1..TEST_OUTPUT_LINES)
+        .map(|n| format!("test conversation::case_{n:02} ... ok"))
+        .chain([format!(
+            "test result: ok. {} passed; 0 failed",
+            TEST_OUTPUT_LINES - 1
+        )])
+        .collect();
+    vec![
+        Update::ToolCall(ToolCall {
+            kind: ToolKind::Execute,
+            input: Some("cargo test --workspace".into()),
+            ..ToolCall::new("demo-test", "Run the tests")
+        }),
+        Update::ToolCallUpdate(ToolCallUpdate {
+            status: Some(ToolStatus::InProgress),
+            output: Some(lines[..3].join("\n")),
+            ..ToolCallUpdate::new("demo-test")
+        }),
+        Update::ToolCallUpdate(ToolCallUpdate {
+            status: Some(ToolStatus::Completed),
+            output: Some(lines.join("\n")),
+            ..ToolCallUpdate::new("demo-test")
+        }),
+    ]
+}
+
+/// Writes a short thought, reports `usage`, runs the two tools of the demonstration, then writes
+/// `answer` chunk by chunk, then ends the turn.
 async fn stream(turn: Turn, answer: &str, usage: Usage) {
     if !turn.update(&Update::Thought("Let me look at the folder.".into()))
         || !turn.update(&Update::Usage(usage))
     {
         return;
+    }
+    for step in edit_call().into_iter().chain(test_call()) {
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        if !turn.update(&step) {
+            return;
+        }
     }
     let mut rest = answer;
     while !rest.is_empty() {
@@ -199,6 +288,31 @@ mod tests {
             .filter(|event| matches!(event, ChannelEvent::MessageDelta(_)))
             .count();
         assert!(deltas > ANSWER.len() / CHUNK, "{deltas} chunks");
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn the_demo_answer_holds_an_edit_and_a_long_test_run() {
+        let events = Arc::new(Recorder::new());
+        let service = demo(events.clone(), spawn());
+        service.send("general", "Hello");
+        tokio::time::sleep(Duration::from_secs(10)).await;
+        let answer = last_answer(&events).expect("an answer");
+        let calls: Vec<&ToolCall> = answer
+            .parts
+            .iter()
+            .filter_map(|part| match part {
+                Part::Tool(call) => Some(call),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(calls.len(), 2, "one part per call, updated in place");
+        assert_eq!(calls[0].diffs.len(), 1);
+        assert_eq!(calls[1].output.lines().count(), TEST_OUTPUT_LINES);
+        assert!(
+            calls
+                .iter()
+                .all(|call| call.status == ToolStatus::Completed)
+        );
     }
 
     #[tokio::test(start_paused = true)]
