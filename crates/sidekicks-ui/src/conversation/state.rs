@@ -4,7 +4,7 @@
 
 use std::collections::HashMap;
 
-use sidekicks_app::conversation::{ChannelEvent, Message, Role, TurnChanged};
+use sidekicks_app::conversation::{ChannelEvent, Message, Role, TurnChanged, Usage};
 use zgui::prelude::*;
 use zgui::reactive::{LocalStorage, StoredValue};
 
@@ -22,6 +22,7 @@ pub struct ConversationState {
     ids: RwSignal<Vec<String>>,
     messages: StoredValue<HashMap<String, RwSignal<Message>>, LocalStorage>,
     turn: RwSignal<TurnChanged>,
+    usage: RwSignal<HashMap<String, Usage>>,
     revision: RwSignal<u64>,
 }
 
@@ -34,6 +35,7 @@ impl ConversationState {
             ids: RwSignal::new(Vec::new()),
             messages: StoredValue::new_local(HashMap::new()),
             turn: RwSignal::new(TurnChanged::idle(channel)),
+            usage: RwSignal::new(HashMap::new()),
             revision: RwSignal::new(0),
         }
     }
@@ -63,7 +65,14 @@ impl ConversationState {
                     self.turn.set(turn);
                     true
                 }
-                // Usage is shown by the gauge (#62); other channels are not this one.
+                ChannelEvent::UsageChanged(changed) if changed.channel == channel => {
+                    // The gauge follows it; the list of messages does not move.
+                    self.usage.update(|usage| {
+                        usage.insert(changed.agent, changed.usage);
+                    });
+                    false
+                }
+                // Other channels are not this one.
                 _ => false,
             };
         }
@@ -96,6 +105,12 @@ impl ConversationState {
     #[must_use]
     pub fn turn(&self) -> TurnChanged {
         self.turn.get()
+    }
+
+    /// The context window use `agent` reported last in this channel, if any (tracked).
+    #[must_use]
+    pub fn usage(&self, agent: &str) -> Option<Usage> {
+        self.usage.with(|usage| usage.get(agent).copied())
     }
 
     /// Subscribes the calling closure to every batch that changed anything: what the list

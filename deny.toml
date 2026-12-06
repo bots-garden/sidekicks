@@ -72,6 +72,7 @@ allow-registry = ["https://github.com/rust-lang/crates.io-index"]
 # zgui (and later its editor and terminal) come from git (ADR 0002).
 allow-git = [
     "https://github.com/zortax/zgui",
-    # The Settings editor (#36).
+    # The Settings editor (#36) and the code blocks of answers (#59), on the same zgui source
+    # (ADR 0002 decision 1).
     "https://github.com/zortax/zgui-editor",
 ]

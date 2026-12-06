@@ -10,12 +10,14 @@
 //!   `config:changed`.
 //! - [`conversation`]: what the conversation view calls (send, stop, the earlier messages) and
 //!   the channel events it shows.
+//! - [`links`]: where a link of an answer leads, and opening a site in the system browser.
 //!
 //! Go reference: `internal/app`.
 
 pub mod agents;
 pub mod config;
 pub mod conversation;
+pub mod links;
 
 /// The event bus, for the interface: it drains an [`events::EventReceiver`] without depending on
 /// a domain crate directly (ADR 0007, decision 5).

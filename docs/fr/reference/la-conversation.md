@@ -1,6 +1,6 @@
 # Référence : la conversation
 
-Le centre de la fenêtre quand une conversation est ouverte : ses messages, la ligne qui dit qui répond, le bandeau d'un agent qui tourne en rond, et la zone de saisie. Les décisions sont l'ADR 0008 ; le code est `sidekicks_ui::conversation` (la vue) et `sidekicks_app::conversation` (les services qu'elle appelle). Référence Go : `ConversationPanel.svelte`, `Composer.svelte`, `MessageView.svelte`.
+Le centre de la fenêtre quand une conversation est ouverte : ses messages, la ligne qui dit qui répond, la jauge du contexte, le bandeau d'un agent qui tourne en rond, et la zone de saisie. Les décisions sont l'ADR 0008 ; le code est `sidekicks_ui::conversation` (la vue) et `sidekicks_app::conversation` (les services qu'elle appelle). Référence Go : `ConversationPanel.svelte`, `Composer.svelte`, `MessageView.svelte`.
 
 ## Ce qui est affiché
 
@@ -11,8 +11,26 @@ Le centre de la fenêtre quand une conversation est ouverte : ses messages, la l
 | Les parties | Le texte ; le raisonnement de l'agent, replié sous « Réflexion » ; un appel d'outil sur une ligne (titre et état : en attente, en cours, terminé, échoué ; les cartes arrivent avec #60) ; un plan, une étape par ligne (✓ fait, ⏵ en cours, ○ à faire). |
 | La ligne de fin | « Réponse arrêtée. », « Réponse coupée : l'agent a atteint sa limite de longueur. », « Réponse coupée : l'agent a atteint son nombre maximal d'étapes. », « L'agent a refusé de répondre. », « La réponse s'est terminée sur une erreur : … » (les mots de l'agent), ou, sous un message de la personne abandonné par Arrêter, « Message non envoyé (réponse arrêtée). ». Rien pour une réponse simplement terminée. |
 | La ligne du tour | « alice répond… · 2 en attente » avec une roue, pendant un tour ; annoncée comme un statut. |
+| La jauge du contexte | À droite de la ligne du tour : « contexte : 27 % (53k / 200k) » et une barre, la part de la fenêtre de contexte de l'agent (sa mémoire de conversation) déjà utilisée, puis les jetons utilisés et la taille de la fenêtre (`k` milliers, `M` millions). C'est la jauge de l'agent qui répond, ou de l'agent de la conversation entre deux réponses ; elle suit chaque `usage:changed` de cet agent dans ce canal. Cachée tant que l'agent n'a pas indiqué son usage, et chaque fois que la taille qu'il indique vaut 0 (inconnue). Pour un lecteur d'écran, c'est un indicateur de progression nommé « Contexte de alice », dont la valeur est le même texte et la description « Part de la mémoire de conversation de l'agent déjà utilisée ». |
 | Le bandeau « tourne en rond » | « alice tourne en rond : 3 outils ont échoué d'affilée. » avec un bouton « ■ Arrêter alice », tant que la réponse en cours se termine par 3 appels d'outil échoués d'affilée ou plus ; annoncé comme une alerte. |
 | La conversation vide | « Écrivez votre premier message à alice. » |
+
+## Le Markdown des réponses
+
+Le texte d'un agent est du Markdown, dessiné au fil de l'eau (`sidekicks_ui::markdown`, construit sur `pulldown-cmark` : zgui n'a pas de composant Markdown, ADR 0002 décision 3). Le texte de la personne est affiché tel qu'écrit.
+
+| Markdown | Dessiné comme |
+| --- | --- |
+| Titres, paragraphes, **gras**, *italique*, ~~barré~~, `code` | CommonMark. |
+| Listes, listes numérotées, listes de tâches (`- [x]`) | Puces ou numéros ; ☑ et ☐ pour les tâches. |
+| Tableaux | Une grille avec une ligne d'en-tête ; un tableau large défile de côté. |
+| Citations, filets | Une barre à gauche ; une ligne. |
+| Blocs de code | Un cadre avec le langage au-dessus du code, en police à chasse fixe, lignes conservées (une longue ligne défile de côté). Une clôture pas encore fermée, pendant que la réponse s'écrit, est déjà un bloc de code, jusqu'à la fin du texte. |
+| Couleurs du code | Go, Bash (`sh`, `shell`, `zsh`), YAML (`yml`), JSON, TypeScript (`ts`), JavaScript (`js`), Python (`py`), Rust (`rs`), Markdown (`md`) et TOML sont colorés, en clair et en sombre, avec les couleurs du thème : mots-clés, chaînes, commentaires (en italique), nombres et constantes, fonctions, types, propriétés. Les grammaires sont dans l'application : rien n'est téléchargé. Un bloc est d'abord en texte simple et se colore une fois sa clôture fermée et sa grammaire prête (coloration faite hors du fil de l'interface avec tree-sitter) ; un bloc encore en cours d'écriture, ou dans un autre langage, reste en texte simple. |
+| HTML brut (`<b>`, `<script>`…) | Affiché comme du texte, jamais interprété. |
+| Liens | Soulignés ; un clic, ou Entrée, le suit : un site (`https:`, `http:`, `mailto:`) s'ouvre dans le navigateur du système ; un fichier de l'agent (un chemin, relatif ou absolu, ou une URL `file:`) est pour le panneau à côté de la conversation, qui arrive avec #81 (rien ne se passe d'ici là) ; un titre du texte (`#…`) et les autres schémas ne font rien. |
+
+Le texte est relu quand il change, au plus une fois par image ; les blocs déjà écrits gardent leurs éléments, et seul le bloc en cours d'écriture est reconstruit. Mesuré dans le sandbox (Linux arm64, compilation release, 2026-12-06) avec la réponse de démonstration répétée quatre fois (2 784 octets, 928 fragments) à 500 fragments par seconde, une image tous les 1/60 s : 116 images, moyenne 0,10 ms, p99 0,23 ms, max 0,24 ms par image pour l'analyse, la reconstruction du bloc et le vidage (la mise en page et le dessin ne sont pas dans le kit de test sans écran ; la vérification sur le Mac les couvre). Pour relancer : `cargo test -p sidekicks-ui --release --test markdown -- --ignored --nocapture`.
 
 ## La zone de saisie
 
@@ -42,8 +60,8 @@ La vue écoute les événements du canal par le pont du bus (`drain_events`), qu
 | `stop(channel)` | La réponse se termine comme annulée ; les messages en attente sont marqués non envoyés. |
 | `prompts(channel)` | Les messages de la personne dans le canal, du plus ancien au plus récent, sans répétition consécutive : ce que ↑ ramène. |
 
-La vue apprend ensuite tout par `message:updated`, `message:delta` et `turn:changed` (voir [les événements](evenements.md)).
+La vue apprend ensuite tout par `message:updated`, `message:delta`, `turn:changed` et `usage:changed` (voir [les événements](evenements.md)).
 
 ## Ce qui est branché aujourd'hui
 
-Tant que les canaux ne joignent pas de vrais agents (#68), la seule implémentation est `ScriptedConversations` : un agent par canal, la file et l'arrêt de l'ADR 0008, la réponse écrite par un script. Les tests de la vue l'utilisent, de même que l'agent de démonstration : `SIDEKICKS_DEMO=1 cargo run` ouvre une conversation avec un agent nommé `demo` qui envoie une réponse Markdown fixe à 500 fragments par seconde ; un message qui contient `loop` lui fait appeler un outil qui échoue sans cesse, jusqu'à Arrêter.
+Tant que les canaux ne joignent pas de vrais agents (#68), la seule implémentation est `ScriptedConversations` : un agent par canal, la file et l'arrêt de l'ADR 0008, la réponse écrite par un script. Les tests de la vue l'utilisent, de même que l'agent de démonstration : `SIDEKICKS_DEMO=1 cargo run` ouvre une conversation avec un agent nommé `demo` qui envoie une réponse Markdown fixe à 500 fragments par seconde et indique un usage du contexte qui grandit à chaque réponse (18 000 jetons sur 200 000, puis 12 000 de plus à chaque fois) ; un message qui contient `loop` lui fait appeler un outil qui échoue sans cesse, jusqu'à Arrêter.
