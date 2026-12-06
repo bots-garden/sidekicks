@@ -99,10 +99,50 @@ texts! {
     ToolDone => ("done", "terminé"),
     /// A tool call that failed.
     ToolFailed => ("failed", "échoué"),
+    /// The header of a tool call card (its accessible name): its kind, its title, its status.
+    ToolCardLabel => ("{kind}: {title} — {status}", "{kind} : {title} — {status}"),
+    /// A tool call that reads files or data.
+    ToolKindRead => ("Read", "Lecture"),
+    /// A tool call that changes files.
+    ToolKindEdit => ("Edit", "Modification"),
+    /// A tool call that removes files or data.
+    ToolKindDelete => ("Delete", "Suppression"),
+    /// A tool call that moves or renames files.
+    ToolKindMove => ("Move", "Déplacement"),
+    /// A tool call that searches.
+    ToolKindSearch => ("Search", "Recherche"),
+    /// A tool call that runs a command.
+    ToolKindExecute => ("Command", "Commande"),
+    /// A tool call the agent uses to reason or plan.
+    ToolKindThink => ("Reasoning", "Réflexion"),
+    /// A tool call that fetches something from the network.
+    ToolKindFetch => ("Web", "Web"),
+    /// A tool call that switches the session's mode.
+    ToolKindSwitchMode => ("Mode", "Mode"),
+    /// Any other tool call.
+    ToolKindOther => ("Tool", "Outil"),
+    /// The title of what a tool was given, in its card.
+    ToolInput => ("Input", "Entrée"),
+    /// The title of what a tool gave back, in its card.
+    ToolOutput => ("Output", "Sortie"),
+    /// The title of a change to an existing file, in a tool call card.
+    ToolChange => ("Change — {path}", "Modification — {path}"),
+    /// The title of a file a tool creates, in a tool call card.
+    ToolNewFile => ("New file — {path}", "Nouveau fichier — {path}"),
+    /// Unchanged lines of a file left out of a diff.
+    ToolSkippedLines => ("⋯ {count} unchanged lines", "⋯ {count} lignes inchangées"),
+    /// The end of an output or a diff too long to be shown whole.
+    ToolCut => ("… {count} more lines not shown", "… {count} lignes de plus non affichées"),
     /// The turn line: an agent writes its answer.
     TurnAnswering => ("{agent} is answering…", "{agent} répond…"),
     /// The turn line: messages of the person waiting for the turn to end.
     TurnWaiting => ("{count} waiting", "{count} en attente"),
+    /// The context usage gauge: the share of the agent's context window in use, and the tokens.
+    Usage => ("context: {percent} % ({used} / {size})", "contexte : {percent} % ({used} / {size})"),
+    /// The context usage gauge (its accessible name).
+    UsageLabel => ("Context of {agent}", "Contexte de {agent}"),
+    /// What the context usage gauge measures (its accessible description).
+    UsageHint => ("Share of the agent's conversation memory already used", "Part de la mémoire de conversation de l'agent déjà utilisée"),
     /// The banner of an agent whose last tool calls all failed.
     Stuck => ("{agent} is going in circles: {count} tools failed in a row.", "{agent} tourne en rond : {count} outils ont échoué d'affilée."),
     /// The button of that banner.

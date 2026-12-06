@@ -4,6 +4,10 @@
 //!
 //! Go reference: `internal/acp/session.go` (`Update`, `ToolCall`, `PlanEntry`, `Usage`).
 
+use std::path::PathBuf;
+
+use crate::diff::Diff;
+
 /// Something the agent reports during a turn (`session/update`). Kinds Sidekicks does not use
 /// yet (modes, configuration options, session information…) are not passed on.
 ///
@@ -135,6 +139,15 @@ pub struct ToolCall {
     pub kind: ToolKind,
     /// Where it is.
     pub status: ToolStatus,
+    /// What the tool was given, as a person reads it (the command, the file, the address…);
+    /// `None` when the agent did not say.
+    pub input: Option<String>,
+    /// What the tool gave back, as text; empty while there is none.
+    pub output: String,
+    /// The files the call reads or changes.
+    pub locations: Vec<PathBuf>,
+    /// The changes it makes, or proposes, to files.
+    pub diffs: Vec<Diff>,
 }
 
 impl ToolCall {
@@ -151,10 +164,15 @@ impl ToolCall {
             title: title.into(),
             kind: ToolKind::default(),
             status: ToolStatus::default(),
+            input: None,
+            output: String::new(),
+            locations: Vec::new(),
+            diffs: Vec::new(),
         }
     }
 
-    /// Takes in the fields `update` gives; the others stay as they were.
+    /// Takes in the fields `update` gives; the others stay as they were. The output, the
+    /// locations and the diffs it gives replace the former ones whole, as the protocol says.
     ///
     /// ```
     /// use sidekicks_acp::{ToolCall, ToolCallUpdate};
@@ -172,6 +190,18 @@ impl ToolCall {
         }
         if let Some(status) = update.status {
             self.status = status;
+        }
+        if let Some(input) = &update.input {
+            self.input = Some(input.clone());
+        }
+        if let Some(output) = &update.output {
+            self.output.clone_from(output);
+        }
+        if let Some(locations) = &update.locations {
+            self.locations.clone_from(locations);
+        }
+        if let Some(diffs) = &update.diffs {
+            self.diffs.clone_from(diffs);
         }
     }
 }
@@ -195,6 +225,14 @@ pub struct ToolCallUpdate {
     pub kind: Option<ToolKind>,
     /// Its new status.
     pub status: Option<ToolStatus>,
+    /// Its new input.
+    pub input: Option<String>,
+    /// Its whole output so far.
+    pub output: Option<String>,
+    /// Its new locations.
+    pub locations: Option<Vec<PathBuf>>,
+    /// Its new diffs.
+    pub diffs: Option<Vec<Diff>>,
 }
 
 impl ToolCallUpdate {

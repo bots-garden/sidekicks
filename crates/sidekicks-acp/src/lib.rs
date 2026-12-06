@@ -37,13 +37,16 @@
 mod command;
 mod connection;
 mod convert;
+mod diff;
 mod error;
+mod tool_convert;
 mod types;
 mod update;
 mod waits;
 
 pub use command::AgentCommand;
 pub use connection::{Connection, Task};
+pub use diff::{ALIGN_LIMIT, Diff, DiffLine, LineChange};
 pub use error::AgentError;
 pub use types::{
     AgentInfo, ClientHandler, PendingAnswer, PermissionAnswer, PermissionKind, PermissionOption,

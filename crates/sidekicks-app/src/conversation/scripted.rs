@@ -7,7 +7,7 @@ use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use sidekicks_acp::{StopReason, Update};
-use sidekicks_channels::{ChannelEvent, Message, Part, Role, TurnChanged};
+use sidekicks_channels::{ChannelEvent, Message, Part, Role, TurnChanged, UsageChanged};
 use sidekicks_events::Emitter;
 
 use super::Conversations;
@@ -192,15 +192,21 @@ impl Turn {
         &self.channel
     }
 
-    /// Adds what the agent reported to the answer; `false` once the turn is over, when the
-    /// script should stop writing.
+    /// Adds what the agent reported to the answer (a usage is emitted as `usage:changed`);
+    /// `false` once the turn is over, when the script should stop writing.
     #[must_use]
     pub fn update(&self, update: &Update) -> bool {
         let mut state = self.shared.lock();
         let Some(answer) = self.answer(&mut state) else {
             return false;
         };
-        if let Some(delta) = answer.apply(update) {
+        if let Update::Usage(usage) = update {
+            self.shared.emit(ChannelEvent::UsageChanged(UsageChanged {
+                channel: self.channel.clone(),
+                agent: answer.agent.clone(),
+                usage: *usage,
+            }));
+        } else if let Some(delta) = answer.apply(update) {
             self.shared.emit(ChannelEvent::MessageDelta(delta));
         }
         true
@@ -356,6 +362,30 @@ mod tests {
         assert_eq!(cancelled, [Role::Agent, Role::User]);
         assert_eq!(turns_of(&all).last(), Some(&(false, 0)));
         assert_eq!(turns.lock().unwrap().len(), 0, "nothing else is answered");
+    }
+
+    #[test]
+    fn a_usage_is_emitted_as_usage_changed() {
+        let (service, events, turns) = service();
+        service.send("general", "Hello");
+        let turn = turns.lock().unwrap().remove(0);
+        let usage = sidekicks_acp::Usage {
+            used: 53_000,
+            size: 200_000,
+        };
+        assert!(turn.update(&Update::Usage(usage)));
+        let reported = events.all().into_iter().find_map(|event| match event {
+            ChannelEvent::UsageChanged(changed) => Some(changed),
+            _ => None,
+        });
+        assert_eq!(
+            reported,
+            Some(UsageChanged {
+                channel: "general".into(),
+                agent: "alice".into(),
+                usage,
+            })
+        );
     }
 
     #[test]

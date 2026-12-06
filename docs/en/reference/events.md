@@ -40,7 +40,7 @@ The names are those of the Go application.
 | `turn:changed` | channel, busy, the agent answering, how many messages of the person wait | `sidekicks-channels` (`ChannelEvent::TurnChanged`, `TurnChanged`) | same channel: the last state wins |
 | `message:updated` | the whole message: id, channel, agent, role (user, agent, system), parts, done, queued, stop reason (on a message of the person, `Cancelled` = never sent), error | `sidekicks-channels` (`ChannelEvent::MessageUpdated`, `Message`) | same message: the last version wins |
 | `message:delta` | channel, message id, part index, part kind (text, thought, tool, plan), change: text appended or whole part replaced | `sidekicks-channels` (`ChannelEvent::MessageDelta`, `MessageDelta`) | same part of the same message: appended text is appended, a replaced part wins (text appended after it is added to it) |
-| `usage:changed` | channel, agent, usage (tokens used, window size; 0 when unknown) | `sidekicks-channels` (`ChannelEvent::UsageChanged`, `UsageChanged`) | same agent in the same channel: the last usage wins |
+| `usage:changed` | channel, agent, usage (tokens used, window size; 0 when unknown) | `sidekicks-channels` (`ChannelEvent::UsageChanged`, `UsageChanged`) | same agent in the same channel: the last usage wins; the conversation's context gauge follows it ([the conversation](the-conversation.md)) |
 | `permission:requested` | the request: id (`p-1`…), channel, agent, message it goes under, tool call (id, title, kind, raw input, locations), options in the order to show them, refusals already given in the turn | `sidekicks-channels` (`ChannelEvent::PermissionRequested`, `Permission`) | never |
 | `permission:resolved` | id, channel, agent, outcome (the option chosen and its kind, or cancelled), refusals in the turn | `sidekicks-channels` (`ChannelEvent::PermissionResolved`, `PermissionResolved`) | never |
 | `form:requested`, `form:resolved` | a form; its id | issue #43 | never (planned) |
@@ -50,13 +50,13 @@ Only adjacent events merge, so the order of everything else is kept: a `message:
 
 ## Messages and their deltas
 
-The message events are built from what an agent streams. `sidekicks-acp` passes each `session/update` on as an `Update` (a message or thought fragment, a tool call and its updates with their kind and status, the plan, the usage, the slash commands); `Message::apply(&update)` adds it to the message being answered and returns the `MessageDelta` to emit:
+The message events are built from what an agent streams. `sidekicks-acp` passes each `session/update` on as an `Update` (a message or thought fragment, a tool call and its updates with their kind, status, input, output, locations and diffs, the plan, the usage, the slash commands); `Message::apply(&update)` adds it to the message being answered and returns the `MessageDelta` to emit:
 
 | Update | Effect on the message | Change in the delta |
 | --- | --- | --- |
 | message or thought fragment | appended to the last part when it is of the same kind, else a new part | the fragment (`Append`) |
 | tool call | a new tool part | the whole part (`Replace`) |
-| tool call update | the tool part of that call changes (a new part when the call was never announced) | the whole part (`Replace`) |
+| tool call update | the tool part of that call changes in place, only in the fields the update gives; a content it gives replaces the output and the diffs (a new part when the call was never announced) | the whole part (`Replace`) |
 | plan | replaces the plan part (a new part the first time) | the whole part (`Replace`) |
 | usage, commands | none: they are `usage:changed` and `commands:changed` | no delta |
 

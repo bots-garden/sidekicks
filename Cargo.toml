@@ -50,6 +50,8 @@ serde = { version = "1", features = ["derive"] }
 # unmaintained, RUSTSEC-2024-0449): safe Rust, typed and untyped reading with positions.
 serde-saphyr = { version = "2.2", default-features = false, features = ["deserialize"] }
 serde_json = "1"
+# Markdown of the answers (ADR 0002, decision 3; #58): the parser only, no HTML output.
+pulldown-cmark = { version = "0.13", default-features = false }
 tokio = { version = "1", default-features = false }
 # zgui from its git source with no `rev` (ADR 0002): zgui-editor and zgui-terminal depend on the
 # same source, and a second one would link two copies. Cargo.lock pins the revision; a bump is
@@ -58,8 +60,14 @@ zgui = { git = "https://github.com/zortax/zgui" }
 zgui-ui = { git = "https://github.com/zortax/zgui" }
 zgui-ui-tokens = { git = "https://github.com/zortax/zgui" }
 zgui-testkit-view = { git = "https://github.com/zortax/zgui" }
-# The code editor of the Settings panel (#36), git only, on the same zgui source (ADR 0002).
-zgui-editor = { git = "https://github.com/zortax/zgui-editor", features = ["lang-yaml"] }
+# The code editor, git only, on the same zgui source (ADR 0002 decision 1): the YAML editor of
+# the Settings panel (#36), and its one-shot tree-sitter highlighter for the code blocks of
+# answers (#59), with the grammars it bundles; Go, JavaScript and TypeScript are registered from
+# their own grammar crates.
+zgui-editor = { git = "https://github.com/zortax/zgui-editor", features = ["lang-rust", "lang-toml", "lang-markdown", "lang-python", "lang-yaml", "lang-json", "lang-bash"] }
+tree-sitter-go = "0.25"
+tree-sitter-javascript = "0.25"
+tree-sitter-typescript = "0.23"
 # Lossless YAML tree of the configuration: positions of the problems now, comment-keeping edits
 # in #35 (ADR 0004). Young (0.x): a bump is its own change.
 yaml-edit = "0.3"
