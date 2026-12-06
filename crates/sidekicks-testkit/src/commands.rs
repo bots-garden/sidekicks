@@ -66,9 +66,7 @@ impl FakeCommands {
             "#!/bin/sh\necho \"{name} $*\" >> '{}'\n{body}\n",
             log.display()
         );
-        let path = self.folder.join(name);
-        std::fs::write(&path, script).expect("a fake script");
-        make_executable(&path);
+        place_script(&self.folder, name, &script);
         self
     }
 
@@ -103,14 +101,30 @@ impl Drop for FakeCommands {
     }
 }
 
-#[cfg(unix)]
-fn make_executable(path: &Path) {
-    use std::os::unix::fs::PermissionsExt;
-    std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755)).expect("chmod");
+/// Writes the executable `<folder>/<name>` without this process ever holding it open for
+/// writing.
+///
+/// A test that writes a script and runs it races every other test thread that forks at the same
+/// moment: the forked child inherits the open write descriptor until it execs, and running the
+/// script then fails with "Text file busy" (`ETXTBSY`). So the text goes to a draft file, and a
+/// child process (`install`) copies it into place: only that child ever opens the executable
+/// for writing, and no test thread can fork it.
+fn place_script(folder: &Path, name: &str, script: &str) {
+    let draft = folder.join(format!(".{name}.draft"));
+    std::fs::write(&draft, script).expect("a fake script");
+    let status = std::process::Command::new("install")
+        .arg("-m")
+        .arg("0755")
+        .arg(&draft)
+        .arg(folder.join(name))
+        .status()
+        .expect("`install` runs");
+    assert!(
+        status.success(),
+        "`install` could not place the fake `{name}`"
+    );
+    let _ = std::fs::remove_file(draft);
 }
-
-#[cfg(not(unix))]
-fn make_executable(_path: &Path) {}
 
 #[cfg(test)]
 mod tests {
