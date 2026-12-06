@@ -82,7 +82,9 @@ pub fn trailing_failures(parts: &[Part]) -> usize {
 }
 
 /// The line under a finished message: how the answer ended, or that a queued message was
-/// never sent. `None` for an answer that simply ended, and while it streams.
+/// never sent. `None` for an answer that simply ended, and while it streams. An answer that
+/// ended with an error says so; the error itself is shown below in plain words
+/// ([`ErrorText`](crate::errors::ErrorText)).
 ///
 /// ```
 /// use sidekicks_app::conversation::{Message, Role, StopReason};
@@ -92,19 +94,19 @@ pub fn trailing_failures(parts: &[Part]) -> usize {
 /// let mut answer = Message::new("m1", "general", Role::Agent, "alice");
 /// answer.done = true;
 /// answer.stop_reason = Some(StopReason::MaxTokens);
-/// assert_eq!(ending(&answer), Some((Text::StopMaxTokens, None)));
+/// assert_eq!(ending(&answer), Some(Text::StopMaxTokens));
 /// ```
 #[must_use]
-pub fn ending(message: &Message) -> Option<(Text, Option<String>)> {
+pub fn ending(message: &Message) -> Option<Text> {
     if !message.done {
         return None;
     }
     if message.role == Role::User {
         return (message.stop_reason == Some(StopReason::Cancelled))
-            .then_some((Text::MessageNotSent, None));
+            .then_some(Text::MessageNotSent);
     }
-    if let Some(error) = &message.error {
-        return Some((Text::MessageError, Some(error.clone())));
+    if message.error.is_some() {
+        return Some(Text::MessageError);
     }
     let text = match message.stop_reason? {
         StopReason::EndTurn => return None,
@@ -113,7 +115,7 @@ pub fn ending(message: &Message) -> Option<(Text, Option<String>)> {
         StopReason::MaxTurnRequests => Text::StopMaxTurnRequests,
         StopReason::Refusal => Text::StopRefusal,
     };
-    Some((text, None))
+    Some(text)
 }
 
 /// The word for a tool call's status.
@@ -167,15 +169,12 @@ mod tests {
         dropped.done = true;
         assert_eq!(ending(&dropped), None);
         dropped.stop_reason = Some(StopReason::Cancelled);
-        assert_eq!(ending(&dropped), Some((Text::MessageNotSent, None)));
+        assert_eq!(ending(&dropped), Some(Text::MessageNotSent));
 
         let mut failed = Message::new("m2", "general", Role::Agent, "alice");
         failed.done = true;
         failed.error = Some("crashed".into());
-        assert_eq!(
-            ending(&failed),
-            Some((Text::MessageError, Some("crashed".into())))
-        );
+        assert_eq!(ending(&failed), Some(Text::MessageError));
         failed.error = None;
         failed.stop_reason = Some(StopReason::EndTurn);
         assert_eq!(ending(&failed), None);

@@ -17,6 +17,11 @@ use support::Harness;
 use zgui::prelude::*;
 use zgui::view;
 
+/// The error state of an agent whose runtime is `local` (`sidekicks_agents::unsupported_runtime`).
+const UNSUPPORTED: &str = "This agent uses the runtime \"local\", which Sidekicks does not run: \
+    only agents in Docker sandboxes are supported (runtime: type: sbx). Its entry is kept in the \
+    configuration as written.";
+
 /// Three agents; it records what it is asked to do.
 #[derive(Default)]
 struct Fake {
@@ -43,7 +48,7 @@ impl AgentService for Fake {
         let mut old = AgentSummary::new("old");
         old.title = "Hélène".into();
         old.status = AgentStatus::Error;
-        old.error = Some("This agent uses the runtime \"local\"".into());
+        old.error = Some(UNSUPPORTED.into());
         vec![claude, garfield, old]
     }
 
@@ -132,8 +137,35 @@ fn every_agent_is_listed_with_its_title_and_state() {
         assert!(text.contains(part), "{part:?} in {text:?}");
     }
     assert!(
-        text.contains("runtime \"local\""),
-        "the error is shown: {text}"
+        text.contains("This agent uses the runtime local, which Sidekicks does not run"),
+        "the error is shown in plain words: {text}"
+    );
+}
+
+#[test]
+fn the_error_says_what_to_do_and_is_an_alert() {
+    let mounted = mounted();
+    let text = mounted.harness.text();
+    assert!(
+        text.contains("Describe the agent with an sbxenv.yaml"),
+        "what to do: {text}"
+    );
+    let alerts = mounted.harness.by_role(zgui::vocab::Role::Alert);
+    assert_eq!(alerts.len(), 1, "one agent in error");
+    assert!(mounted.harness.click_label("Technical details"));
+    assert_eq!(mounted.harness.expanded("Technical details"), Some(true));
+    assert!(
+        mounted
+            .harness
+            .text()
+            .contains("Its entry is kept in the configuration as written."),
+        "the raw text, unfolded"
+    );
+    mounted.language.set(Language::French);
+    let text = mounted.harness.text();
+    assert!(
+        text.contains("Cet agent utilise le runtime local"),
+        "{text}"
     );
 }
 

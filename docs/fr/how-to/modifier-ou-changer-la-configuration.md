@@ -6,13 +6,13 @@ Ce guide montre comment modifier le fichier de configuration depuis le panneau *
 
 1. Cliquez sur **Réglages** (⚙) dans le dock. Le panneau affiche le chemin du fichier et son texte, coloré comme du YAML. Sidekicks démarre toujours avec un autre panneau ouvert : Réglages ne s'affiche que quand vous le demandez.
 2. Tapez votre modification. Le texte est vérifié pendant la frappe, avec les mêmes règles qu'au chargement du fichier : sous l'éditeur, chaque problème est listé avec sa ligne et sa clé, dans la langue de l'interface ; une marque dans la marge montre la ligne. « Aucun problème : la configuration est valide. » veut dire que le texte peut être enregistré.
-3. Cliquez sur **Enregistrer**. Le bouton reste désactivé tant que le texte a une erreur (les avertissements, comme un runtime non pris en charge, n'empêchent pas d'enregistrer) ou tant qu'il est identique au fichier. Le texte est écrit exactement tel qu'il a été tapé, commentaires compris, et pris en compte aussitôt.
+3. Cliquez sur **Enregistrer**. Le bouton reste désactivé tant que le texte a une erreur (les avertissements, comme un runtime non pris en charge, n'empêchent pas d'enregistrer) ou tant qu'il est identique au fichier. Le texte est écrit exactement tel qu'il a été tapé, commentaires compris, et pris en compte aussitôt. Si le fichier ne peut pas être écrit, le panneau dit pourquoi et quoi faire ([messages d'erreur](../reference/messages-d-erreur.md)).
 4. **Revenir au fichier** remet dans l'éditeur le texte du fichier tel qu'il est sur le disque.
 
 ## Ouvrir un autre fichier de configuration
 
 1. Dans **Réglages**, tapez le chemin d'un fichier `.yaml` dans le champ du bas et cliquez sur **Ouvrir…**.
-2. Sidekicks charge ce fichier, même s'il a des problèmes, qui sont alors affichés ; le fichier est surveillé à la place du précédent. Un chemin qui n'est pas un fichier est refusé avec un message, et le fichier en cours reste.
+2. Sidekicks charge ce fichier, même s'il a des problèmes, qui sont alors affichés ; le fichier est surveillé à la place du précédent. Un chemin qui n'est pas un fichier est refusé avec un message qui dit quoi faire ([messages d'erreur](../reference/messages-d-erreur.md)), et le fichier en cours reste.
 3. Le fichier est retenu : **Fichiers récents** liste les derniers ouverts (8 au plus), chacun un bouton qui le rouvre, et le prochain lancement ouvre le dernier (sauf si `--config` ou `SIDEKICKS_CONFIG` en décide autrement).
 
 ## Variantes

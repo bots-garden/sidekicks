@@ -363,3 +363,33 @@ fn the_conversation_follows_the_language() {
             .contains("Write your first message to alice.")
     );
 }
+
+#[test]
+fn an_answer_that_fails_says_why_in_plain_words() {
+    let (harness, turns) = mounted();
+    send(&harness, "Hello");
+    turn(&turns)
+        .fail("The agent stopped: Process exited with exit status: 1: sandbox \"alice\" not found");
+    let text = harness.text();
+    assert!(text.contains("The answer ended with an error."), "{text}");
+    assert!(
+        text.contains("The sbx sandbox alice does not exist."),
+        "{text}"
+    );
+    assert!(text.contains("sbx env create"), "what to do: {text}");
+    assert_eq!(
+        harness.expanded("Technical details"),
+        Some(false),
+        "the raw text is folded"
+    );
+    let named = harness.by_label("Error: The sbx sandbox alice does not exist.");
+    let role = named.and_then(|node| harness.window.dom.tree().semantics(node).map(|s| s.role));
+    assert_eq!(
+        role,
+        Some(Role::Group),
+        "kept in the history, not announced"
+    );
+    assert!(harness.click_label("Technical details"));
+    assert_eq!(harness.expanded("Technical details"), Some(true));
+    assert!(harness.text().contains("exit status: 1"));
+}

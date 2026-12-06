@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Philippe Charrière — MIT License, see LICENSE
 
 //! One row of the Agents panel: state dot, avatar and title (the direct conversation), state,
-//! actions, error.
+//! actions, error in plain words ([`ErrorText`](crate::errors::ErrorText)).
 
 use sidekicks_app::agents::AgentSummary;
 use sidekicks_app::events::{AgentStatus, StartStep};
@@ -10,6 +10,7 @@ use zgui_ui::prelude::*;
 
 use super::avatar_view::avatar_view;
 use super::state::Agents;
+use crate::errors::{ErrorTextProps, explain};
 use crate::i18n::{Text, current_language, tr_with};
 
 /// The text of a state, or of the step of a start.
@@ -54,10 +55,8 @@ pub(super) fn agent_row(agents: Agents, agent: &AgentSummary) -> AnyView {
     };
     let error = {
         let name = name.clone();
-        move || agents.error(&name)
+        Signal::derive(move || agents.error(&name).as_deref().map(explain))
     };
-    let has_error = error.clone();
-    let error_text = move || error().unwrap_or_default();
     let dot = status.clone();
     let open = name.clone();
     let avatar = avatar_view(agent.icon.as_deref(), &agent.title, &agent.name);
@@ -80,8 +79,8 @@ pub(super) fn agent_row(agents: Agents, agent: &AgentSummary) -> AnyView {
                 {buttons}
             }
             text(class = "sk-agent-state") {{state}}
-            if move || has_error().is_some() {
-                text(class = "sk-agent-error") {{error_text.clone()}}
+            column(class = "sk-agent-error") {
+                ErrorText(error = error, alert = true)
             }
         }
     })

@@ -16,7 +16,7 @@ Each agent has a row:
 | 📂 | Opens the agent's view: its folder and its terminals ("Open the folder of Claude"). |
 | ▶ | Starts the agent, when it is stopped or in error ("Start Claude"). |
 | ↻ and ■ | Restart or stop the agent, when it is starting, ready or busy ("Restart Claude", "Stop Claude"). |
-| The error | Under the row, in the error state: why the agent failed or is not supported. |
+| The error | Under the row, in the error state: why the agent failed or is not supported, and what to do, the technical text folded ([error messages](error-messages.md)). |
 
 The states and what moves an agent from one to another are in [agent states](agent-states.md).
 

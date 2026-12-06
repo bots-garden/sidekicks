@@ -34,6 +34,7 @@ For people who develop Sidekicks:
 - [The theme and the logo](reference/theme-and-logo.md): `ui.theme`, the colours, the contrast rules, the logo and icon files.
 - [The window](reference/the-window.md): the dock, the panels, the saved layout, the macOS title bar.
 - [The language of the interface](reference/interface-language.md): the text table, `t!`, the live switch, the rules for adding texts.
+- [Error messages](reference/error-messages.md): where errors are shown, and the catalogue of known failures with their message and what to do.
 - [The conversation](reference/the-conversation.md): messages and their parts, the turn line, the queue, Stop, the stuck-agent banner, the message box, following the answer.
 
 ## Explanation

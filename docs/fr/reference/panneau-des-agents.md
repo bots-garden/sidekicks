@@ -16,7 +16,7 @@ Chaque agent a une ligne :
 | 📂 | Ouvre la vue de l'agent : son dossier et ses terminaux (« Ouvrir le dossier de Claude »). |
 | ▶ | Démarre l'agent, quand il est arrêté ou en erreur (« Démarrer Claude »). |
 | ↻ et ■ | Redémarrent ou arrêtent l'agent, quand il démarre, est prêt ou occupé (« Redémarrer Claude », « Arrêter Claude »). |
-| L'erreur | Sous la ligne, dans l'état erreur : pourquoi l'agent a échoué ou n'est pas pris en charge. |
+| L'erreur | Sous la ligne, dans l'état erreur : pourquoi l'agent a échoué ou n'est pas pris en charge, et quoi faire, le texte technique replié ([messages d'erreur](messages-d-erreur.md)). |
 
 Les états et ce qui fait passer un agent de l'un à l'autre sont dans [états des agents](etats-des-agents.md).
 

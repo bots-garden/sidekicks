@@ -34,6 +34,7 @@ Pour les personnes qui développent Sidekicks :
 - [Le thème et le logo](reference/theme-et-logo.md) : `ui.theme`, les couleurs, les règles de contraste, les fichiers du logo et des icônes.
 - [La fenêtre](reference/la-fenetre.md) : le dock, les panneaux, la disposition enregistrée, la barre de titre de macOS.
 - [La langue de l'interface](reference/langue-de-l-interface.md) : la table des textes, `t!`, le changement en direct, les règles pour ajouter des textes.
+- [Les messages d'erreur](reference/messages-d-erreur.md) : où les erreurs s'affichent, et le catalogue des échecs connus avec leur message et quoi faire.
 - [La conversation](reference/la-conversation.md) : les messages et leurs parties, la ligne du tour, la file, Arrêter, le bandeau « tourne en rond », la zone de saisie, le suivi de la réponse.
 
 ## Explication

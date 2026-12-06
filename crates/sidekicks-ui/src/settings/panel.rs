@@ -7,6 +7,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use sidekicks_app::config::{ConfigService, Problem};
+use sidekicks_app::errors::{ErrorKind, Explanation};
 use zgui::prelude::*;
 use zgui::reactive::{provide_context, use_context};
 use zgui_editor::{EditorEvent, EditorHandle, GutterMark};
@@ -28,15 +29,8 @@ const PROBLEM_MARKS: &str = "problems";
 pub(super) enum Notice {
     /// The text was written.
     Saved,
-    /// The text could not be written.
-    SaveFailed(String),
-    /// Another file could not be opened.
-    OpenFailed {
-        /// The file asked for.
-        file: String,
-        /// Why.
-        error: String,
-    },
+    /// The text could not be written, or another file could not be opened: why, explained.
+    Failed(Explanation),
 }
 
 /// The state of the panel: the text being edited, the text of the file, the problems of the
@@ -119,7 +113,8 @@ impl Draft {
                 if !problems.is_empty() {
                     self.problems.set(problems);
                 }
-                self.notice.set(Some(Notice::SaveFailed(error.to_string())));
+                self.notice
+                    .set(Some(Notice::Failed(Explanation::from(&error))));
             }
         }
     }
@@ -136,10 +131,11 @@ impl Draft {
                 self.notice.set(None);
                 self.load(service);
             }
-            Err(error) => self.notice.set(Some(Notice::OpenFailed {
-                file: path.display().to_string(),
-                error: error.to_string(),
-            })),
+            Err(error) => self.notice.set(Some(Notice::Failed(Explanation::new(
+                ErrorKind::ConfigUnreadable,
+                vec![("file", path.display().to_string())],
+                error.to_string(),
+            )))),
         }
     }
 }
