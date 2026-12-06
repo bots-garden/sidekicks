@@ -25,6 +25,7 @@ Le texte d'un agent est du Markdown, dessiné au fil de l'eau (`sidekicks_ui::ma
 | Tableaux | Une grille avec une ligne d'en-tête ; un tableau large défile de côté. |
 | Citations, filets | Une barre à gauche ; une ligne. |
 | Blocs de code | Un cadre avec le langage au-dessus du code, en police à chasse fixe, lignes conservées (une longue ligne défile de côté). Une clôture pas encore fermée, pendant que la réponse s'écrit, est déjà un bloc de code, jusqu'à la fin du texte. |
+| Couleurs du code | Go, Bash (`sh`, `shell`, `zsh`), YAML (`yml`), JSON, TypeScript (`ts`), JavaScript (`js`), Python (`py`), Rust (`rs`), Markdown (`md`) et TOML sont colorés, en clair et en sombre, avec les couleurs du thème : mots-clés, chaînes, commentaires (en italique), nombres et constantes, fonctions, types, propriétés. Les grammaires sont dans l'application : rien n'est téléchargé. Un bloc est d'abord en texte simple et se colore une fois sa clôture fermée et sa grammaire prête (coloration faite hors du fil de l'interface avec tree-sitter) ; un bloc encore en cours d'écriture, ou dans un autre langage, reste en texte simple. |
 | HTML brut (`<b>`, `<script>`…) | Affiché comme du texte, jamais interprété. |
 | Liens | Soulignés ; un clic, ou Entrée, le suit : un site (`https:`, `http:`, `mailto:`) s'ouvre dans le navigateur du système ; un fichier de l'agent (un chemin, relatif ou absolu, ou une URL `file:`) est pour le panneau à côté de la conversation, qui arrive avec #81 (rien ne se passe d'ici là) ; un titre du texte (`#…`) et les autres schémas ne font rien. |
 

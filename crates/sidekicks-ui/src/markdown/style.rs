@@ -36,5 +36,12 @@ pub const MARKDOWN_CSS: &str = css!(
     .sk-md-code-language { font-size: 11px; color: var(--zui-color-muted-foreground); }
     .sk-md-pre { overflow-x: auto; }
     .sk-md-code-text { white-space: pre; font-family: var(--zui-type-family-mono);
-        font-size: 13px; color: var(--zui-color-foreground); }"
+        font-size: 13px; color: var(--zui-color-foreground); }
+    .sk-syn-keyword { color: var(--zui-color-info); }
+    .sk-syn-string { color: var(--zui-color-success); }
+    .sk-syn-comment { color: var(--zui-color-muted-foreground); font-style: italic; }
+    .sk-syn-constant { color: var(--zui-color-warning); }
+    .sk-syn-function { color: var(--zui-color-primary); }
+    .sk-syn-type { color: color-mix(in oklab, var(--zui-color-info) 50%, var(--zui-color-success)); }
+    .sk-syn-property { color: color-mix(in oklab, var(--zui-color-info) 50%, var(--zui-color-foreground)); }"
 );
