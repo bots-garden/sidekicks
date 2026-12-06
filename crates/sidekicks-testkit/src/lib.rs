@@ -18,9 +18,20 @@ mod fake_agent;
 pub use commands::FakeCommands;
 pub use fake_agent::{fake_agent, odd_agent};
 
-/// The prompts that script the fake agent. Any other text gives the full turn: a thought, two
-/// message chunks, an unknown `session/update` kind, a tool call, a permission request (its
-/// outcome is echoed in the answer) and an `available_commands_update`.
+/// The prompts that script the fake agent. Any other text gives the full turn, in this order: a
+/// thought (`Let me look.`), a message chunk (`Hello `), an unknown `session/update` kind, a
+/// plan of one high-priority step (`List the files`, in progress), a tool call `t1` (`bash: ls`,
+/// kind execute, pending), a permission request for it (its outcome is echoed in the next
+/// chunk, `world [permission: …]`), a `tool_call_update` completing `t1`, the plan again with
+/// its step completed, a `usage_update` (53 000 of 200 000 tokens) and an
+/// `available_commands_update` (`review`).
+///
+/// Each `session/new` opens a new session (`s1`, `s2`…); `session/cancel` ends only the turn of
+/// the session it names.
+///
+/// ```
+/// assert_eq!(sidekicks_testkit::prompts::HANG, "hang");
+/// ```
 pub mod prompts {
     /// The turn ends with a JSON-RPC error.
     pub const ERROR: &str = "error";

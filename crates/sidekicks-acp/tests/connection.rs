@@ -7,7 +7,8 @@ use std::time::{Duration, Instant};
 
 use sidekicks_acp::{
     AgentCommand, AgentError, ClientHandler, Command, Connection, PendingAnswer, PermissionAnswer,
-    PermissionKind, PermissionRequest, SessionId, StopReason, Update,
+    PermissionKind, PermissionRequest, PlanEntry, PlanPriority, PlanStatus, SessionId, StopReason,
+    ToolCall, ToolCallUpdate, ToolKind, ToolStatus, Update, Usage,
 };
 use sidekicks_testkit::{fake_agent, odd_agent, prompts};
 
@@ -16,6 +17,8 @@ use sidekicks_testkit::{fake_agent, odd_agent, prompts};
 #[derive(Default)]
 struct Seen {
     updates: Mutex<Vec<Update>>,
+    /// Every update with the session it came for.
+    routed: Mutex<Vec<(SessionId, Update)>>,
     permissions: Mutex<Vec<PermissionRequest>>,
     logs: Mutex<Vec<String>>,
     order: Arc<Mutex<Vec<&'static str>>>,
@@ -33,10 +36,27 @@ impl Seen {
             })
             .collect()
     }
+
+    /// The answer text streamed for `session` only.
+    fn text_of(&self, session: &SessionId) -> String {
+        self.routed
+            .lock()
+            .unwrap()
+            .iter()
+            .filter_map(|(of, update)| match update {
+                Update::Message(text) if of == session => Some(text.as_str()),
+                _ => None,
+            })
+            .collect()
+    }
 }
 
 impl ClientHandler for Seen {
-    fn update(&self, _session: &SessionId, update: Update) {
+    fn update(&self, session: &SessionId, update: Update) {
+        self.routed
+            .lock()
+            .unwrap()
+            .push((session.clone(), update.clone()));
         self.updates.lock().unwrap().push(update);
     }
 
@@ -118,10 +138,14 @@ async fn a_full_turn_streams_asks_and_ignores_unknown_updates() {
 
     let updates = seen.updates.lock().unwrap().clone();
     assert_eq!(updates[0], Update::Thought("Let me look.".into()));
-    assert!(updates.contains(&Update::ToolCall {
-        id: "t1".into(),
-        title: "bash: ls".into()
-    }));
+    assert!(updates.contains(&Update::ToolCall(ToolCall {
+        kind: ToolKind::Execute,
+        ..ToolCall::new("t1", "bash: ls")
+    })));
+    assert!(updates.contains(&Update::ToolCallUpdate(ToolCallUpdate {
+        status: Some(ToolStatus::Completed),
+        ..ToolCallUpdate::new("t1")
+    })));
     assert!(updates.contains(&Update::Commands(vec![Command {
         name: "review".into(),
         description: "Review the changes".into()
@@ -139,6 +163,32 @@ async fn a_full_turn_streams_asks_and_ignores_unknown_updates() {
         kinds,
         [PermissionKind::AllowOnce, PermissionKind::RejectAlways]
     );
+    close(connection).await;
+}
+
+fn plan(status: PlanStatus) -> Update {
+    Update::Plan(vec![PlanEntry {
+        content: "List the files".into(),
+        priority: PlanPriority::High,
+        status,
+    }])
+}
+
+#[tokio::test]
+async fn plan_and_usage_updates_are_passed_on_in_order() {
+    let (connection, seen) = open(&fake()).await;
+    let session = session(&connection).await;
+    connection.prompt(&session, "hello").await.unwrap();
+    let updates = seen.updates.lock().unwrap().clone();
+    let position = |wanted: &Update| updates.iter().position(|update| update == wanted);
+    let first = position(&plan(PlanStatus::InProgress)).expect("the plan");
+    let done = position(&plan(PlanStatus::Completed)).expect("the plan done");
+    let usage = position(&Update::Usage(Usage {
+        used: 53_000,
+        size: 200_000,
+    }))
+    .expect("the usage");
+    assert!(first < done && done < usage, "{updates:?}");
     close(connection).await;
 }
 
@@ -171,16 +221,84 @@ async fn cancel_when(connection: Arc<Connection>, session: SessionId, ready: imp
 }
 
 #[tokio::test]
-async fn cancel_ends_a_running_turn() {
+async fn cancel_ends_a_running_turn_within_a_second() {
     let (connection, seen) = open(&fake()).await;
     let session = session(&connection).await;
-    let (stop, ()) = tokio::join!(
-        connection.prompt(&session, prompts::HANG),
-        cancel_when(connection.clone(), session.clone(), || seen
-            .text()
-            .contains("thinking"))
+    let cancelled_at = Mutex::new(None);
+    let turn = async {
+        let stop = connection.prompt(&session, prompts::HANG).await;
+        (stop, Instant::now())
+    };
+    let ((stop, ended_at), ()) = tokio::join!(
+        turn,
+        cancel_when(connection.clone(), session.clone(), || {
+            let ready = seen.text().contains("thinking");
+            if ready {
+                *cancelled_at.lock().unwrap() = Some(Instant::now());
+            }
+            ready
+        })
     );
     assert_eq!(stop, Ok(StopReason::Cancelled));
+    let took = ended_at - cancelled_at.lock().unwrap().expect("cancel was sent");
+    assert!(
+        took < Duration::from_secs(1),
+        "the turn ended {took:?} after cancel"
+    );
+    close(connection).await;
+}
+
+#[tokio::test]
+async fn one_process_serves_two_sessions_with_interleaved_turns() {
+    let (connection, seen) = open(&fake()).await;
+    let first = session(&connection).await;
+    let second = session(&connection).await;
+    assert_ne!(first, second);
+    // Both turns run at the same time on the one connection, their chunks 100 ms apart.
+    let (one, two) = tokio::join!(
+        connection.prompt(&first, prompts::SLOW),
+        connection.prompt(&second, prompts::SLOW)
+    );
+    assert_eq!(
+        (one, two),
+        (Ok(StopReason::EndTurn), Ok(StopReason::EndTurn))
+    );
+    // Each session got its own three chunks, not the other's.
+    assert_eq!(seen.text_of(&first), "one two three");
+    assert_eq!(seen.text_of(&second), "one two three");
+    let sessions: Vec<_> = seen
+        .routed
+        .lock()
+        .unwrap()
+        .iter()
+        .map(|(of, _)| of.clone())
+        .collect();
+    let switches = sessions
+        .windows(2)
+        .filter(|pair| pair[0] != pair[1])
+        .count();
+    assert!(
+        switches >= 2,
+        "the two turns did not interleave: {sessions:?}"
+    );
+    close(connection).await;
+}
+
+#[tokio::test]
+async fn cancel_ends_only_the_turn_of_its_session() {
+    let (connection, seen) = open(&fake()).await;
+    let hanging = session(&connection).await;
+    let other = session(&connection).await;
+    let (hung, slow, ()) = tokio::join!(
+        connection.prompt(&hanging, prompts::HANG),
+        connection.prompt(&other, prompts::SLOW),
+        cancel_when(connection.clone(), hanging.clone(), || seen
+            .text_of(&hanging)
+            .contains("thinking"))
+    );
+    assert_eq!(hung, Ok(StopReason::Cancelled));
+    assert_eq!(slow, Ok(StopReason::EndTurn));
+    assert_eq!(seen.text_of(&other), "one two three");
     close(connection).await;
 }
 

@@ -39,11 +39,16 @@ mod connection;
 mod convert;
 mod error;
 mod types;
+mod update;
 
 pub use command::AgentCommand;
 pub use connection::{Connection, Task};
 pub use error::AgentError;
 pub use types::{
-    AgentInfo, ClientHandler, Command, PendingAnswer, PermissionAnswer, PermissionKind,
-    PermissionOption, PermissionRequest, SessionId, StopReason, Update,
+    AgentInfo, ClientHandler, PendingAnswer, PermissionAnswer, PermissionKind, PermissionOption,
+    PermissionRequest, SessionId, StopReason,
+};
+pub use update::{
+    Command, PlanEntry, PlanPriority, PlanStatus, ToolCall, ToolCallUpdate, ToolKind, ToolStatus,
+    Update, Usage,
 };

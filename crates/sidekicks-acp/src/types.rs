@@ -7,6 +7,8 @@ use std::fmt;
 use std::future::Future;
 use std::pin::Pin;
 
+use crate::update::Update;
+
 /// Who the agent says it is, from its answer to `initialize`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct AgentInfo {
@@ -41,41 +43,6 @@ pub enum StopReason {
     Refusal,
     /// The turn was cancelled with [`Connection::cancel`](crate::Connection::cancel).
     Cancelled,
-}
-
-/// A slash command an agent offers.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Command {
-    /// Its name, without the slash.
-    pub name: String,
-    /// What it does.
-    pub description: String,
-}
-
-/// Something the agent reports during a turn (`session/update`). Kinds Sidekicks does not use
-/// yet are not passed on.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Update {
-    /// A piece of the answer.
-    Message(String),
-    /// A piece of the agent's reasoning.
-    Thought(String),
-    /// The agent starts a tool call.
-    ToolCall {
-        /// The call's id, used by later updates.
-        id: String,
-        /// What it does, in the agent's words.
-        title: String,
-    },
-    /// A change of a tool call started before.
-    ToolCallUpdate {
-        /// The call's id.
-        id: String,
-        /// Its new title, if it changed.
-        title: Option<String>,
-    },
-    /// The slash commands the agent offers now.
-    Commands(Vec<Command>),
 }
 
 /// What a permission option does, so the interface can order and colour them by meaning rather

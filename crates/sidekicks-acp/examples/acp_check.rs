@@ -62,7 +62,9 @@ impl ClientHandler for Printer {
                     .get_or_insert_with(Instant::now);
                 print!("{text}");
             }
-            Update::ToolCall { title, .. } => println!("\n[tool call] {title}"),
+            Update::ToolCall(call) => println!("\n[tool call] {}", call.title),
+            Update::Plan(entries) => println!("\n[plan] {} steps", entries.len()),
+            Update::Usage(usage) => println!("\n[usage] {} of {} tokens", usage.used, usage.size),
             Update::Commands(commands) => println!("\n[commands] {}", commands.len()),
             _ => {}
         }
