@@ -1,6 +1,6 @@
 # Reference: the conversation
 
-The centre of the window when a conversation is open: its messages, the line saying who answers, the banner of an agent going in circles, and the message box. The decisions are ADR 0008; the code is `sidekicks_ui::conversation` (the view) and `sidekicks_app::conversation` (the services it calls). Go reference: `ConversationPanel.svelte`, `Composer.svelte`, `MessageView.svelte`.
+The centre of the window when a conversation is open: its messages, the line saying who answers, the context gauge, the banner of an agent going in circles, and the message box. The decisions are ADR 0008; the code is `sidekicks_ui::conversation` (the view) and `sidekicks_app::conversation` (the services it calls). Go reference: `ConversationPanel.svelte`, `Composer.svelte`, `MessageView.svelte`.
 
 ## What is shown
 
@@ -11,6 +11,7 @@ The centre of the window when a conversation is open: its messages, the line say
 | Parts | Text; the agent's reasoning, folded under "Reasoning"; a tool call on one line (title and status: waiting, running, done, failed; the cards come with #60); a plan, one step a line (✓ done, ⏵ in progress, ○ to do). |
 | The ending line | "Answer stopped.", "Answer cut: the agent reached its length limit.", "Answer cut: the agent reached its maximum number of steps.", "The agent refused to answer.", "The answer ended with an error: …" (the agent's own words), or, under a message of the person dropped by Stop, "Message not sent (answer stopped)." Nothing for an answer that simply ended. |
 | The turn line | "alice is answering… · 2 waiting" with a spinner, while a turn runs; announced as a status. |
+| The context gauge | At the right of the turn line: "context: 27 % (53k / 200k)" and a bar, the share of the agent's context window (its conversation memory) already used, then the tokens used and the size of the window (`k` thousands, `M` millions). It is the gauge of the agent answering, or of the conversation's agent between two answers, and follows each `usage:changed` of that agent in this channel. Hidden until the agent reports a use, and whenever the size it reports is 0 (unknown). For a screen reader it is a progress indicator named "Context of alice", whose value is the same text and whose description is "Share of the agent's conversation memory already used". |
 | The stuck banner | "alice is going in circles: 3 tools failed in a row." with a "■ Stop alice" button, while the answer being written ends with 3 or more failed tool calls in a row; announced as an alert. |
 | The empty conversation | "Write your first message to alice." |
 
@@ -59,8 +60,8 @@ The view listens to the channel events through the bus bridge (`drain_events`), 
 | `stop(channel)` | The answer ends as cancelled; the waiting messages are marked not sent. |
 | `prompts(channel)` | The person's messages of the channel, oldest first, without consecutive repeats: what ↑ brings back. |
 
-The view then learns everything from `message:updated`, `message:delta` and `turn:changed` (see [the events](events.md)).
+The view then learns everything from `message:updated`, `message:delta`, `turn:changed` and `usage:changed` (see [the events](events.md)).
 
 ## What is wired today
 
-Until the channels reach real agents (#68), the only implementation is `ScriptedConversations`: one agent per channel, the queue and Stop of ADR 0008, the answer written by a script. The tests of the view use it, and so does the demonstration agent: `SIDEKICKS_DEMO=1 cargo run` opens a conversation with an agent named `demo` that streams a fixed Markdown answer at 500 fragments a second; a message containing `loop` makes it call a tool that keeps failing, until Stop.
+Until the channels reach real agents (#68), the only implementation is `ScriptedConversations`: one agent per channel, the queue and Stop of ADR 0008, the answer written by a script. The tests of the view use it, and so does the demonstration agent: `SIDEKICKS_DEMO=1 cargo run` opens a conversation with an agent named `demo` that streams a fixed Markdown answer at 500 fragments a second and reports a context use that grows with each answer (18 000 tokens of 200 000, then 12 000 more each time); a message containing `loop` makes it call a tool that keeps failing, until Stop.

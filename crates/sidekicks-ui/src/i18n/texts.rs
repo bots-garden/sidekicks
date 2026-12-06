@@ -103,6 +103,12 @@ texts! {
     TurnAnswering => ("{agent} is answering…", "{agent} répond…"),
     /// The turn line: messages of the person waiting for the turn to end.
     TurnWaiting => ("{count} waiting", "{count} en attente"),
+    /// The context usage gauge: the share of the agent's context window in use, and the tokens.
+    Usage => ("context: {percent} % ({used} / {size})", "contexte : {percent} % ({used} / {size})"),
+    /// The context usage gauge (its accessible name).
+    UsageLabel => ("Context of {agent}", "Contexte de {agent}"),
+    /// What the context usage gauge measures (its accessible description).
+    UsageHint => ("Share of the agent's conversation memory already used", "Part de la mémoire de conversation de l'agent déjà utilisée"),
     /// The banner of an agent whose last tool calls all failed.
     Stuck => ("{agent} is going in circles: {count} tools failed in a row.", "{agent} tourne en rond : {count} outils ont échoué d'affilée."),
     /// The button of that banner.

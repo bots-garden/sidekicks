@@ -30,6 +30,11 @@ pub const CONVERSATION_CSS: &str = css!(
         padding: 8px 12px; border: 1px solid var(--zui-color-destructive);
         border-radius: var(--zui-radius-md); color: var(--zui-color-destructive); font-size: 13px; }
     .sk-stuck-text { flex: 1; }
+    .sk-turn { flex: none; flex-direction: row; align-items: center; }
+    .sk-turn-main { flex: 1; min-width: 0; }
+    .sk-usage { flex: none; flex-direction: row; align-items: center; gap: 8px;
+        padding: 0 18px 0 8px; font-size: 12px; color: var(--zui-color-muted-foreground); }
+    .sk-usage-track { width: 72px; flex: none; }
     .sk-turn-line { flex-direction: row; align-items: center; gap: 6px; min-height: 20px;
         padding: 0 18px; font-size: 12px; font-style: italic;
         color: var(--zui-color-muted-foreground); }

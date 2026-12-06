@@ -17,11 +17,12 @@ use super::state::ConversationState;
 use super::stuck_banner::StuckBannerProps;
 use super::style::CONVERSATION_CSS;
 use super::turn_line::turn_line;
+use super::usage_gauge::UsageGaugeProps;
 use crate::bridge::drain_events;
 use crate::i18n::{Text, current_language};
 
 /// A conversation: its messages (following the answer being written), the stuck-agent banner,
-/// the turn line, and the message box.
+/// the turn line with the context usage gauge, and the message box.
 ///
 /// What the person does goes to `service`; what happens comes back through `events`, drained
 /// once per frame ([`drain_events`]): a stream at any rate is one update of the view per frame.
@@ -68,9 +69,12 @@ pub fn ConversationView(
     let placeholder = Text::ComposerPlaceholder.render(current_language(), &[("agent", &agent)]);
     view! {
         column(class = "sk-conversation") {
-            MessageList(state = state, agent = agent)
+            MessageList(state = state, agent = agent.clone())
             StuckBanner(state = state, on_stop = on_stop)
-            box(class = "sk-turn") {{turn_line(state)}}
+            row(class = "sk-turn") {
+                box(class = "sk-turn-main") {{turn_line(state)}}
+                UsageGauge(state = state, agent = agent)
+            }
             Composer(placeholder = placeholder, prompts = prompts, busy = busy, actions = actions)
         }
     }
