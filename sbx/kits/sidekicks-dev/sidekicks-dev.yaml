@@ -11,7 +11,7 @@ displayName: Sidekicks development
 description: zgui system libraries, make, pkg-config, cargo-deny, cargo-nextest and qlty for the Sidekicks quality gate
 
 licenses: [MIT]
-version: "0.1.0"
+version: "0.1.1"
 
 args:
   cargo_deny_version:
