@@ -20,6 +20,7 @@ For people who develop Sidekicks:
 
 ## Reference
 
+- [Agent states and transitions](reference/agent-states.md): when an agent starts and stops, the limit of running agents, unsupported runtimes, `afterStop`, quitting, logs and events.
 - [The configuration file](reference/configuration.md): its keys, defaults, durations, unsupported runtimes, validation messages, where it is looked for.
 - [The Makefile targets](reference/make-targets.md): every target, the configuration files, the lints and the licence header.
 - [The events](reference/events.md): the event bus, the catalogue and which events merge.

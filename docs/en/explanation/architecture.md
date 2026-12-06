@@ -50,9 +50,10 @@ Written rules drift; a test does not. The `layering` test of `sidekicks-testkit`
 - a crate of the workspace has no layer (a new crate must be placed);
 - a crate depends on a crate of the same or a higher layer;
 - `sidekicks-testkit` is used outside the dev-dependencies;
-- a crate other than `sidekicks-ui` and `sidekicks` reaches zgui, directly or through another crate.
+- a crate other than `sidekicks-ui` and `sidekicks` reaches zgui, directly or through another crate;
+- a crate other than the binary turns tokio's runtime on (`rt`, `rt-multi-thread`, `full`, `test-util`) outside its dev-dependencies. Cargo merges the features every crate asks for, so the resolved graph cannot say which crate turned the runtime on: this rule reads the features each crate *declares* instead. Tests may build a runtime (dev-dependencies), and so may `sidekicks-testkit`, which is a dev-dependency only and whose fake agent is a program of its own.
 
-It runs with every `make check`. One rule is not tested yet: that only the binary starts the tokio runtime. Cargo merges the features every crate asks for, so the graph cannot say which crate turned the runtime on; this check comes with the event bus, when tokio enters the workspace.
+It runs with every `make check`.
 
 ## Rejected alternatives
 

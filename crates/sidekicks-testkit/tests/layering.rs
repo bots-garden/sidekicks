@@ -6,6 +6,10 @@
 //! 2. A crate depends only on crates of a strictly lower layer (no upward edge, hence no cycle).
 //! 3. `sidekicks-testkit` is a dev-dependency only.
 //! 4. Only the interface crates ([`ZGUI_ALLOWED`]) reach zgui, directly or through another crate.
+//! 5. Only the binary ([`RUNTIME_ALLOWED`]) enables tokio's runtime features ([`RUNTIME_FEATURES`])
+//!    for its normal build (ADR 0006): the other crates may use `time`, `sync`… and enable the
+//!    runtime in their dev-dependencies, for their tests. The rule reads the features each crate
+//!    *declares*, not the unified build, where zgui and the binary turn the runtime on for all.
 //!
 //! The graph comes from `cargo metadata --locked --offline --filter-platform <host>`, so the test
 //! needs no network: it reads the `Cargo.lock` and the sources cargo already downloaded to build
@@ -42,6 +46,21 @@ const ZGUI_ALLOWED: &[&str] = &["sidekicks-ui", "sidekicks"];
 
 const TESTKIT: &str = "sidekicks-testkit";
 
+/// The only crates allowed to turn tokio's runtime on in their normal dependencies: the binary,
+/// which owns the runtime (ADR 0006), and the testkit, a dev-dependency only (rule 3) whose fake
+/// agent is a program of its own.
+const RUNTIME_ALLOWED: &[&str] = &["sidekicks", TESTKIT];
+
+/// The tokio features that build a runtime (`full` and `test-util` turn `rt` on).
+const RUNTIME_FEATURES: &[&str] = &["rt", "rt-multi-thread", "full", "test-util"];
+
+/// A dependency on tokio as a crate of the workspace declares it.
+struct Declaration {
+    package: String,
+    kind: Kind,
+    features: Vec<String>,
+}
+
 /// Kind of a dependency edge, as `cargo metadata` reports it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 enum Kind {
@@ -72,6 +91,11 @@ impl Graph {
 
 /// Reads the workspace graph from `cargo metadata`.
 fn workspace_graph() -> Graph {
+    graph_from_metadata(&metadata())
+}
+
+/// The output of `cargo metadata` for this machine's platform.
+fn metadata() -> Value {
     let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_owned());
     // Only the dependencies of this machine's platform: the others (`wasi`, `windows-sys`…)
     // were never downloaded, and `--offline` cannot fetch them.
@@ -86,8 +110,7 @@ fn workspace_graph() -> Graph {
         "cargo metadata failed: {}",
         String::from_utf8_lossy(&output.stderr)
     );
-    let metadata: Value = serde_json::from_slice(&output.stdout).expect("cargo metadata is JSON");
-    graph_from_metadata(&metadata)
+    serde_json::from_slice(&output.stdout).expect("cargo metadata is JSON")
 }
 
 /// The target triple of this machine, from `rustc -vV` (`host: aarch64-apple-darwin`).
@@ -124,17 +147,77 @@ fn graph_from_metadata(metadata: &Value) -> Graph {
         for dependency in node["deps"].as_array().expect("deps") {
             let to = name_of(&dependency["pkg"]);
             for kind in dependency["dep_kinds"].as_array().expect("dep_kinds") {
-                let kind = match kind["kind"].as_str() {
-                    None => Kind::Normal,
-                    Some("build") => Kind::Build,
-                    Some("dev") => Kind::Dev,
-                    Some(other) => panic!("unknown dependency kind {other}"),
-                };
-                graph.add_edge(from, to, kind);
+                graph.add_edge(from, to, kind_of(&kind["kind"]));
             }
         }
     }
     graph
+}
+
+fn kind_of(kind: &Value) -> Kind {
+    match kind.as_str() {
+        None => Kind::Normal,
+        Some("build") => Kind::Build,
+        Some("dev") => Kind::Dev,
+        Some(other) => panic!("unknown dependency kind {other}"),
+    }
+}
+
+/// The dependencies on tokio the crates of the workspace declare, with their features.
+fn tokio_declarations(metadata: &Value) -> Vec<Declaration> {
+    let members: BTreeSet<&str> = metadata["workspace_members"]
+        .as_array()
+        .expect("members")
+        .iter()
+        .map(|id| id.as_str().expect("an id"))
+        .collect();
+    let mut found = Vec::new();
+    for package in metadata["packages"].as_array().expect("packages") {
+        if !members.contains(package["id"].as_str().expect("package id")) {
+            continue;
+        }
+        for dependency in package["dependencies"].as_array().expect("dependencies") {
+            if dependency["name"] != "tokio" {
+                continue;
+            }
+            found.push(Declaration {
+                package: package["name"].as_str().expect("package name").to_owned(),
+                kind: kind_of(&dependency["kind"]),
+                features: dependency["features"]
+                    .as_array()
+                    .expect("features")
+                    .iter()
+                    .map(|feature| feature.as_str().expect("a feature").to_owned())
+                    .collect(),
+            });
+        }
+    }
+    found
+}
+
+/// One line per crate that turns tokio's runtime on outside its dev-dependencies (rule 5).
+fn runtime_violations(declarations: &[Declaration], allowed: &[&str]) -> Vec<String> {
+    declarations
+        .iter()
+        .filter(|declaration| {
+            declaration.kind != Kind::Dev && !allowed.contains(&declaration.package.as_str())
+        })
+        .filter_map(|declaration| {
+            let runtime: Vec<&str> = declaration
+                .features
+                .iter()
+                .map(String::as_str)
+                .filter(|feature| RUNTIME_FEATURES.contains(feature))
+                .collect();
+            (!runtime.is_empty()).then(|| {
+                format!(
+                    "{} enables tokio's runtime ({}) outside its dev-dependencies",
+                    declaration.package,
+                    runtime.join(", ")
+                )
+            })
+        })
+        .collect()
 }
 
 /// Returns one line per broken rule; empty when the graph follows the architecture.
@@ -217,6 +300,19 @@ fn the_workspace_follows_the_layering_rules() {
         "architecture rules broken:\n{}",
         found.join("\n")
     );
+}
+
+#[test]
+fn only_the_binary_enables_the_tokio_runtime() {
+    let declarations = tokio_declarations(&metadata());
+    assert!(
+        declarations
+            .iter()
+            .any(|declaration| declaration.package == "sidekicks"),
+        "the binary declares tokio"
+    );
+    let found = runtime_violations(&declarations, RUNTIME_ALLOWED);
+    assert!(found.is_empty(), "ADR 0006 broken:\n{}", found.join("\n"));
 }
 
 #[test]
@@ -342,6 +438,55 @@ fn zgui_in_an_allowed_crate_is_accepted() {
     let graph = graph(&["view"], &[("view", "zgui", Kind::Normal)]);
     assert_eq!(
         violations(&graph, TEST_LAYERS, &["view"]),
+        Vec::<String>::new()
+    );
+}
+
+fn tokio(package: &str, kind: Kind, features: &[&str]) -> Declaration {
+    Declaration {
+        package: package.to_owned(),
+        kind,
+        features: features
+            .iter()
+            .map(|feature| (*feature).to_owned())
+            .collect(),
+    }
+}
+
+#[test]
+fn a_domain_crate_may_use_timers_and_locks() {
+    let declarations = [tokio("low", Kind::Normal, &["time", "sync", "process"])];
+    assert_eq!(
+        runtime_violations(&declarations, &["app"]),
+        Vec::<String>::new()
+    );
+}
+
+#[test]
+fn a_domain_crate_that_enables_the_runtime_is_refused() {
+    let declarations = [
+        tokio("low", Kind::Normal, &["time", "rt"]),
+        tokio("high", Kind::Build, &["full"]),
+        tokio("view", Kind::Normal, &["rt-multi-thread", "test-util"]),
+    ];
+    assert_eq!(
+        runtime_violations(&declarations, &["app"]),
+        [
+            "low enables tokio's runtime (rt) outside its dev-dependencies",
+            "high enables tokio's runtime (full) outside its dev-dependencies",
+            "view enables tokio's runtime (rt-multi-thread, test-util) outside its dev-dependencies",
+        ]
+    );
+}
+
+#[test]
+fn the_runtime_in_dev_dependencies_or_in_an_allowed_crate_is_accepted() {
+    let declarations = [
+        tokio("low", Kind::Dev, &["rt", "macros", "test-util"]),
+        tokio("app", Kind::Normal, &["rt-multi-thread"]),
+    ];
+    assert_eq!(
+        runtime_violations(&declarations, &["app"]),
         Vec::<String>::new()
     );
 }
