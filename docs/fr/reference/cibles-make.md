@@ -11,10 +11,11 @@ Le `Makefile` à la racine est le point d'entrée unique des commandes du projet
 | `run` | `cargo run -p sidekicks` (le binaire ne fait encore rien). | — |
 | `check` | Le contrôle qualité : tous les linters, puis tous les tests. | `lint`, `test` |
 | `verify` | Avant de fusionner : le contrôle, puis la mesure qlty. | `check`, `quality` |
+| `ci` | Sur macOS seulement : `scripts/ci-mac.sh <PR ou BRANCH>` (`make ci PR=42`, `make ci BRANCH=42-slug`). Extrait le commit dans le worktree de CI (`SIDEKICKS_CI_DIR`, par défaut `~/Library/Caches/sidekicks-ci/worktree`), pose le statut de commit `ci/macos` = `pending`, lance `make verify`, puis pose `success` ou `failure` et sort avec le résultat. Code 2 sans argument, sur un autre système ou sans `gh`. | — |
 | `quality` | `python3 .claude/skills/quality/scripts/quality_report.py --workspace . --no-install` : qlty check, smells et metrics ; rapport dans `.quality/report-latest.md` ; échoue quand `.quality/gate.json` n'est pas respecté. | — |
 | `test` | Tous les tests. | `test-rust`, `test-scripts` |
 | `test-rust` | `cargo test --workspace` (tests unitaires, d'intégration et doc-tests). | — |
-| `test-scripts` | `scripts/check-license-headers_test.sh` `scripts/setup-dev-env_test.sh` (le script de préparation sur un macOS et un Debian simulés, avec des commandes factices) et `scripts/check-docs_test.sh`. | — |
+| `test-scripts` | `scripts/check-license-headers_test.sh` `scripts/setup-dev-env_test.sh` (le script de préparation sur un macOS et un Debian simulés, avec des commandes factices) `scripts/check-docs_test.sh` et `scripts/ci-mac_test.sh` (`uname`, `gh`, `git`, `make` factices). | — |
 | `lint` | Tous les linters. | `fmt-check`, `clippy`, `lint-headers`, `lint-docs`, `deny` |
 | `fmt` | `cargo fmt --all` | — |
 | `fmt-check` | `cargo fmt --all --check` | — |

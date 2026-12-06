@@ -6,7 +6,7 @@
 
 CARGO ?= cargo
 
-.PHONY: help build run check verify test test-rust test-scripts lint fmt fmt-check clippy deny lint-headers lint-docs quality
+.PHONY: help build run check verify ci test test-rust test-scripts lint fmt fmt-check clippy deny lint-headers lint-docs quality
 
 help: ## List the available targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-14s %s\n", $$1, $$2}'
@@ -25,6 +25,9 @@ check: lint test ## The quality gate: formatting, clippy, licence headers, cargo
 
 verify: check quality ## Before merging: the gate, then the qlty measurement
 
+ci: ## On the Mac: make verify for PR=<n> or BRANCH=<name>, reported to GitHub as the ci/macos status
+	@bash scripts/ci-mac.sh "$(or $(PR),$(BRANCH))"
+
 quality: ## qlty: lint issues, smells, metrics; report in .quality/, fails when .quality/gate.json is not met
 	@python3 .claude/skills/quality/scripts/quality_report.py --workspace . --no-install
 
@@ -39,6 +42,7 @@ test-scripts: ## Tests of the shell tooling
 	@bash scripts/check-license-headers_test.sh
 	@bash scripts/setup-dev-env_test.sh
 	@bash scripts/check-docs_test.sh
+	@bash scripts/ci-mac_test.sh
 
 # ---------------------------------------------------------------- lint
 

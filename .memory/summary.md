@@ -9,6 +9,7 @@ https://github.com/zortax/zgui-gallery). Task brief: `prompt.init.md`.
 - Tracking lives on GitHub (issues, labels, milestones, projects, releases) at https://github.com/bots-garden/sidekicks — not in `.tickets/`.
 - Everything written in English (tickets, docs, skills), even when the request is given in French.
 - Minimum dev workflow: create a ticket -> implement from that ticket -> follow `methodical-dev`.
+- **CI is local, on the owner's Mac (owner, 2026-12-06; ADR 0012 accepted, option A):** no GitHub Actions. `make ci PR=<n>` (`scripts/ci-mac.sh`) runs `make verify` in a CI worktree (`~/Library/Caches/sidekicks-ci/worktree`) and posts the commit status `ci/macos`. **Merge a pull request only once its last commit has `ci/macos` = success** (ask the owner to run it after the sandbox gate). Releases: `make release` on the Mac (#99).
 - `issuespec` skill to be rewritten for GitHub; `quality` skill adapted to Rust; `sbxenv.*.yaml` to install what the quality gate needs; other skills + CLAUDE.md updated; README explains the app.
 
 ## State of the repo
