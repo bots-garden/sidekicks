@@ -43,8 +43,6 @@ texts! {
     PanelLogs => ("Logs", "Journaux"),
     /// What the Channels panel will hold.
     ChannelsPlaceholder => ("The channels of this configuration will be listed here.", "Les canaux de cette configuration seront listés ici."),
-    /// What the Agents panel will hold.
-    AgentsPlaceholder => ("The agents of this configuration and their state will be listed here.", "Les agents de cette configuration et leur état seront listés ici."),
     /// What the Settings panel will hold.
     SettingsPlaceholder => ("The configuration file will be edited here.", "Le fichier de configuration sera modifié ici."),
     /// The button that folds or unfolds the dock (its accessible name).
@@ -155,6 +153,36 @@ texts! {
     LogsOf => ("Log of", "Journal de"),
     /// The lines of the log shown (its accessible name).
     LogLines => ("Log lines", "Lignes du journal"),
+    /// The button that folds the list of agents: how many there are.
+    AgentsCount => ("Agents ({count})", "Agents ({count})"),
+    /// The button that folds or unfolds the list of agents (its accessible name).
+    AgentsFold => ("Fold or unfold the list of agents", "Replier ou déplier la liste des agents"),
+    /// The list of agents (its accessible name).
+    AgentsList => ("Agents of this configuration", "Agents de cette configuration"),
+    /// An agent's avatar and title: the button that opens its direct conversation.
+    AgentOpen => ("Open the conversation with {agent}", "Ouvrir la conversation avec {agent}"),
+    /// The button that opens an agent's view: its folder and its terminals.
+    AgentFolder => ("Open the folder of {agent}", "Ouvrir le dossier de {agent}"),
+    /// The button that starts an agent.
+    AgentStart => ("Start {agent}", "Démarrer {agent}"),
+    /// The button that restarts an agent.
+    AgentRestart => ("Restart {agent}", "Redémarrer {agent}"),
+    /// The button that stops an agent.
+    AgentStop => ("Stop {agent}", "Arrêter {agent}"),
+    /// The state `stopped`.
+    StateStopped => ("stopped", "arrêté"),
+    /// The state `starting`, or its last step (`connecting`).
+    StateStarting => ("starting…", "démarre…"),
+    /// The state `ready`.
+    StateReady => ("ready", "prêt"),
+    /// The state `busy`.
+    StateBusy => ("busy", "occupé"),
+    /// The state `error`.
+    StateError => ("error", "erreur"),
+    /// A start at its step `checking`: the sandbox is looked at.
+    StepChecking => ("getting ready…", "se prépare…"),
+    /// A start at its step `preparing`: the sandbox is created or started.
+    StepPreparing => ("creating its sandbox…", "crée sa sandbox…"),
     /// Said in the Logs panel while the log shown is empty.
     LogsEmpty => ("Nothing yet: the log fills up when the agent starts.", "Rien pour l'instant : le journal se remplit quand l'agent démarre."),
 }

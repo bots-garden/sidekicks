@@ -105,8 +105,18 @@ pub fn declarations(scheme: Scheme) -> Vec<(&'static str, &'static str)> {
         ("--zui-color-sidebar-border", p.divider),
         ("--zui-color-sidebar-ring", p.accent),
     ];
+    let avatars = [
+        "--zui-color-chart-1",
+        "--zui-color-chart-2",
+        "--zui-color-chart-3",
+        "--zui-color-chart-4",
+        "--zui-color-chart-5",
+    ]
+    .into_iter()
+    .zip(Palette::AVATARS);
     let mut declarations: Vec<_> = colours
         .into_iter()
+        .chain(avatars)
         .map(|(property, colour): (&'static str, Pair)| (property, colour.get(scheme)))
         .collect();
     declarations.push(("--zui-radius-base", RADIUS_BASE));

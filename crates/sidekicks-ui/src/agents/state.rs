@@ -3,10 +3,13 @@
 //! [`Agents`]: the agents' list and the log shown, as signals every view reads, kept up to date
 //! by the events of the bus.
 
+use std::collections::HashMap;
 use std::sync::Arc;
 
 use sidekicks_app::agents::{AgentService, AgentSummary, LogWatching};
-use sidekicks_app::events::{AgentLog, AgentState, AgentStatus, CoreEvent};
+use sidekicks_app::events::{
+    AgentLog, AgentProgress, AgentState, AgentStatus, CoreEvent, StartStep,
+};
 use zgui::prelude::*;
 use zgui::reactive::{provide_context, use_context};
 
@@ -75,6 +78,9 @@ impl ShownLog {
 /// impl AgentService for Nobody {
 ///     fn agents(&self) -> Vec<AgentSummary> { Vec::new() }
 ///     fn watch_log(&self, _agent: &str) -> Option<LogWatching> { None }
+///     fn start(&self, _agent: &str) {}
+///     fn stop(&self, _agent: &str) {}
+///     fn restart(&self, _agent: &str) {}
 /// }
 ///
 /// let (_emitter, receiver) = channel::<CoreEvent>();
@@ -86,6 +92,9 @@ pub struct Agents {
     service: StoredValue<Arc<dyn AgentService>>,
     list: RwSignal<Vec<AgentSummary>>,
     log: RwSignal<ShownLog>,
+    steps: RwSignal<HashMap<String, StartStep>>,
+    direct: RwSignal<Option<String>>,
+    agent_view: RwSignal<Option<String>>,
 }
 
 impl Agents {
@@ -97,6 +106,9 @@ impl Agents {
             service: StoredValue::new(service),
             list,
             log: RwSignal::new(ShownLog::default()),
+            steps: RwSignal::new(HashMap::new()),
+            direct: RwSignal::new(None),
+            agent_view: RwSignal::new(None),
         }
     }
 
@@ -130,6 +142,84 @@ impl Agents {
         })
     }
 
+    /// The state of `agent` (tracked); `None` for an unknown agent.
+    #[must_use]
+    pub fn status(&self, agent: &str) -> Option<AgentStatus> {
+        self.list.with(|list| {
+            list.iter()
+                .find(|each| each.name == agent)
+                .map(|each| each.status)
+        })
+    }
+
+    /// Why `agent` is in the error state (tracked); `None` otherwise.
+    #[must_use]
+    pub fn error(&self, agent: &str) -> Option<String> {
+        self.list.with(|list| {
+            list.iter()
+                .find(|each| each.name == agent)
+                .and_then(|each| each.error.clone())
+        })
+    }
+
+    /// The step a starting `agent` is at (tracked); `None` when it is not starting or has not
+    /// said yet.
+    #[must_use]
+    pub fn step(&self, agent: &str) -> Option<StartStep> {
+        self.steps.with(|steps| steps.get(agent).copied())
+    }
+
+    /// The agent whose direct conversation was asked for (tracked): set when a person clicks an
+    /// agent in the Agents panel. The conversation view reads it to show that conversation, and
+    /// clears it ([`Agents::close_direct`]) when it shows something else, such as a channel.
+    #[must_use]
+    pub fn direct(&self) -> Option<String> {
+        self.direct.get()
+    }
+
+    /// Asks for the direct conversation with `agent`. Asking again for the same agent notifies
+    /// the readers again.
+    pub fn open_direct(&self, agent: &str) {
+        self.direct.set(Some(agent.to_owned()));
+    }
+
+    /// No direct conversation is shown any more.
+    pub fn close_direct(&self) {
+        self.direct.set(None);
+    }
+
+    /// The agent whose view (its folder, its terminals) was asked for (tracked), for the agent
+    /// view to read and clear ([`Agents::close_agent_view`]).
+    #[must_use]
+    pub fn agent_view(&self) -> Option<String> {
+        self.agent_view.get()
+    }
+
+    /// Asks for the view of `agent`.
+    pub fn open_agent_view(&self, agent: &str) {
+        self.agent_view.set(Some(agent.to_owned()));
+    }
+
+    /// No agent view is shown any more.
+    pub fn close_agent_view(&self) {
+        self.agent_view.set(None);
+    }
+
+    /// Starts `agent` in the background; how it goes arrives as `agent:state`.
+    pub fn start(&self, agent: &str) {
+        self.service.with_value(|service| service.start(agent));
+    }
+
+    /// Stops `agent` in the background.
+    pub fn stop(&self, agent: &str) {
+        self.service.with_value(|service| service.stop(agent));
+    }
+
+    /// Stops then starts `agent` in the background.
+    pub fn restart(&self, agent: &str) {
+        self.service.with_value(|service| service.restart(agent));
+    }
+
     /// The log shown (tracked).
     #[must_use]
     pub fn shown_log(&self) -> ShownLog {
@@ -155,12 +245,29 @@ impl Agents {
             match event {
                 CoreEvent::AgentState(state) => self.change_state(state),
                 CoreEvent::AgentLog(line) => self.add_line(line),
+                CoreEvent::AgentProgress(progress) => self.change_step(progress),
                 _ => {}
             }
         }
     }
 
+    fn change_step(&self, progress: &AgentProgress) {
+        self.steps.update(|steps| {
+            steps.insert(progress.agent.clone(), progress.step);
+        });
+    }
+
     fn change_state(&self, state: &AgentState) {
+        if state.status != AgentStatus::Starting {
+            let known = self
+                .steps
+                .with_untracked(|steps| steps.contains_key(&state.agent));
+            if known {
+                self.steps.update(|steps| {
+                    steps.remove(&state.agent);
+                });
+            }
+        }
         let known = self
             .list
             .with_untracked(|list| list.iter().any(|agent| agent.name == state.agent));

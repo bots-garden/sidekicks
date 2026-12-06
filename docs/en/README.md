@@ -24,6 +24,7 @@ For people who develop Sidekicks:
 
 ## Reference
 
+- [The Agents panel](reference/agents-panel.md): the list of agents, their avatars, states and actions, and the direct conversation.
 - [Agent states and transitions](reference/agent-states.md): when an agent starts and stops, the limit of running agents, unsupported runtimes, `afterStop`, quitting, logs and events.
 - [The configuration file](reference/configuration.md): its keys, defaults, durations, unsupported runtimes, validation messages, where it is looked for.
 - [The Makefile targets](reference/make-targets.md): every target, the configuration files, the lints and the licence header.
