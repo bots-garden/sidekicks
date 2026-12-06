@@ -13,6 +13,7 @@ L'interface parle anglais ou français, selon `ui.language` dans la configuratio
 | `tr_with(…)`, `t!(Key, nom = valeur)` | La même chose avec des `{variables}`. |
 | `Text::render(langue, valeurs)` | Le texte en chaîne simple, pour une propriété qui n'est pas réactive. |
 | `current_language()` | La langue en vigueur dans la portée courante. |
+| `language()` | La langue en vigueur sous forme de fermeture, à appeler dans une fermeture réactive pour suivre un changement. |
 
 ## Règles
 

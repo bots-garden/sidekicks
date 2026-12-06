@@ -13,6 +13,7 @@ The interface speaks English or French, chosen by `ui.language` in the configura
 | `tr_with(…)`, `t!(Key, name = value)` | The same with `{variables}`. |
 | `Text::render(language, values)` | The text as a plain string, for a prop that is not reactive. |
 | `current_language()` | The language in force in the current scope. |
+| `language()` | The language in force as a closure, to call inside a reactive closure so that it follows a change. |
 
 ## Rules
 

@@ -3911,6 +3911,7 @@ dependencies = [
  "sidekicks-sbxcreate",
  "sidekicks-store",
  "sidekicks-workspace",
+ "tokio",
 ]
 
 [[package]]

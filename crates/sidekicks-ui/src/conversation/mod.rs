@@ -1,0 +1,38 @@
+// Copyright (c) 2026 Philippe Charrière — MIT License, see LICENSE
+
+//! The conversation view (ADR 0008): the messages of a channel with their parts, the turn
+//! state, Stop, the queue, the stuck-agent banner and the message box.
+//!
+//! The view talks to the domain through a
+//! [`Conversations`](sidekicks_app::conversation::Conversations) service and listens to the
+//! [`ChannelEvent`](sidekicks_app::conversation::ChannelEvent)s of the bus;
+//! [`ConversationState`] holds its copy of the channel as signals.
+//!
+//! Go reference: `frontend/src/lib/panels/ConversationPanel.svelte`, `chat/Composer.svelte`,
+//! `chat/MessageView.svelte`, `composer.ts`, `conversation.ts`.
+
+mod composer;
+mod follow;
+mod history;
+mod message_list;
+mod message_row;
+mod model;
+mod part_view;
+mod state;
+mod stuck_banner;
+mod style;
+mod turn_line;
+mod view;
+
+pub use composer::{Composer, ComposerActions, ComposerProps};
+pub use follow::{Follow, NEAR_BOTTOM};
+pub use history::PromptHistory;
+pub use message_list::{MessageColumn, MessageColumnProps, MessageList, MessageListProps};
+pub use message_row::message_row;
+pub use model::{Activity, STUCK_AFTER, ending, tool_status, trailing_failures};
+pub use part_view::{PartView, PartViewProps, thought, tool_line};
+pub use state::ConversationState;
+pub use stuck_banner::{StuckBanner, StuckBannerProps};
+pub use style::CONVERSATION_CSS;
+pub use turn_line::turn_line;
+pub use view::{ConversationView, ConversationViewProps};

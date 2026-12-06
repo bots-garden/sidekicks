@@ -162,7 +162,11 @@ pub struct Message {
     pub parts: Vec<Part>,
     /// `false` while an agent's answer streams.
     pub done: bool,
-    /// Why an agent's answer ended, once it has.
+    /// A message of the person waiting for the answer being written to end (ADR 0008,
+    /// decision 3); it is sent when the turn ends.
+    pub queued: bool,
+    /// Why an agent's answer ended, once it has. On a message of the person,
+    /// [`StopReason::Cancelled`] means it was never sent: Stop dropped it from the queue.
     pub stop_reason: Option<StopReason>,
     /// Why an agent's answer ended without a stop reason, to show as is.
     pub error: Option<String>,
@@ -190,6 +194,7 @@ impl Message {
             role,
             parts: Vec::new(),
             done: false,
+            queued: false,
             stop_reason: None,
             error: None,
         }

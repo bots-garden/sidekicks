@@ -7,7 +7,7 @@
 //!
 //! So far it holds the message model ([`Message`], [`Part`]), the permission requests waiting
 //! for the person ([`Permissions`]) and the events that carry them ([`ChannelEvent`]:
-//! `message:updated`, `message:delta`, `usage:changed`, `permission:requested`,
+//! `message:updated`, `message:delta`, `turn:changed`, `usage:changed`, `permission:requested`,
 //! `permission:resolved`). Messages are built from what an agent streams
 //! ([`sidekicks_acp::Update`]):
 //!
@@ -33,7 +33,7 @@ mod event;
 mod message;
 mod permission;
 
-pub use event::{Change, ChannelEvent, MessageDelta, UsageChanged};
+pub use event::{Change, ChannelEvent, MessageDelta, TurnChanged, UsageChanged};
 pub use message::{Message, Part, PartKind, Role};
 pub use permission::{
     Outcome, PROPOSE_STOP_AFTER, Permission, PermissionError, PermissionResolved, Permissions,

@@ -7,11 +7,13 @@
 //! - [`theme`]: the palette, the light/dark/system choice and the contrast rules.
 //! - [`assets`]: the logo and the application icon.
 //! - [`bridge`]: the event bus drained into signals on the UI thread.
+//! - [`conversation`]: the conversation view, its messages and its message box.
 //! - [`i18n`]: the texts of the interface in English and French, switched live.
 //! - [`shell`]: the window layout, the dock of panels and its saved layout.
 
 pub mod assets;
 pub mod bridge;
+pub mod conversation;
 pub mod i18n;
 pub mod shell;
 pub mod theme;

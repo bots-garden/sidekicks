@@ -78,6 +78,21 @@ pub fn current_language() -> Language {
     use_context::<LanguageContext>().map_or(Language::English, |context| context.0.get())
 }
 
+/// The language in force, as a closure to call inside a reactive closure of a view: the view
+/// then follows a change of language (English when none was provided).
+///
+/// ```no_run
+/// use sidekicks_ui::i18n::{language, Text};
+/// use zgui::prelude::*;
+///
+/// let in_force = language();
+/// let ending = view! { text {{move || Text::Welcome.render(in_force(), &[])}} };
+/// ```
+pub fn language() -> impl Fn() -> Language + Clone + 'static {
+    let language = use_context::<LanguageContext>();
+    move || language.map_or(Language::English, |context| context.0.get())
+}
+
 /// A text that follows the language: a closure to put in a view, re-run when the language
 /// changes.
 ///

@@ -5,7 +5,12 @@
 //! The interface calls these services and never a domain crate directly; they turn domain errors
 //! into messages for people. No zgui here: the services are tested without a window.
 //!
+//! - [`conversation`]: what the conversation view calls (send, stop, the earlier messages) and
+//!   the channel events it shows.
+//!
 //! Go reference: `internal/app`.
+
+pub mod conversation;
 
 /// The event bus, for the interface: it drains an [`events::EventReceiver`] without depending on
 /// a domain crate directly (ADR 0007, decision 5).

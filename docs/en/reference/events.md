@@ -36,8 +36,9 @@ The names are those of the Go application.
 | `workspace:changed` | agent | `sidekicks-events` (`WorkspaceChanged`) | same agent |
 | `terminal:output` | terminal, data | `sidekicks-events` (`TerminalOutput`) | same terminal: data appended |
 | `terminal:exit` | terminal | `sidekicks-events` (`TerminalExit`) | never |
-| `channels:changed`, `turn:changed` | the channel list; a channel's turn | `sidekicks-channels` (issue #68) | — |
-| `message:updated` | the whole message: id, channel, agent, role (user, agent, system), parts, done, stop reason, error | `sidekicks-channels` (`ChannelEvent::MessageUpdated`, `Message`) | same message: the last version wins |
+| `channels:changed` | the channel list | `sidekicks-channels` (issue #68) | — |
+| `turn:changed` | channel, busy, the agent answering, how many messages of the person wait | `sidekicks-channels` (`ChannelEvent::TurnChanged`, `TurnChanged`) | same channel: the last state wins |
+| `message:updated` | the whole message: id, channel, agent, role (user, agent, system), parts, done, queued, stop reason (on a message of the person, `Cancelled` = never sent), error | `sidekicks-channels` (`ChannelEvent::MessageUpdated`, `Message`) | same message: the last version wins |
 | `message:delta` | channel, message id, part index, part kind (text, thought, tool, plan), change: text appended or whole part replaced | `sidekicks-channels` (`ChannelEvent::MessageDelta`, `MessageDelta`) | same part of the same message: appended text is appended, a replaced part wins (text appended after it is added to it) |
 | `usage:changed` | channel, agent, usage (tokens used, window size; 0 when unknown) | `sidekicks-channels` (`ChannelEvent::UsageChanged`, `UsageChanged`) | same agent in the same channel: the last usage wins |
 | `permission:requested` | the request: id (`p-1`…), channel, agent, message it goes under, tool call (id, title, kind, raw input, locations), options in the order to show them, refusals already given in the turn | `sidekicks-channels` (`ChannelEvent::PermissionRequested`, `Permission`) | never |
