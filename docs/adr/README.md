@@ -15,3 +15,4 @@ English only. Each record says what was decided, why, and what was rejected; the
 | [0009](0009-channels.md) | Channels and multi-agent conversations | accepted |
 | [0010](0010-agent-workspaces.md) | Agent workspaces: files and terminals (sbx only) | accepted |
 | [0011](0011-interface-language.md) | Interface language: English default, French, one catalogue | accepted |
+| [0012](0012-ci-and-release-flow.md) | CI and release flow: checks in Actions on macOS, releases from the Mac with one command | proposed |
