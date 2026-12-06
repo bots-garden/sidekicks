@@ -28,6 +28,7 @@ For people who develop Sidekicks:
 - [The configuration file](reference/configuration.md): its keys, defaults, durations, unsupported runtimes, validation messages, where it is looked for.
 - [The Makefile targets](reference/make-targets.md): every target, the configuration files, the lints and the licence header.
 - [The events](reference/events.md): the event bus, the catalogue, which events merge, and the permission requests.
+- [The status bar and the Logs panel](reference/status-bar-and-logs.md): the running agents and those in error, the log of an agent, streamed only while it is shown.
 - [The theme and the logo](reference/theme-and-logo.md): `ui.theme`, the colours, the contrast rules, the logo and icon files.
 - [The window](reference/the-window.md): the dock, the panels, the saved layout, the macOS title bar.
 - [The language of the interface](reference/interface-language.md): the text table, `t!`, the live switch, the rules for adding texts.

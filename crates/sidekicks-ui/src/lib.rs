@@ -5,6 +5,7 @@
 //! With the binary, the only crate allowed to depend on zgui (ADR 0002).
 //!
 //! - [`theme`]: the palette, the light/dark/system choice and the contrast rules.
+//! - [`agents`]: the agents' state fed by the event bus, the status line, the Logs panel.
 //! - [`assets`]: the logo and the application icon.
 //! - [`bridge`]: the event bus drained into signals on the UI thread.
 //! - [`conversation`]: the conversation view, its messages and its message box.
@@ -12,6 +13,7 @@
 //! - [`shell`]: the window layout, the dock of panels and its saved layout.
 //! - [`settings`]: the Settings panel, the configuration file in a checked YAML editor.
 
+pub mod agents;
 pub mod assets;
 pub mod bridge;
 pub mod conversation;

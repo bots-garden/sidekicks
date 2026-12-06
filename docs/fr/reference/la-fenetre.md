@@ -9,7 +9,7 @@ La fenêtre est construite par le `Shell` de `sidekicks-ui` (`cargo doc -p sidek
 | Barre du dock | bord gauche | un bouton par panneau (il l'affiche et déplie le dock), puis le bouton de repli (`«` / `»`) |
 | Panneau du dock | après la barre | le panneau choisi ; sa largeur se règle en tirant le séparateur ou avec les flèches dessus (Début / Fin : le plus étroit / le plus large ; Entrée : replier) |
 | Centre | le reste | la conversation ou la vue d'un agent (un texte d'accueil pour l'instant) |
-| Barre d'état | en bas | la configuration utilisée, plus tard l'état des agents |
+| Barre d'état | en bas | combien d'agents sont en marche et combien en erreur, la configuration utilisée ([détails](barre-d-etat-et-journaux.md)) |
 
 Le dock prend 24 % de la fenêtre au départ, entre 12 % et 50 %.
 
@@ -19,8 +19,8 @@ Le dock prend 24 % de la fenêtre au départ, entre 12 % et 50 %.
 | --- | --- | --- | --- |
 | `channels` | Channels | `#` | les canaux (#69) |
 | `agents` | Agents | `◎` | les agents et leur état |
-| `settings` | Settings | `⚙` | l'éditeur de configuration (#36) ; jamais affiché au lancement |
-| `logs` | Logs | `≡` | la sortie d'erreur des agents (#50) |
+| `settings` | Settings | `⚙` | l'éditeur de configuration ; jamais affiché au lancement |
+| `logs` | Logs | `≡` | la sortie d'erreur des agents ([détails](barre-d-etat-et-journaux.md)) |
 
 ## La disposition enregistrée
 

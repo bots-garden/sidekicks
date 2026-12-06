@@ -53,7 +53,7 @@ fn clicking_a_dock_button_shows_its_panel_and_saves_the_choice() {
     let (harness, layout) = mounted();
     assert!(harness.click_label("Logs"), "the click reached no handler");
     assert!(
-        harness.text().contains("standard error"),
+        harness.text().contains("No agent yet."),
         "{}",
         harness.text()
     );
