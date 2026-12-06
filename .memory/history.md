@@ -84,3 +84,9 @@
 - Partial criteria moved to #170 (wire manager, running probe, config:changed listeners, Settings follows outside edits, Open stops previous agents, login PATH): #35 "restart to apply", #36 Open… switching history, #51 opening the direct conversation (needs channels #68).
 - Owner accepted notify's CC0-1.0 licence (PR #173, deny.toml note updated).
 - In flight: sub-agent for #58 (committed `77f4bb8`, stacked on old #57 `195a9b7`) and #59 (tree-sitter via zgui-editor chosen by measurement over syntect; ADR 0002 decision 3), worktree `.claude/worktrees/agent-a9b1b0c65d1d05fea`.
+
+## 2026-12-06 — #31 local CI on the Mac, ADR 0012 accepted (#117)
+
+- Owner: the CI runs locally on the Mac, not in GitHub Actions; asked how it ties to the pull requests merged from the sandbox, chose a commit status (rejected: a watcher loop, a check unrelated to the PRs). The Actions branch `31-ci-macos` (never pushed) deleted; the `workflow` token scope is no longer needed.
+- #31 rewritten; `scripts/ci-mac.sh` + `make ci PR=<n>|BRANCH=<name>` (macOS only, CI worktree at a fixed place, statuses pending → success/failure with `gh api`), 8 stubbed tests in `make test-scripts` (mutation check: 2 mutations caught), SC2016 directive as in setup-dev-env_test. ADR 0012 accepted (option A + status), CLAUDE.md rule 4 + Commands row, how-to EN+FR "run the CI on the Mac", make-targets reference EN+FR. `make check` green (521 tests), qlty PASS. Not run on a real Mac yet: the owner's first `make ci` is its real test. #31 itself merged without `ci/macos` (the script does not exist on the Mac before it is merged).
+- Sub-agent for #58/#59 hit the 5-hour usage limit (resets 13:10 UTC); #58 rebased by me onto main (`02a2dc3`, not gated yet), #59 uncommitted in its worktree (Markdown colour test being fixed).

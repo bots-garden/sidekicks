@@ -1,15 +1,15 @@
-# Quality report — 2026-12-06T11:06:14Z
+# Quality report — 2026-12-06T13:12:03Z
 
 - **Gate**: ✅ **PASS**
-- **Commit**: `6fa9eb2` on `51-agents-panel`
+- **Commit**: `80bce56` on `31-local-ci-mac`
 - **qlty**: qlty 0.675.0 linux-arm64 (3d23f9d 2026-11-30)
-- **Run**: #39 (previous: 2026-12-06T08:13:47Z)
+- **Run**: #41 (previous: 2026-12-06T13:11:44Z)
 
 ## Lint issues (`qlty check`)
 
 | level | count | vs previous |
 |---|---|---|
-| note | 80 | +23 |
+| note | 80 | -3 |
 
 ### Top rules
 
@@ -49,14 +49,14 @@ _none_
 
 | metric | total | vs previous |
 |---|---|---|
-| funcs | 1140 | +321 |
-| classes | 181 | +38 |
-| fields | 432 | +106 |
-| cyclo | 1485 | +402 |
-| complex | 761 | +236 |
-| lcom | 79 | +18 |
-| lines | 23272 | +6611 |
-| loc | 21184 | +6029 |
+| funcs | 1140 | ±0 |
+| classes | 181 | ±0 |
+| fields | 432 | ±0 |
+| cyclo | 1485 | ±0 |
+| complex | 761 | ±0 |
+| lcom | 79 | ±0 |
+| lines | 23272 | ±0 |
+| loc | 21184 | ±0 |
 
 ### Most complex files
 
@@ -82,8 +82,6 @@ _none_
 
 | run | timestamp | error | warning | smells | complex | gate |
 |---|---|---|---|---|---|---|
-| 30 | 2026-12-06T01:22:15Z | 0 | 0 | 0 | 480 | PASS |
-| 31 | 2026-12-06T01:35:39Z | 0 | 0 | 0 | 498 | PASS |
 | 32 | 2026-12-06T09:22:01Z | 0 | 0 | 0 | 615 | PASS |
 | 31 | 2026-12-06T03:14:38Z | 0 | 0 | 0 | 553 | PASS |
 | 32 | 2026-12-06T04:25:46Z | 0 | 0 | 2 | 581 | FAIL |
@@ -92,3 +90,5 @@ _none_
 | 31 | 2026-12-06T03:45:24Z | 0 | 0 | 0 | 498 | PASS |
 | 32 | 2026-12-06T08:13:47Z | 0 | 0 | 0 | 525 | PASS |
 | 39 | 2026-12-06T11:06:14Z | 0 | 0 | 0 | 761 | PASS |
+| 40 | 2026-12-06T13:11:44Z | 0 | 0 | 0 | 761 | PASS |
+| 41 | 2026-12-06T13:12:03Z | 0 | 0 | 0 | 761 | PASS |
