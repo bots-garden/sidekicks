@@ -86,3 +86,28 @@ fn enter_on_the_fold_button_folds_the_dock() {
     harness.press(fold, NamedKey::Enter);
     assert!(layout.get_untracked().collapsed);
 }
+
+#[test]
+fn switching_the_language_changes_the_texts_without_remounting() {
+    use sidekicks_ui::i18n::{Language, provide_language};
+    let mut language = None;
+    let harness = Harness::mount(|| {
+        let chosen = RwSignal::new(Language::English);
+        provide_language(chosen);
+        language = Some(chosen);
+        shell(RwSignal::new(Layout::default()))
+    });
+    let language = language.expect("mounted");
+    assert!(harness.text().contains("Channels"));
+    assert!(harness.by_label("Logs").is_some());
+
+    language.set(Language::French);
+    let text = harness.text();
+    assert!(text.contains("Canaux"), "{text}");
+    assert!(text.contains("Les canaux de cette configuration"), "{text}");
+    assert!(
+        harness.by_label("Journaux").is_some(),
+        "dock button names follow the language"
+    );
+    assert!(harness.by_label("Replier ou déplier le dock").is_some());
+}

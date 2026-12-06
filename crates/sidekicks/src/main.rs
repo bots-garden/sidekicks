@@ -9,7 +9,9 @@
 use std::path::PathBuf;
 
 use sidekicks_config::{Environment, default_path};
+use sidekicks_ui::i18n::{Language, provide_language};
 use sidekicks_ui::shell::{Layout, SHELL_CSS, ShellProps, default_panels};
+use sidekicks_ui::t;
 use sidekicks_ui::theme::SidekicksThemeProps;
 use zgui::prelude::*;
 use zgui::reactive::RenderEffect;
@@ -24,6 +26,8 @@ fn layout_path() -> Option<PathBuf> {
 /// The window's content: the theme, the shell, and the effect that saves the layout.
 #[component]
 fn Root() -> impl IntoView {
+    // English until `ui.language` of the configuration is read here (#36/#45 wire it).
+    provide_language(RwSignal::new(Language::English));
     let path = layout_path();
     let layout = RwSignal::new(path.as_deref().map(Layout::load).unwrap_or_default());
     let saving = RenderEffect::new(move |_| {
@@ -42,8 +46,8 @@ fn Root() -> impl IntoView {
                 status = "Sidekicks".to_owned(),
             ) {
                 column(class = "sk-welcome") {
-                    text {"Welcome to Sidekicks."}
-                    text {"Channels, agents and settings arrive with the next versions."}
+                    text {{t!(Welcome)}}
+                    text {{t!(WelcomeNext)}}
                 }
             }
         }

@@ -6,13 +6,15 @@ use std::fmt;
 
 use zgui::prelude::*;
 
+use crate::i18n::Text;
+
 /// A panel of the dock: an id (kept in the saved layout), a title, an icon and its view.
 #[derive(Clone, Copy)]
 pub struct Panel {
     /// The id kept in the saved layout; never shown.
     pub id: &'static str,
-    /// The name shown in the dock.
-    pub title: &'static str,
+    /// The name shown in the dock and read by screen readers, in the language of the interface.
+    pub title: Text,
     /// A one-character icon shown in the dock.
     pub icon: &'static str,
     /// Builds the panel's content.
@@ -55,14 +57,15 @@ impl std::error::Error for RegistryError {}
 ///
 /// ```
 /// use sidekicks_ui::shell::{Panel, PanelRegistry};
+/// use sidekicks_ui::i18n::Text;
 /// use zgui::prelude::*;
 ///
 /// fn logs() -> AnyView { AnyView::new(view! { text {"Logs"} }) }
 ///
 /// let mut registry = PanelRegistry::new();
-/// registry.register(Panel { id: "logs", title: "Logs", icon: "≡", view: logs }).unwrap();
-/// assert_eq!(registry.get("logs").map(|panel| panel.title), Some("Logs"));
-/// assert!(registry.register(Panel { id: "logs", title: "Again", icon: "≡", view: logs }).is_err());
+/// registry.register(Panel { id: "logs", title: Text::PanelLogs, icon: "≡", view: logs }).unwrap();
+/// assert_eq!(registry.get("logs").map(|panel| panel.title), Some(Text::PanelLogs));
+/// assert!(registry.register(Panel { id: "logs", title: Text::PanelAgents, icon: "≡", view: logs }).is_err());
 /// ```
 #[derive(Clone, Debug, Default)]
 pub struct PanelRegistry {
@@ -142,7 +145,7 @@ mod tests {
     fn panel(id: &'static str) -> Panel {
         Panel {
             id,
-            title: id,
+            title: Text::PanelLogs,
             icon: "•",
             view: empty,
         }
@@ -164,14 +167,14 @@ mod tests {
         let mut registry = PanelRegistry::new();
         registry.register(panel("logs")).unwrap();
         let again = Panel {
-            title: "Other",
+            title: Text::PanelAgents,
             ..panel("logs")
         };
         assert_eq!(
             registry.register(again),
             Err(RegistryError::DuplicateId("logs"))
         );
-        assert_eq!(registry.get("logs").unwrap().title, "logs");
+        assert_eq!(registry.get("logs").unwrap().title, Text::PanelLogs);
         assert_eq!(registry.len(), 1);
     }
 

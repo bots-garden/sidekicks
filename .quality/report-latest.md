@@ -1,21 +1,21 @@
-# Quality report — 2026-12-06T01:07:26Z
+# Quality report — 2026-12-06T01:18:57Z
 
 - **Gate**: ✅ **PASS**
-- **Commit**: `5fbb648` on `40-sessions-turns`
+- **Commit**: `26b5f5d` on `37-i18n`
 - **qlty**: qlty 0.675.0 linux-arm64 (3d23f9d 2026-11-30)
-- **Run**: #27 (previous: 2026-12-06T01:03:27Z)
+- **Run**: #29 (previous: 2026-12-06T01:13:38Z)
 
 ## Lint issues (`qlty check`)
 
 | level | count | vs previous |
 |---|---|---|
-| note | 34 | ±0 |
+| note | 36 | ±0 |
 
 ### Top rules
 
 | rule | count |
 |---|---|
-| rustfmt:fmt | 18 |
+| rustfmt:fmt | 20 |
 | editorconfig-checker:indent_size | 15 |
 | shellcheck:2086 | 1 |
 
@@ -36,8 +36,8 @@
 | crates/sidekicks-events/src/bus.rs | 1 |
 | crates/sidekicks-events/src/lib.rs | 1 |
 | crates/sidekicks-testkit/src/bin/fake_acp_agent.rs | 1 |
+| crates/sidekicks-ui/src/shell/dock_bar.rs | 1 |
 | crates/sidekicks-ui/src/shell/mod.rs | 1 |
-| crates/sidekicks-ui/src/shell/split.rs | 1 |
 
 ## Code smells (`qlty smells`)
 
@@ -49,14 +49,14 @@ _none_
 
 | metric | total | vs previous |
 |---|---|---|
-| funcs | 537 | +54 |
-| classes | 99 | +17 |
-| fields | 218 | +26 |
-| cyclo | 813 | +102 |
-| complex | 391 | +41 |
-| lcom | 41 | +4 |
-| lines | 11436 | +1339 |
-| loc | 10432 | +1253 |
+| funcs | 549 | ±0 |
+| classes | 101 | ±0 |
+| fields | 218 | ±0 |
+| cyclo | 823 | ±0 |
+| complex | 398 | ±0 |
+| lcom | 42 | ±0 |
+| lines | 11726 | ±0 |
+| loc | 10694 | ±0 |
 
 ### Most complex files
 
@@ -82,8 +82,6 @@ _none_
 
 | run | timestamp | error | warning | smells | complex | gate |
 |---|---|---|---|---|---|---|
-| 18 | 2026-12-05T20:30:25Z | 0 | 0 | 2 | 334 | FAIL |
-| 19 | 2026-12-05T20:30:50Z | 0 | 0 | 1 | 334 | FAIL |
 | 20 | 2026-12-05T20:31:04Z | 0 | 0 | 0 | 334 | PASS |
 | 21 | 2026-12-05T22:27:23Z | 0 | 0 | 0 | 334 | PASS |
 | 22 | 2026-12-05T23:49:33Z | 0 | 0 | 0 | 346 | PASS |
@@ -92,3 +90,5 @@ _none_
 | 25 | 2026-12-06T00:53:27Z | 0 | 0 | 0 | 350 | PASS |
 | 26 | 2026-12-06T01:03:27Z | 0 | 0 | 0 | 350 | PASS |
 | 27 | 2026-12-06T01:07:26Z | 0 | 0 | 0 | 391 | PASS |
+| 28 | 2026-12-06T01:13:38Z | 0 | 0 | 0 | 398 | PASS |
+| 29 | 2026-12-06T01:18:57Z | 0 | 0 | 0 | 398 | PASS |

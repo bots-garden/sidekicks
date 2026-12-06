@@ -6,6 +6,7 @@ use zgui::prelude::*;
 
 use super::layout::Layout;
 use super::registry::PanelRegistry;
+use crate::i18n::tr;
 
 /// Shows the panel `layout` names (the first one when the saved id is no longer registered).
 #[component]
@@ -23,8 +24,8 @@ pub fn ActivePanel(
             .and_then(|id| registry.get(id).copied())
             .map(|panel| {
                 view! {
-                    column(class = "sk-panel", a11y:label = panel.title) {
-                        text(class = "sk-panel-title") {{panel.title}}
+                    column(class = "sk-panel", a11y:label = tr(panel.title)) {
+                        text(class = "sk-panel-title") {{tr(panel.title)}}
                         {(panel.view)()}
                     }
                 }

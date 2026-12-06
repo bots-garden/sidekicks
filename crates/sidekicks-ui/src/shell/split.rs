@@ -8,6 +8,7 @@ use zgui_ui::prelude::*;
 use super::active_panel::ActivePanelProps;
 use super::layout::{DOCK_RANGE, Layout};
 use super::registry::PanelRegistry;
+use crate::i18n::{Text, current_language};
 
 /// The dock panel and the centre side by side; dragging the divider writes the dock's share
 /// into `layout`.
@@ -28,17 +29,17 @@ pub fn DockSplit(
         }
     });
     view! {
-        ResizablePanelGroup(label = "Dock and centre", on_change = on_sizes) {
+        ResizablePanelGroup(label = Text::DockAndCentre.render(current_language(), &[]), on_change = on_sizes) {
             ResizablePanel(
                 default_size = dock,
                 min_size = DOCK_RANGE.0,
                 max_size = DOCK_RANGE.1,
-                label = "Dock",
+                label = Text::Dock.render(current_language(), &[]),
             ) {
                 ActivePanel(registry = registry, layout = layout)
             }
-            ResizableHandle(label = "Resize the dock")
-            ResizablePanel(default_size = 100.0 - dock, label = "Centre") {
+            ResizableHandle(label = Text::ResizeDock.render(current_language(), &[]))
+            ResizablePanel(default_size = 100.0 - dock, label = Text::Centre.render(current_language(), &[])) {
                 column(class = "sk-centre") {{centre.view()}}
             }
         }

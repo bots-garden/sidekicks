@@ -6,25 +6,26 @@
 use zgui::prelude::*;
 
 use super::registry::{Panel, PanelRegistry};
+use crate::i18n::{Text, tr};
 
-fn placeholder(text: &'static str) -> AnyView {
-    AnyView::new(view! { text(class = "sk-placeholder") {{text}} })
+fn placeholder(text: Text) -> AnyView {
+    AnyView::new(view! { text(class = "sk-placeholder") {{tr(text)}} })
 }
 
 fn channels() -> AnyView {
-    placeholder("The channels of this configuration will be listed here.")
+    placeholder(Text::ChannelsPlaceholder)
 }
 
 fn agents() -> AnyView {
-    placeholder("The agents of this configuration and their state will be listed here.")
+    placeholder(Text::AgentsPlaceholder)
 }
 
 fn settings() -> AnyView {
-    placeholder("The configuration file will be edited here.")
+    placeholder(Text::SettingsPlaceholder)
 }
 
 fn logs() -> AnyView {
-    placeholder("What the agents write on their standard error will be shown here.")
+    placeholder(Text::LogsPlaceholder)
 }
 
 /// The dock's panels, in their order.
@@ -44,25 +45,25 @@ pub fn default_panels() -> PanelRegistry {
     for panel in [
         Panel {
             id: "channels",
-            title: "Channels",
+            title: Text::PanelChannels,
             icon: "#",
             view: channels,
         },
         Panel {
             id: "agents",
-            title: "Agents",
+            title: Text::PanelAgents,
             icon: "◎",
             view: agents,
         },
         Panel {
             id: "settings",
-            title: "Settings",
+            title: Text::PanelSettings,
             icon: "⚙",
             view: settings,
         },
         Panel {
             id: "logs",
-            title: "Logs",
+            title: Text::PanelLogs,
             icon: "≡",
             view: logs,
         },
