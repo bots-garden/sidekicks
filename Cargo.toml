@@ -42,6 +42,9 @@ futures = { version = "0.3", default-features = false, features = ["executor", "
 # The configuration schema (ADR 0004): without the default features, which resolve schemas over
 # HTTP and pull a TLS stack.
 jsonschema = { version = "0.64", default-features = false }
+# Reload the configuration on every save (#35): inotify, FSEvents, kqueue or ReadDirectoryChanges
+# behind one API, the watcher of rust-analyzer, cargo-watch and many editors.
+notify = "8"
 serde = { version = "1", features = ["derive"] }
 # The YAML reader of the configuration (ADR 0004 named serde_yaml_ng, whose unsafe-libyaml is
 # unmaintained, RUSTSEC-2024-0449): safe Rust, typed and untyped reading with positions.

@@ -1,12 +1,15 @@
 // Copyright (c) 2026 Philippe Charrière — MIT License, see LICENSE
 
-//! The configuration: find, load, validate and save the YAML file, and remember the files opened.
+//! The configuration: find, load, validate, edit, save and watch the YAML file, and remember the
+//! files opened.
 //!
 //! The file format is the one of the Go application, unchanged: a Go-era configuration loads as
 //! is, and an agent this port does not run (`runtime.type` `local`, the default, or `container`)
 //! loads too, flagged by [`Agent::is_supported`]. Saving writes the text as it is
 //! ([`save`]), never a re-encoding of the model, so such an entry is kept byte for byte (ADR
-//! 0004, CLAUDE.md rule 9).
+//! 0004, CLAUDE.md rule 9). The assistants add and remove agents with [`append_agent`] and
+//! [`remove_agent`], which edit the text in place; [`ConfigWatcher`] reloads the file on every
+//! save.
 //!
 //! ```
 //! use std::path::Path;
@@ -40,7 +43,10 @@
 //! Go reference: `internal/config`. Depends on no other crate of the workspace.
 
 mod catalogue;
+mod changes;
 mod duration;
+mod edit;
+mod entry;
 mod environment;
 mod load;
 mod locate;
@@ -53,9 +59,14 @@ mod problem;
 mod raw;
 mod rules;
 mod schema;
+mod watch;
 mod yaml;
 
 pub use duration::{DurationError, parse_duration};
+pub use edit::{
+    EditError, append_agent, append_agent_to_file, remove_agent, remove_agent_from_file,
+};
+pub use entry::{AgentEntry, LifecycleEntry, RuntimeEntry};
 pub use environment::{ENVIRONMENT_VARIABLE, Environment};
 pub use load::save;
 pub use location::{
@@ -71,3 +82,4 @@ pub use preferences::{MAX_RECENT, Preferences, PreferencesStore};
 pub use problem::{ConfigError, Problem, ProblemKind};
 pub use rules::{AGENT_TOOL_NAMES, LOGO_NAMES, LOGO_PREFIX};
 pub use schema::SCHEMA;
+pub use watch::{ConfigWatcher, Reloaded, WATCH_DELAY};

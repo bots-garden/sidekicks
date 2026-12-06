@@ -1,8 +1,0 @@
-version: 1
-agents:
-  - name: alice
-    command: mm
-    runtime:
-      type: local
-      lifecycle:
-        create: [docker, start, alice-box]

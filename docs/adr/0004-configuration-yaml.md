@@ -80,3 +80,9 @@ Two crates chosen by decision 3 are flagged by the RustSec database, and the qua
 - `humantime` is unmaintained (RUSTSEC-2026-0542). Durations are read by **a small parser of the schema's own duration grammar** in `sidekicks-config` (`30s`, `10m`, `1h30m`, `1.5h`, `250ms`, `0`), tested on every form the Go files use. The sentence "No home-made parser is needed" of decision 3 no longer holds.
 
 `yaml-edit` and `jsonschema` are unchanged. `serde-saphyr` brings `encoding_rs` (BSD-3-Clause, allowed), and `jsonschema` brings `borrow-or-share` (MIT-0, allowed).
+
+## Amendment 2 — 2026-12-06, implementation of #35
+
+- `append_agent` and `remove_agent` are in `sidekicks-config`, on `yaml-edit` as decided, each result validated with the loader before it is returned; the file variants write through `save`, so nothing invalid reaches the disk. The probe's tests moved to `crates/sidekicks-config/tests/edit.rs`; its `exotic.yaml` fixture now uses an anchor and an alias inside `agents` instead of a top-level `defaults` key the schema refuses. `spikes/yaml-probe` is deleted.
+- The comment above a removed entry still stays (known difference, unchanged).
+- The file is watched with **`notify` 8** (inotify, FSEvents, kqueue, ReadDirectoryChanges): the folder is watched, a burst of events is reloaded once 200 ms after the last one, as the Go version does. `notify` is CC0-1.0, allowed in `deny.toml` for that crate only, pending the owner's confirmation.

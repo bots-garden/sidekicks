@@ -18,6 +18,13 @@ pub struct ConfigChanged {
     pub valid: bool,
     /// One message per problem, in the interface language.
     pub problems: Vec<String>,
+    /// The names of the agents of the configuration in use, in its order.
+    pub agents: Vec<String>,
+    /// The names of its channels, in its order.
+    pub channels: Vec<String>,
+    /// The running agents this reload changed (their definition, or the tools offered to
+    /// them): they keep the old one until restarted ("restart to apply").
+    pub restart_to_apply: Vec<String>,
 }
 
 /// The states of an agent, as the Agents panel shows them.
@@ -199,7 +206,8 @@ impl Named for CoreEvent {
 /// - terminal output of the same terminal is appended (the Go version grouped it every 16 ms);
 /// - the state or the start progress of the same agent: the last one wins, the interface shows
 ///   only the current one;
-/// - two reloads of the configuration: the last one wins;
+/// - two reloads of the configuration: the last one wins, but the agents to restart of both are
+///   kept;
 /// - two changes of the same agent's folder are one change.
 ///
 /// Log lines and terminal exits never merge.
@@ -224,7 +232,12 @@ impl Coalesce for CoreEvent {
                 *current = next;
                 Ok(())
             }
-            (CoreEvent::ConfigChanged(current), CoreEvent::ConfigChanged(next)) => {
+            (CoreEvent::ConfigChanged(current), CoreEvent::ConfigChanged(mut next)) => {
+                for agent in current.restart_to_apply.drain(..) {
+                    if !next.restart_to_apply.contains(&agent) {
+                        next.restart_to_apply.push(agent);
+                    }
+                }
                 *current = next;
                 Ok(())
             }
@@ -272,6 +285,9 @@ mod tests {
             path: "/config.yaml".into(),
             valid,
             problems: Vec::new(),
+            agents: Vec::new(),
+            channels: Vec::new(),
+            restart_to_apply: Vec::new(),
         })
     }
 
@@ -325,6 +341,19 @@ mod tests {
     #[test]
     fn the_last_configuration_reload_wins() {
         assert_eq!(coalesce(vec![config(false), config(true)]), [config(true)]);
+    }
+
+    #[test]
+    fn merged_reloads_keep_every_agent_to_restart() {
+        let restart = |agents: &[&str]| {
+            let CoreEvent::ConfigChanged(mut changed) = config(true) else {
+                unreachable!()
+            };
+            changed.restart_to_apply = agents.iter().map(|&agent| agent.to_owned()).collect();
+            CoreEvent::ConfigChanged(changed)
+        };
+        let merged = coalesce(vec![restart(&["a", "b"]), restart(&["b", "c"])]);
+        assert_eq!(merged, [restart(&["b", "c", "a"])]);
     }
 
     #[test]

@@ -195,6 +195,16 @@ Une erreur de syntaxe YAML est signalée en anglais quand le fichier ne peut pas
 
 Sidekicks enregistre le texte du fichier tel quel, après l'avoir vérifié avec toutes les règles ci-dessus : un fichier qui a des erreurs n'est jamais écrit, et le précédent est conservé. Le fichier est remplacé d'un seul coup, si bien qu'un programme qui le lit n'en voit jamais la moitié. Les commentaires, les guillemets, l'ordre des clés et les entrées des agents non pris en charge restent exactement comme ils ont été écrits.
 
+## Ajouter et retirer un agent
+
+Les assistants qui créent un agent ajoutent son entrée à la fin de `agents`, et retirer un agent enlève son entrée, ainsi que son nom dans les `agents` de chaque canal. Les deux modifient le texte sur place : toutes les autres lignes du fichier restent exactement comme elles ont été écrites, commentaires, guillemets, emoji et entrées des agents non pris en charge compris. Un `agents: []` vide devient une liste d'entrées ; un fichier sans `agents` en reçoit un. Le résultat est vérifié comme un enregistrement : un agent dont le nom est déjà pris est refusé et rien n'est écrit.
+
+Une différence avec la version Go : le commentaire écrit juste au-dessus d'une entrée retirée reste dans le fichier.
+
+## Rechargement
+
+Sidekicks surveille le fichier et le recharge environ 0,2 seconde après chaque enregistrement, par Sidekicks ou par un autre éditeur (un enregistrement en plusieurs étapes compte une fois). Un fichier valide est pris en compte aussitôt ; un fichier qui a des erreurs laisse la configuration précédente en service, et ses problèmes sont affichés. Un agent en marche garde la définition avec laquelle il a démarré : quand un enregistrement la change, ou change les outils offerts aux agents (`agentTools`), l'agent est marqué « à redémarrer » jusqu'à ce qu'il soit redémarré.
+
 ## Exemple complet
 
 ```yaml

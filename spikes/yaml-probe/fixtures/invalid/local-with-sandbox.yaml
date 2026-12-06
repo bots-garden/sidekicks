@@ -1,7 +1,0 @@
-version: 1
-agents:
-  - name: alice
-    command: mm
-    runtime:
-      type: local
-      sandbox: oops
