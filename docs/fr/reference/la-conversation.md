@@ -1,0 +1,49 @@
+# Référence : la conversation
+
+Le centre de la fenêtre quand une conversation est ouverte : ses messages, la ligne qui dit qui répond, le bandeau d'un agent qui tourne en rond, et la zone de saisie. Les décisions sont l'ADR 0008 ; le code est `sidekicks_ui::conversation` (la vue) et `sidekicks_app::conversation` (les services qu'elle appelle). Référence Go : `ConversationPanel.svelte`, `Composer.svelte`, `MessageView.svelte`.
+
+## Ce qui est affiché
+
+| Élément | Ce qu'il montre |
+| --- | --- |
+| Un message | Son auteur (« Vous », ou le nom de l'agent), une note à côté, ses parties dans l'ordre, puis comment il s'est terminé. |
+| La note | « en attente » pour un message de la personne qui attend dans la file ; pendant qu'une réponse s'écrit, ce qu'elle fait : « réfléchit… » (pas encore de mots, raisonnement, ou entre deux outils), « utilise un outil… », « écrit… ». |
+| Les parties | Le texte ; le raisonnement de l'agent, replié sous « Réflexion » ; un appel d'outil sur une ligne (titre et état : en attente, en cours, terminé, échoué ; les cartes arrivent avec #60) ; un plan, une étape par ligne (✓ fait, ⏵ en cours, ○ à faire). |
+| La ligne de fin | « Réponse arrêtée. », « Réponse coupée : l'agent a atteint sa limite de longueur. », « Réponse coupée : l'agent a atteint son nombre maximal d'étapes. », « L'agent a refusé de répondre. », « La réponse s'est terminée sur une erreur : … » (les mots de l'agent), ou, sous un message de la personne abandonné par Arrêter, « Message non envoyé (réponse arrêtée). ». Rien pour une réponse simplement terminée. |
+| La ligne du tour | « alice répond… · 2 en attente » avec une roue, pendant un tour ; annoncée comme un statut. |
+| Le bandeau « tourne en rond » | « alice tourne en rond : 3 outils ont échoué d'affilée. » avec un bouton « ■ Arrêter alice », tant que la réponse en cours se termine par 3 appels d'outil échoués d'affilée ou plus ; annoncé comme une alerte. |
+| La conversation vide | « Écrivez votre premier message à alice. » |
+
+## La zone de saisie
+
+| Touche ou bouton | Effet |
+| --- | --- |
+| Entrée, ou Envoyer | Envoie le texte (sans les espaces autour ; un texte vide n'est pas envoyé) et vide la zone, qui reprend sa hauteur de départ. |
+| Maj+Entrée | Commence une nouvelle ligne. |
+| ↑ avec le curseur sur la première ligne | Ramène le message précédent envoyé dans ce canal (le texte en cours est gardé). |
+| ↓ avec le curseur sur la dernière ligne | Revient en avant, jusqu'au texte qui était en cours ; rien quand il est déjà affiché. |
+| ■ Arrêter | Affiché pendant qu'une réponse s'écrit : l'arrête, et abandonne les messages en attente. |
+
+La zone grandit avec son texte, d'environ deux lignes jusqu'au tiers de la fenêtre, puis défile. Un message envoyé pendant une réponse n'est pas refusé : il attend, et reçoit sa réponse à la fin du tour (un tour à la fois par canal).
+
+## Suivre la réponse
+
+La liste reste en bas pendant qu'une réponse arrive. Remonter arrête ce suivi, pour que ce qu'on lit reste en place ; revenir en bas (à 64 pixels près) le reprend. Un contenu qui grandit sous une liste immobile ne l'arrête jamais.
+
+## Vitesse
+
+La vue écoute les événements du canal par le pont du bus (`drain_events`), qui fusionne tout ce qui est arrivé entre deux images : 500 fragments d'une réponse entre deux images font un seul changement d'un seul texte à l'écran (`tests/conversation.rs`, `a_stream_of_500_chunks_between_two_frames_is_one_update`). Chaque message a son propre signal : un fragment ne réveille que son message.
+
+## Services et événements
+
+| Appel (`Conversations`) | Effet |
+| --- | --- |
+| `send(channel, text)` | L'agent répond tout de suite, ou après le tour en cours. |
+| `stop(channel)` | La réponse se termine comme annulée ; les messages en attente sont marqués non envoyés. |
+| `prompts(channel)` | Les messages de la personne dans le canal, du plus ancien au plus récent, sans répétition consécutive : ce que ↑ ramène. |
+
+La vue apprend ensuite tout par `message:updated`, `message:delta` et `turn:changed` (voir [les événements](evenements.md)).
+
+## Ce qui est branché aujourd'hui
+
+Tant que les canaux ne joignent pas de vrais agents (#68), la seule implémentation est `ScriptedConversations` : un agent par canal, la file et l'arrêt de l'ADR 0008, la réponse écrite par un script. Les tests de la vue l'utilisent, de même que l'agent de démonstration : `SIDEKICKS_DEMO=1 cargo run` ouvre une conversation avec un agent nommé `demo` qui envoie une réponse Markdown fixe à 500 fragments par seconde ; un message qui contient `loop` lui fait appeler un outil qui échoue sans cesse, jusqu'à Arrêter.

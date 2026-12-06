@@ -22,3 +22,9 @@ sidekicks-lifecycle.workspace = true
 sidekicks-sbxcreate.workspace = true
 sidekicks-store.workspace = true
 sidekicks-workspace.workspace = true
+# The pace of the demonstration agent; never the runtime itself, which only the `sidekicks`
+# binary builds (ADR 0006).
+tokio = { workspace = true, features = ["time"] }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["rt", "macros", "test-util"] }

@@ -36,8 +36,9 @@ Les noms sont ceux de l'application Go.
 | `workspace:changed` | agent | `sidekicks-events` (`WorkspaceChanged`) | même agent |
 | `terminal:output` | terminal, données | `sidekicks-events` (`TerminalOutput`) | même terminal : données ajoutées à la suite |
 | `terminal:exit` | terminal | `sidekicks-events` (`TerminalExit`) | jamais |
-| `channels:changed`, `turn:changed` | la liste des canaux ; le tour d'un canal | `sidekicks-channels` (ticket #68) | — |
-| `message:updated` | le message entier : identifiant, canal, agent, rôle (user, agent, system), parties, terminé, raison d'arrêt, erreur | `sidekicks-channels` (`ChannelEvent::MessageUpdated`, `Message`) | même message : la dernière version l'emporte |
+| `channels:changed` | la liste des canaux | `sidekicks-channels` (ticket #68) | — |
+| `turn:changed` | canal, occupé ou non, l'agent qui répond, nombre de messages de la personne en attente | `sidekicks-channels` (`ChannelEvent::TurnChanged`, `TurnChanged`) | même canal : le dernier état l'emporte |
+| `message:updated` | le message entier : identifiant, canal, agent, rôle (user, agent, system), parties, terminé, en attente, raison d'arrêt (sur un message de la personne, `Cancelled` = jamais envoyé), erreur | `sidekicks-channels` (`ChannelEvent::MessageUpdated`, `Message`) | même message : la dernière version l'emporte |
 | `message:delta` | canal, identifiant du message, indice de la partie, genre de la partie (text, thought, tool, plan), changement : texte ajouté à la suite ou partie remplacée en entier | `sidekicks-channels` (`ChannelEvent::MessageDelta`, `MessageDelta`) | même partie du même message : le texte ajouté s'ajoute à la suite, une partie remplacée l'emporte (le texte ajouté ensuite s'y ajoute) |
 | `usage:changed` | canal, agent, usage (jetons utilisés, taille de la fenêtre ; 0 quand elle est inconnue) | `sidekicks-channels` (`ChannelEvent::UsageChanged`, `UsageChanged`) | même agent dans le même canal : le dernier usage l'emporte |
 | `permission:requested` | la demande : identifiant (`p-1`…), canal, agent, message sous lequel elle se place, appel d'outil (identifiant, titre, genre, entrée brute, emplacements), options dans l'ordre où les montrer, refus déjà donnés pendant le tour | `sidekicks-channels` (`ChannelEvent::PermissionRequested`, `Permission`) | jamais |

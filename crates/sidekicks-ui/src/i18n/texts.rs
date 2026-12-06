@@ -67,4 +67,58 @@ texts! {
     WelcomeNext => ("Channels, agents and settings arrive with the next versions.", "Les canaux, les agents et les réglages arrivent avec les prochaines versions."),
     /// The status line: the configuration file in use.
     StatusConfig => ("Configuration: {file}", "Configuration : {file}"),
+    /// The list of the messages of a conversation (its accessible name).
+    ConversationMessages => ("Messages", "Messages"),
+    /// A conversation with no message yet.
+    ConversationEmpty => ("Write your first message to {agent}.", "Écrivez votre premier message à {agent}."),
+    /// The author of the person's own messages.
+    MessageYou => ("You", "Vous"),
+    /// A message of the person waiting for the answer being written to end.
+    MessageQueued => ("waiting", "en attente"),
+    /// An answer that has no words yet, or whose agent reasons.
+    MessageThinking => ("thinking…", "réfléchit…"),
+    /// An answer being written.
+    MessageTyping => ("writing…", "écrit…"),
+    /// An answer whose agent runs a tool.
+    MessageUsingTool => ("using a tool…", "utilise un outil…"),
+    /// The folded reasoning of an agent.
+    MessageThought => ("Reasoning", "Réflexion"),
+    /// An answer the person stopped.
+    StopCancelled => ("Answer stopped.", "Réponse arrêtée."),
+    /// An answer cut by the model's length limit.
+    StopMaxTokens => ("Answer cut: the agent reached its length limit.", "Réponse coupée : l'agent a atteint sa limite de longueur."),
+    /// An answer cut by the agent's limit of steps.
+    StopMaxTurnRequests => ("Answer cut: the agent reached its maximum number of steps.", "Réponse coupée : l'agent a atteint son nombre maximal d'étapes."),
+    /// An answer the agent refused to give.
+    StopRefusal => ("The agent refused to answer.", "L'agent a refusé de répondre."),
+    /// An answer that ended with an error, followed by the agent's explanation.
+    MessageError => ("The answer ended with an error: {error}", "La réponse s'est terminée sur une erreur : {error}"),
+    /// A message of the person that Stop dropped from the queue.
+    MessageNotSent => ("Message not sent (answer stopped).", "Message non envoyé (réponse arrêtée)."),
+    /// A tool call not started yet.
+    ToolPending => ("waiting", "en attente"),
+    /// A tool call running.
+    ToolRunning => ("running", "en cours"),
+    /// A tool call that succeeded.
+    ToolDone => ("done", "terminé"),
+    /// A tool call that failed.
+    ToolFailed => ("failed", "échoué"),
+    /// The turn line: an agent writes its answer.
+    TurnAnswering => ("{agent} is answering…", "{agent} répond…"),
+    /// The turn line: messages of the person waiting for the turn to end.
+    TurnWaiting => ("{count} waiting", "{count} en attente"),
+    /// The banner of an agent whose last tool calls all failed.
+    Stuck => ("{agent} is going in circles: {count} tools failed in a row.", "{agent} tourne en rond : {count} outils ont échoué d'affilée."),
+    /// The button of that banner.
+    StopAgent => ("■ Stop {agent}", "■ Arrêter {agent}"),
+    /// The message box (its accessible name).
+    ComposerLabel => ("Your message", "Votre message"),
+    /// What the empty message box says.
+    ComposerPlaceholder => ("Write to {agent}…", "Écrivez à {agent}…"),
+    /// The keys of the message box.
+    ComposerHint => ("Enter to send · Shift+Enter for a new line · ↑ previous messages", "Entrée pour envoyer · Maj+Entrée pour une nouvelle ligne · ↑ messages précédents"),
+    /// The button that sends the message.
+    ComposerSend => ("Send", "Envoyer"),
+    /// The button that stops the answer being written.
+    ComposerStop => ("■ Stop", "■ Arrêter"),
 }

@@ -1,12 +1,12 @@
 // Copyright (c) 2026 Philippe Charrière — MIT License, see LICENSE
 
-//! The channel events that carry messages, usage and permission requests: `message:updated`,
-//! `message:delta`, `usage:changed`, `permission:requested`, `permission:resolved` (ADR 0008,
-//! decision 5).
+//! The channel events that carry messages, turns, usage and permission requests:
+//! `message:updated`, `message:delta`, `turn:changed`, `usage:changed`, `permission:requested`,
+//! `permission:resolved` (ADR 0008, decision 5).
 //!
 //! They live here, with the message types, rather than in `sidekicks-events`, which knows no
 //! channel type. The application wraps [`ChannelEvent`] next to `CoreEvent` in its own event
-//! type. `channels:changed` and `turn:changed` join this enum with the channels (#68).
+//! type. `channels:changed` joins this enum with the channels (#68).
 //!
 //! Go reference: `internal/channels/channels.go` (`MessagePayload`, `DeltaPayload`,
 //! `UsagePayload`, `Permission`, `PermissionResolvedPayload`).
@@ -95,6 +95,39 @@ pub struct UsageChanged {
     pub usage: Usage,
 }
 
+/// A channel started or stopped answering, or the queue of its waiting messages changed
+/// (`turn:changed`).
+///
+/// ```
+/// use sidekicks_channels::TurnChanged;
+///
+/// let idle = TurnChanged::idle("general");
+/// assert!(!idle.busy && idle.answering.is_none() && idle.queued == 0);
+/// ```
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TurnChanged {
+    /// The channel.
+    pub channel: String,
+    /// Whether an answer is being written (one turn at a time, ADR 0008, decision 3).
+    pub busy: bool,
+    /// The agent answering, when one is.
+    pub answering: Option<String>,
+    /// How many messages of the person wait for the turn to end.
+    pub queued: usize,
+}
+
+impl TurnChanged {
+    /// A channel where nobody answers and nothing waits.
+    pub fn idle(channel: impl Into<String>) -> Self {
+        Self {
+            channel: channel.into(),
+            busy: false,
+            answering: None,
+            queued: 0,
+        }
+    }
+}
+
 /// The events of the channels that carry their own types.
 ///
 /// ```
@@ -110,6 +143,8 @@ pub enum ChannelEvent {
     MessageUpdated(Message),
     /// `message:delta`: a part of a streaming message changed.
     MessageDelta(MessageDelta),
+    /// `turn:changed`: the channel's turn state, whole.
+    TurnChanged(TurnChanged),
     /// `usage:changed`
     UsageChanged(UsageChanged),
     /// `permission:requested`: an agent asks whether it may run a tool call.
@@ -123,6 +158,7 @@ impl Named for ChannelEvent {
         match self {
             ChannelEvent::MessageUpdated(_) => EventName::MessageUpdated,
             ChannelEvent::MessageDelta(_) => EventName::MessageDelta,
+            ChannelEvent::TurnChanged(_) => EventName::TurnChanged,
             ChannelEvent::UsageChanged(_) => EventName::UsageChanged,
             ChannelEvent::PermissionRequested(_) => EventName::PermissionRequested,
             ChannelEvent::PermissionResolved(_) => EventName::PermissionResolved,
@@ -137,6 +173,7 @@ impl Named for ChannelEvent {
 ///   before it, to which text appended afterwards is added;
 /// - two whole versions of the same message: the last one wins;
 /// - two usages of the same agent in the same channel: the last one wins;
+/// - two turn states of the same channel: the last one wins.
 /// - permission events never merge: each request is a card, each answer closes one.
 ///
 /// A delta never merges into a whole message or the other way round: only adjacent events
@@ -169,6 +206,12 @@ impl Coalesce for ChannelEvent {
             }
             (ChannelEvent::UsageChanged(current), ChannelEvent::UsageChanged(next))
                 if current.agent == next.agent && current.channel == next.channel =>
+            {
+                *current = next;
+                Ok(())
+            }
+            (ChannelEvent::TurnChanged(current), ChannelEvent::TurnChanged(next))
+                if current.channel == next.channel =>
             {
                 *current = next;
                 Ok(())
@@ -332,6 +375,13 @@ mod tests {
         })
     }
 
+    fn turn(channel: &str, queued: usize) -> ChannelEvent {
+        ChannelEvent::TurnChanged(TurnChanged {
+            queued,
+            ..TurnChanged::idle(channel)
+        })
+    }
+
     #[test]
     fn permission_events_never_merge() {
         let events = vec![
@@ -344,10 +394,17 @@ mod tests {
     }
 
     #[test]
+    fn the_last_turn_state_of_a_channel_wins() {
+        let merged = coalesce(vec![turn("a", 1), turn("a", 2), turn("b", 3)]);
+        assert_eq!(merged, [turn("a", 2), turn("b", 3)]);
+    }
+
+    #[test]
     fn every_channel_event_has_its_catalogue_name() {
         for (event, name) in [
             (whole("m1", true), "message:updated"),
             (text(0, "a"), "message:delta"),
+            (turn("general", 0), "turn:changed"),
             (usage("alice", 1), "usage:changed"),
             (requested("p-1"), "permission:requested"),
             (resolved("p-1"), "permission:resolved"),

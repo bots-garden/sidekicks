@@ -7,6 +7,12 @@
 //! it shows comes from `sidekicks-ui` and, as features land, from `sidekicks-app`.
 
 use std::path::PathBuf;
+use std::rc::Rc;
+use std::sync::Arc;
+
+use sidekicks_app::conversation::{ChannelEvent, demo};
+use sidekicks_app::events::channel;
+use sidekicks_ui::conversation::ConversationViewProps;
 
 use sidekicks_config::{Environment, default_path};
 use sidekicks_ui::i18n::{Language, provide_language};
@@ -21,6 +27,35 @@ use zgui::reactive::RenderEffect;
 fn layout_path() -> Option<PathBuf> {
     default_path(&Environment::from_system())
         .and_then(|config| config.parent().map(|folder| folder.join("layout.json")))
+}
+
+/// The centre of the window: the conversation with the demonstration agent when
+/// `SIDEKICKS_DEMO=1` (to check the conversation view before the channels reach real agents,
+/// #68), the welcome text otherwise.
+fn centre() -> AnyView {
+    if std::env::var("SIDEKICKS_DEMO").as_deref() != Ok("1") {
+        return AnyView::new(view! {
+            column(class = "sk-welcome") {
+                text {{t!(Welcome)}}
+                text {{t!(WelcomeNext)}}
+            }
+        });
+    }
+    let (emitter, receiver) = channel::<ChannelEvent>();
+    let service = demo::demo(
+        Arc::new(emitter),
+        Arc::new(|task| {
+            tokio::spawn(task);
+        }),
+    );
+    AnyView::new(view! {
+        ConversationView(
+            channel = "demo".to_owned(),
+            agent = demo::AGENT.to_owned(),
+            service = Rc::new(service),
+            events = receiver,
+        )
+    })
 }
 
 /// The window's content: the theme, the shell, and the effect that saves the layout.
@@ -45,10 +80,7 @@ fn Root() -> impl IntoView {
                 layout = layout,
                 status = "Sidekicks".to_owned(),
             ) {
-                column(class = "sk-welcome") {
-                    text {{t!(Welcome)}}
-                    text {{t!(WelcomeNext)}}
-                }
+                {centre()}
             }
         }
     }
