@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Philippe Charrière — MIT License, see LICENSE
 
 //! The agents in the interface: their state for every view ([`Agents`], fed by the event bus),
-//! the status line and the Logs panel.
+//! the status line, the Agents panel and the Logs panel.
 //!
 //! The application provides the agents once, above the shell, and drains the bus into them:
 //!
@@ -16,13 +16,22 @@
 //! # }
 //! ```
 //!
-//! Go reference: `frontend/src/lib/layout/StatusBar.svelte`, `lib/panels/LogsPanel.svelte`.
+//! Go reference: `frontend/src/lib/layout/StatusBar.svelte`, `lib/panels/LogsPanel.svelte`,
+//! `lib/panels/AgentsPanel.svelte`, `lib/agent/AgentAvatar.svelte`, `lib/avatar.ts`, `lib/logos.ts`.
 
+mod avatar;
+mod avatar_view;
+mod logos;
 mod logs;
+mod panel;
+mod row;
 mod state;
 mod status;
 mod style;
 
+pub use avatar::{AVATAR_COLOURS, Avatar};
+pub use logos::{LOGOS, Logo, logo};
 pub use logs::{LogsPanel, LogsPanelProps};
+pub use panel::{AgentsPanel, AgentsPanelProps};
 pub use state::{Agents, LOG_LINES, LogLine, ShownLog, use_agents};
 pub use status::status_line;

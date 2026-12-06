@@ -18,7 +18,7 @@ The dock takes 24 % of the window at first, between 12 % and 50 %.
 | Id | Title | Icon | Holds (issue) |
 | --- | --- | --- | --- |
 | `channels` | Channels | `#` | the channels (#69) |
-| `agents` | Agents | `◎` | the agents and their state |
+| `agents` | Agents | `◎` | the agents and their state ([details](agents-panel.md)) |
 | `settings` | Settings | `⚙` | the configuration editor; never shown at launch |
 | `logs` | Logs | `≡` | the agents' standard error ([details](status-bar-and-logs.md)) |
 

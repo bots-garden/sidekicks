@@ -112,3 +112,17 @@ fn the_config_value_picks_the_scheme() {
     );
     assert_eq!(ThemeChoice::from_config("").scheme(), ColorScheme::System);
 }
+
+#[test]
+fn letter_avatars_are_readable_in_both_schemes() {
+    for scheme in [Scheme::Light, Scheme::Dark] {
+        let letter = Palette::SIDEKICKS.on_accent.get(scheme);
+        for circle in Palette::AVATARS {
+            let found = ratio(letter, circle.get(scheme));
+            assert!(
+                found >= AA_TEXT,
+                "{scheme:?}: {letter} on {circle:?} = {found:.2}"
+            );
+        }
+    }
+}

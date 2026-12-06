@@ -24,6 +24,7 @@ Pour les personnes qui développent Sidekicks :
 
 ## Référence
 
+- [Le panneau des agents](reference/panneau-des-agents.md) : la liste des agents, leurs avatars, états et actions, et la conversation directe.
 - [États et transitions des agents](reference/etats-des-agents.md) : quand un agent démarre et s'arrête, la limite d'agents en marche, les runtimes non pris en charge, `afterStop`, quitter, journaux et événements.
 - [Le fichier de configuration](reference/configuration.md) : ses clés, valeurs par défaut, durées, runtimes non pris en charge, messages de validation, où il est cherché.
 - [Les cibles du Makefile](reference/cibles-make.md) : chaque cible, les fichiers de configuration, les lints et l'en-tête de licence.

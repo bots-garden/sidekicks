@@ -53,7 +53,7 @@ fn the_shell_shows_the_saved_panel_the_centre_and_the_status() {
     });
     let text = shell.text();
     assert!(text.contains("Agents"), "{text:?}");
-    assert!(text.contains("agents of this configuration"), "{text:?}");
+    assert!(text.contains("No agent yet."), "{text:?}");
     assert!(text.contains("The centre"), "{text:?}");
     assert!(text.contains("config.yaml"), "{text:?}");
 }

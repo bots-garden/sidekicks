@@ -18,7 +18,7 @@ Le dock prend 24 % de la fenêtre au départ, entre 12 % et 50 %.
 | Identifiant | Titre | Icône | Contenu (ticket) |
 | --- | --- | --- | --- |
 | `channels` | Channels | `#` | les canaux (#69) |
-| `agents` | Agents | `◎` | les agents et leur état |
+| `agents` | Agents | `◎` | les agents et leur état ([détails](panneau-des-agents.md)) |
 | `settings` | Settings | `⚙` | l'éditeur de configuration ; jamais affiché au lancement |
 | `logs` | Logs | `≡` | la sortie d'erreur des agents ([détails](barre-d-etat-et-journaux.md)) |
 

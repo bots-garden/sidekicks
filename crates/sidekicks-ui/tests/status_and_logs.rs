@@ -60,6 +60,12 @@ impl AgentService for Fake {
         };
         Some(LogWatching::new(vec![format!("{agent} kept line")], watch))
     }
+
+    fn start(&self, _agent: &str) {}
+
+    fn stop(&self, _agent: &str) {}
+
+    fn restart(&self, _agent: &str) {}
 }
 
 struct Mounted {
@@ -246,4 +252,10 @@ impl AgentService for EmptyLogs {
     fn watch_log(&self, _agent: &str) -> Option<LogWatching> {
         Some(LogWatching::new(Vec::new(), ()))
     }
+
+    fn start(&self, _agent: &str) {}
+
+    fn stop(&self, _agent: &str) {}
+
+    fn restart(&self, _agent: &str) {}
 }

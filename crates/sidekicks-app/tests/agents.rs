@@ -60,9 +60,9 @@ fn service() -> (ManagerAgents<Instant>, Arc<Recorder<CoreEvent>>) {
         Options::from_config(&config),
         Instant,
         events.clone(),
-        spawn,
+        spawn.clone(),
     );
-    (ManagerAgents::new(manager, &config.agents), events)
+    (ManagerAgents::new(manager, &config.agents, spawn), events)
 }
 
 #[tokio::test(flavor = "current_thread")]
@@ -131,4 +131,53 @@ async fn a_log_is_emitted_only_while_it_is_watched() {
 fn an_unknown_agent_has_no_log_to_watch() {
     let (service, _events) = service();
     assert!(service.watch_log("nobody").is_none());
+}
+
+/// Lets the tasks spawned so far run.
+async fn settle() {
+    for _ in 0..10 {
+        tokio::task::yield_now().await;
+    }
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn start_stop_and_restart_run_in_the_background() {
+    let (service, events) = service();
+    service.start("alice");
+    settle().await;
+    assert_eq!(service.agents()[0].status, AgentStatus::Ready);
+    service.restart("alice");
+    settle().await;
+    assert_eq!(service.agents()[0].status, AgentStatus::Ready);
+    service.stop("alice");
+    settle().await;
+    assert_eq!(service.agents()[0].status, AgentStatus::Stopped);
+    let states: Vec<_> = events
+        .named(EventName::AgentState)
+        .into_iter()
+        .filter_map(|event| match event {
+            CoreEvent::AgentState(state) => Some(state.status),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        states,
+        [
+            AgentStatus::Starting,
+            AgentStatus::Ready,
+            AgentStatus::Stopped,
+            AgentStatus::Starting,
+            AgentStatus::Ready,
+            AgentStatus::Stopped,
+        ]
+    );
+    service.manager().shutdown().await;
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn a_start_of_an_unsupported_agent_changes_nothing() {
+    let (service, _events) = service();
+    service.start("old");
+    settle().await;
+    assert_eq!(service.agents()[1].status, AgentStatus::Error);
 }

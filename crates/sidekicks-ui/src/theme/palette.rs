@@ -95,6 +95,19 @@ impl Palette {
     };
 }
 
+impl Palette {
+    /// The circles of the agents' letter avatars (`--zui-color-chart-1` to `-5`), under text in
+    /// `on_accent`: the Go version's first five avatar colours in the light scheme, lighter ones
+    /// under dark text in the dark scheme.
+    pub const AVATARS: [Pair; 5] = [
+        pair("#3667d0", "#7aa2f7"),
+        pair("#c9354f", "#f7768e"),
+        pair("#317b3f", "#9ece6a"),
+        pair("#8a4fb5", "#bb9af7"),
+        pair("#b2541a", "#ff9e64"),
+    ];
+}
+
 /// The colours of the Orbite logo: you in the centre, your agents in orbit.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LogoColors {

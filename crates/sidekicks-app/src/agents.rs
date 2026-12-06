@@ -10,8 +10,9 @@
 use std::any::Any;
 use std::collections::HashMap;
 use std::fmt;
+use std::future::Future;
 
-use sidekicks_agents::{Launcher, Manager};
+use sidekicks_agents::{Launcher, Manager, Spawn};
 use sidekicks_config::Agent;
 use sidekicks_events::AgentStatus;
 
@@ -123,6 +124,16 @@ pub trait AgentService: Send + Sync {
 
     /// Starts watching the log of `agent`; `None` when there is no such agent.
     fn watch_log(&self, agent: &str) -> Option<LogWatching>;
+
+    /// Starts `agent` in the background; how it goes arrives as `agent:state` (a failed start
+    /// puts it in the error state, with the reason).
+    fn start(&self, agent: &str);
+
+    /// Stops `agent` in the background.
+    fn stop(&self, agent: &str);
+
+    /// Stops then starts `agent` in the background.
+    fn restart(&self, agent: &str);
 }
 
 /// The [`AgentService`] of the application: the agent manager, and the titles and icons of the
@@ -130,6 +141,7 @@ pub trait AgentService: Send + Sync {
 pub struct ManagerAgents<L: Launcher> {
     manager: Manager<L>,
     details: HashMap<String, Details>,
+    spawn: Spawn,
 }
 
 /// What the configuration says about an agent, beyond its name.
@@ -141,9 +153,10 @@ struct Details {
 }
 
 impl<L: Launcher> ManagerAgents<L> {
-    /// The agents of `manager`, described by `definitions` (the configuration's agents).
+    /// The agents of `manager`, described by `definitions` (the configuration's agents); the
+    /// starts and stops asked by the interface run on `spawn`.
     #[must_use]
-    pub fn new(manager: Manager<L>, definitions: &[Agent]) -> Self {
+    pub fn new(manager: Manager<L>, definitions: &[Agent], spawn: Spawn) -> Self {
         let details = definitions
             .iter()
             .map(|agent| {
@@ -155,7 +168,20 @@ impl<L: Launcher> ManagerAgents<L> {
                 (agent.name.clone(), details)
             })
             .collect();
-        Self { manager, details }
+        Self {
+            manager,
+            details,
+            spawn,
+        }
+    }
+
+    /// Runs `action` on the manager and `agent`, in the background. Its error is not returned:
+    /// the agent's state says what happened.
+    fn in_background<F>(&self, agent: &str, action: impl FnOnce(Manager<L>, String) -> F)
+    where
+        F: Future<Output = ()> + Send + 'static,
+    {
+        (self.spawn)(Box::pin(action(self.manager.clone(), agent.to_owned())));
     }
 
     /// The manager, for what the interface does not do through this service.
@@ -187,5 +213,23 @@ impl<L: Launcher> AgentService for ManagerAgents<L> {
     fn watch_log(&self, agent: &str) -> Option<LogWatching> {
         let watch = self.manager.watch_log(agent).ok()?;
         Some(LogWatching::new(watch.backlog().to_vec(), watch))
+    }
+
+    fn start(&self, agent: &str) {
+        self.in_background(agent, |manager, agent| async move {
+            let _ = manager.start(&agent).await;
+        });
+    }
+
+    fn stop(&self, agent: &str) {
+        self.in_background(agent, |manager, agent| async move {
+            let _ = manager.stop(&agent).await;
+        });
+    }
+
+    fn restart(&self, agent: &str) {
+        self.in_background(agent, |manager, agent| async move {
+            let _ = manager.restart(&agent).await;
+        });
     }
 }

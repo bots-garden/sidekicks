@@ -1,13 +1,13 @@
 // Copyright (c) 2026 Philippe Charrière — MIT License, see LICENSE
 
 //! The four panels of the dock (Channels, Agents, Settings, Logs). Their content comes with
-//! their issues; until then each says what it will hold. The Logs panel is
-//! [`LogsPanel`](crate::agents::LogsPanel).
+//! their issues; until then each says what it will hold. The Agents and Logs panels
+//! are [`AgentsPanel`](crate::agents::AgentsPanel) and [`LogsPanel`](crate::agents::LogsPanel).
 
 use zgui::prelude::*;
 
 use super::registry::{Panel, PanelRegistry};
-use crate::agents::LogsPanelProps;
+use crate::agents::{AgentsPanelProps, LogsPanelProps};
 use crate::i18n::{Text, tr};
 use crate::settings::SettingsPanelProps;
 
@@ -20,7 +20,7 @@ fn channels() -> AnyView {
 }
 
 fn agents() -> AnyView {
-    placeholder(Text::AgentsPlaceholder)
+    AnyView::new(view! { AgentsPanel() })
 }
 
 fn settings() -> AnyView {
