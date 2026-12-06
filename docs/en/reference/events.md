@@ -40,7 +40,8 @@ The names are those of the Go application.
 | `message:updated` | the whole message: id, channel, agent, role (user, agent, system), parts, done, stop reason, error | `sidekicks-channels` (`ChannelEvent::MessageUpdated`, `Message`) | same message: the last version wins |
 | `message:delta` | channel, message id, part index, part kind (text, thought, tool, plan), change: text appended or whole part replaced | `sidekicks-channels` (`ChannelEvent::MessageDelta`, `MessageDelta`) | same part of the same message: appended text is appended, a replaced part wins (text appended after it is added to it) |
 | `usage:changed` | channel, agent, usage (tokens used, window size; 0 when unknown) | `sidekicks-channels` (`ChannelEvent::UsageChanged`, `UsageChanged`) | same agent in the same channel: the last usage wins |
-| `permission:requested`, `permission:resolved` | a permission request; its id | issue #41 | never (planned) |
+| `permission:requested` | the request: id (`p-1`…), channel, agent, message it goes under, tool call (id, title, kind, raw input, locations), options in the order to show them, refusals already given in the turn | `sidekicks-channels` (`ChannelEvent::PermissionRequested`, `Permission`) | never |
+| `permission:resolved` | id, channel, agent, outcome (the option chosen and its kind, or cancelled), refusals in the turn | `sidekicks-channels` (`ChannelEvent::PermissionResolved`, `PermissionResolved`) | never |
 | `form:requested`, `form:resolved` | a form; its id | issue #43 | never (planned) |
 | `commands:changed` | an agent's slash commands | issue #42 | — |
 
@@ -59,3 +60,22 @@ The message events are built from what an agent streams. `sidekicks-acp` passes 
 | usage, commands | none: they are `usage:changed` and `commands:changed` | no delta |
 
 The interface keeps its copy of the message up to date with `Message::apply_delta`; applying the merged deltas gives the same message as applying each of them.
+
+## Permission requests
+
+`Permissions` (in `sidekicks-channels`) holds the permission requests waiting for the person. The session handler of a channel passes each `session/request_permission` of its agent to `Permissions::request`, which emits `permission:requested` and gives back the future the connection waits on.
+
+| Call | Effect | Event |
+| --- | --- | --- |
+| `request(channel, agent, answer, request)` | records the request (`p-1`, `p-2`…), sorts its options, completes its title and kind from the answer being written when the agent only named the tool call | `permission:requested` |
+| `answer(id, option)` | gives the person's choice to the agent; refused when the request no longer waits (`NotPending`) or does not offer the option (`UnknownOption`); a refusal (`reject_once` or `reject_always`) counts for that agent in that turn | `permission:resolved` (the option and its kind) |
+| `cancel(channel, agent)` | Stop: answers "cancelled" every request of the channel (of one agent when given) | `permission:resolved` (cancelled), once per request |
+| `begin_turn(channel, agent)` | the refusal count of the agent starts from zero | none |
+| `pending(channel)` | the requests still waiting, for a view opened late | none |
+
+Rules:
+
+- **The options are chosen by kind, never by position.** They are shown allow once, allow always, then "never" (`reject_always`) **before** "reject once" (`reject_once`); a plain "Reject" chooses "never" when the agent offers it (`Permission::reject_option`).
+- **A request is answered once.** A second answer, or an answer after Stop, is refused. When the connection stops waiting (the agent's turn was cancelled), the request is resolved "cancelled".
+- **Stop always ends the turn.** `Connection::cancel` (in `sidekicks-acp`) sends `session/cancel` and answers the session's open requests "cancelled" itself, as ACP requires, so an agent that waits for that answer ends its turn.
+- **After `PROPOSE_STOP_AFTER` (2) refusals in a turn**, the next request of that agent has `propose_stop()` set: the card offers to stop the agent, because a small model refused once asks again and again.

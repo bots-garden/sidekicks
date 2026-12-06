@@ -21,8 +21,9 @@ pub use fake_agent::{fake_agent, odd_agent};
 /// The prompts that script the fake agent. Any other text gives the full turn, in this order: a
 /// thought (`Let me look.`), a message chunk (`Hello `), an unknown `session/update` kind, a
 /// plan of one high-priority step (`List the files`, in progress), a tool call `t1` (`bash: ls`,
-/// kind execute, pending), a permission request for it (its outcome is echoed in the next
-/// chunk, `world [permission: …]`), a `tool_call_update` completing `t1`, the plan again with
+/// kind execute, pending), a permission request for it (kind execute, raw input
+/// `{"command":"ls"}`, location `/workspace`, mm's four options `allow`, `allow_always`,
+/// `reject`, `never`; its outcome is echoed in the next chunk, `world [permission: …]`), a `tool_call_update` completing `t1`, the plan again with
 /// its step completed, a `usage_update` (53 000 of 200 000 tokens) and an
 /// `available_commands_update` (`review`).
 ///
@@ -48,4 +49,8 @@ pub mod prompts {
     /// A permission request titled `wait`, then the turn waits for the answer or for
     /// `session/cancel`, whichever comes first.
     pub const PERMISSION_WAIT: &str = "permission-wait";
+    /// A permission request titled `strict`, then the turn waits for its answer only, even
+    /// after `session/cancel`, as a strict agent does; it ends `cancelled` when the answer is
+    /// "cancelled", else `end_turn`.
+    pub const PERMISSION_STRICT: &str = "permission-strict";
 }

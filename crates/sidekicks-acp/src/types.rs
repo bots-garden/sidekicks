@@ -5,9 +5,10 @@
 
 use std::fmt;
 use std::future::Future;
+use std::path::PathBuf;
 use std::pin::Pin;
 
-use crate::update::Update;
+use crate::update::{ToolKind, Update};
 
 /// Who the agent says it is, from its answer to `initialize`.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -59,6 +60,43 @@ pub enum PermissionKind {
     RejectAlways,
 }
 
+impl PermissionKind {
+    /// Whether choosing it refuses the call.
+    ///
+    /// ```
+    /// use sidekicks_acp::PermissionKind;
+    ///
+    /// assert!(PermissionKind::RejectAlways.is_reject());
+    /// assert!(!PermissionKind::AllowAlways.is_reject());
+    /// ```
+    #[must_use]
+    pub const fn is_reject(self) -> bool {
+        matches!(
+            self,
+            PermissionKind::RejectOnce | PermissionKind::RejectAlways
+        )
+    }
+
+    /// Where an option of this kind is shown: allow once, allow always, then "never" **before**
+    /// "reject once", because a small model refused once tends to ask again and again (ADR 0001,
+    /// fact 4).
+    ///
+    /// ```
+    /// use sidekicks_acp::PermissionKind;
+    ///
+    /// assert!(PermissionKind::RejectAlways.rank() < PermissionKind::RejectOnce.rank());
+    /// ```
+    #[must_use]
+    pub const fn rank(self) -> u8 {
+        match self {
+            PermissionKind::AllowOnce => 0,
+            PermissionKind::AllowAlways => 1,
+            PermissionKind::RejectAlways => 2,
+            PermissionKind::RejectOnce => 3,
+        }
+    }
+}
+
 /// One answer the agent offers to a permission request.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PermissionOption {
@@ -71,16 +109,86 @@ pub struct PermissionOption {
 }
 
 /// An agent asks whether it may run a tool call.
+///
+/// It carries what the agent said of the call: its kind, a title for people (`bash: ls`), its
+/// raw input and the files it touches. An agent may name the call only; the channel then
+/// completes the request with what it already knows of the call.
+///
+/// ```
+/// use sidekicks_acp::{PermissionKind, PermissionOption, PermissionRequest, SessionId};
+///
+/// let option = |id: &str, kind| PermissionOption { id: id.into(), name: id.into(), kind };
+/// let request = PermissionRequest {
+///     options: vec![
+///         option("reject", PermissionKind::RejectOnce),
+///         option("never", PermissionKind::RejectAlways),
+///         option("allow", PermissionKind::AllowOnce),
+///     ],
+///     ..PermissionRequest::new(SessionId("s1".into()), "t1")
+/// };
+/// let shown: Vec<_> = request.ordered_options().iter().map(|option| option.id.as_str()).collect();
+/// assert_eq!(shown, ["allow", "never", "reject"]);
+/// assert_eq!(request.reject_option().map(|option| option.id.as_str()), Some("never"));
+/// ```
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PermissionRequest {
     /// The session of the turn.
     pub session: SessionId,
     /// The tool call's id.
     pub tool_call: String,
-    /// What the call does, in the agent's words.
+    /// What the call does, in the agent's words; empty when the agent did not say.
     pub title: String,
-    /// The answers offered.
+    /// What kind of call it is; `None` when the agent did not say.
+    pub kind: Option<ToolKind>,
+    /// The call's raw input, as JSON text (`{"command":"ls"}`); `None` when the agent did not
+    /// send it.
+    pub raw_input: Option<String>,
+    /// The files the call reads or changes, as absolute paths.
+    pub locations: Vec<PathBuf>,
+    /// The answers offered, in the agent's order.
     pub options: Vec<PermissionOption>,
+}
+
+impl PermissionRequest {
+    /// A request for `tool_call` that says nothing else and offers no option.
+    ///
+    /// ```
+    /// use sidekicks_acp::{PermissionRequest, SessionId};
+    ///
+    /// let request = PermissionRequest::new(SessionId("s1".into()), "t1");
+    /// assert!(request.title.is_empty() && request.options.is_empty());
+    /// ```
+    #[must_use]
+    pub fn new(session: SessionId, tool_call: impl Into<String>) -> Self {
+        Self {
+            session,
+            tool_call: tool_call.into(),
+            title: String::new(),
+            kind: None,
+            raw_input: None,
+            locations: Vec::new(),
+            options: Vec::new(),
+        }
+    }
+
+    /// The options in the order to show them ([`PermissionKind::rank`]); options of the same
+    /// kind keep the agent's order.
+    #[must_use]
+    pub fn ordered_options(&self) -> Vec<&PermissionOption> {
+        let mut options: Vec<_> = self.options.iter().collect();
+        options.sort_by_key(|option| option.kind.rank());
+        options
+    }
+
+    /// The option a plain "Reject" chooses: "never in this session" (`reject_always`) when the
+    /// agent offers it, else "reject once"; `None` when no refusal is offered (ADR 0008,
+    /// decision 6).
+    #[must_use]
+    pub fn reject_option(&self) -> Option<&PermissionOption> {
+        self.ordered_options()
+            .into_iter()
+            .find(|option| option.kind.is_reject())
+    }
 }
 
 /// The answer to a [`PermissionRequest`].

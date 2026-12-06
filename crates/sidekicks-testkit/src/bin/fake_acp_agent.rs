@@ -25,9 +25,10 @@ use agent_client_protocol::v1::schema::{
     AgentCapabilities, AvailableCommand, AvailableCommandsUpdate, CancelNotification, ContentBlock,
     ContentChunk, Implementation, InitializeRequest, InitializeResponse, NewSessionRequest,
     NewSessionResponse, PermissionOption, PermissionOptionKind, Plan, PlanEntry, PlanEntryPriority,
-    PlanEntryStatus, PromptRequest, PromptResponse, RequestPermissionRequest, SessionId,
-    SessionNotification, SessionUpdate, StopReason, TextContent, ToolCall, ToolCallId,
-    ToolCallStatus, ToolCallUpdate, ToolCallUpdateFields, ToolKind, UsageUpdate,
+    PlanEntryStatus, PromptRequest, PromptResponse, RequestPermissionOutcome,
+    RequestPermissionRequest, SessionId, SessionNotification, SessionUpdate, StopReason,
+    TextContent, ToolCall, ToolCallId, ToolCallLocation, ToolCallStatus, ToolCallUpdate,
+    ToolCallUpdateFields, ToolKind, UsageUpdate,
 };
 use agent_client_protocol::{Agent, Client, Error, Result, Stdio, UntypedMessage};
 use serde_json::json;
@@ -52,18 +53,48 @@ fn thought(session: &SessionId, words: &str) -> SessionNotification {
     )
 }
 
+/// A permission request for an `execute` call of `ls` in `/workspace`, with the four options of
+/// mm, in mm's order.
 fn permission(session: &SessionId, tool: &str, title: &str) -> RequestPermissionRequest {
     RequestPermissionRequest::new(
         session.clone(),
         ToolCallUpdate::new(
             ToolCallId::new(tool),
-            ToolCallUpdateFields::new().title(title),
+            ToolCallUpdateFields::new()
+                .title(title)
+                .kind(ToolKind::Execute)
+                .raw_input(json!({"command": "ls"}))
+                .locations(vec![ToolCallLocation::new("/workspace")]),
         ),
         vec![
             PermissionOption::new("allow", "Allow", PermissionOptionKind::AllowOnce),
+            PermissionOption::new(
+                "allow_always",
+                "Allow always",
+                PermissionOptionKind::AllowAlways,
+            ),
+            PermissionOption::new("reject", "Reject", PermissionOptionKind::RejectOnce),
             PermissionOption::new("never", "Never", PermissionOptionKind::RejectAlways),
         ],
     )
+}
+
+/// Asks a permission titled `strict` and waits for its answer, even after `session/cancel`, as a
+/// strict ACP agent does: the turn ends `cancelled` only once the client answered so.
+async fn strict_permission(session: &SessionId, turn: &ConnectionTo<Client>) -> Result<StopReason> {
+    let answer = turn
+        .send_request(permission(session, "t3", "strict"))
+        .block_task()
+        .await?;
+    Ok(stop_after(&answer.outcome))
+}
+
+/// How a turn ends after a permission answer: `cancelled` when the client answered so.
+fn stop_after(outcome: &RequestPermissionOutcome) -> StopReason {
+    match outcome {
+        RequestPermissionOutcome::Cancelled => StopReason::Cancelled,
+        _ => StopReason::EndTurn,
+    }
 }
 
 fn prompt_text(prompt: &PromptRequest) -> String {
@@ -139,9 +170,10 @@ async fn play(
                 .block_task();
             tokio::select! {
                 () = cancelled.notified() => Ok(StopReason::Cancelled),
-                answer = answer => answer.map(|_| StopReason::EndTurn),
+                answer = answer => answer.map(|answer| stop_after(&answer.outcome)),
             }
         }
+        prompts::PERMISSION_STRICT => strict_permission(session, turn).await,
         _ => full_turn(session, turn).await,
     }
 }

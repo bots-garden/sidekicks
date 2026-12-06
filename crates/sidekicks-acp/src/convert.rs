@@ -146,10 +146,19 @@ fn permission_kind(kind: PermissionOptionKind) -> PermissionKind {
 }
 
 pub(crate) fn permission_request(request: RequestPermissionRequest) -> PermissionRequest {
+    let fields = request.tool_call.fields;
     PermissionRequest {
         session: session_id(&request.session_id),
         tool_call: request.tool_call.tool_call_id.0.to_string(),
-        title: request.tool_call.fields.title.unwrap_or_default(),
+        title: fields.title.unwrap_or_default(),
+        kind: fields.kind.map(tool_kind),
+        raw_input: fields.raw_input.map(|input| input.to_string()),
+        locations: fields
+            .locations
+            .unwrap_or_default()
+            .into_iter()
+            .map(|location| location.path)
+            .collect(),
         options: request
             .options
             .into_iter()

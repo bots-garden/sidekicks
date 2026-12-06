@@ -23,7 +23,7 @@ For people who develop Sidekicks:
 - [Agent states and transitions](reference/agent-states.md): when an agent starts and stops, the limit of running agents, unsupported runtimes, `afterStop`, quitting, logs and events.
 - [The configuration file](reference/configuration.md): its keys, defaults, durations, unsupported runtimes, validation messages, where it is looked for.
 - [The Makefile targets](reference/make-targets.md): every target, the configuration files, the lints and the licence header.
-- [The events](reference/events.md): the event bus, the catalogue and which events merge.
+- [The events](reference/events.md): the event bus, the catalogue, which events merge, and the permission requests.
 - [The theme and the logo](reference/theme-and-logo.md): `ui.theme`, the colours, the contrast rules, the logo and icon files.
 - [The window](reference/the-window.md): the dock, the panels, the saved layout, the macOS title bar.
 - [The language of the interface](reference/interface-language.md): the text table, `t!`, the live switch, the rules for adding texts.
@@ -31,6 +31,7 @@ For people who develop Sidekicks:
 ## Explanation
 
 - [The architecture of the workspace](explanation/architecture.md): the crates, their layers, and how the rules are checked.
+- [Permissions](explanation/permissions.md): why options are read by kind, why "never" comes before "reject once", and why Stop always ends the turn.
 
 ## Architecture decisions
 

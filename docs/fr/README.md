@@ -23,7 +23,7 @@ Pour les personnes qui développent Sidekicks :
 - [États et transitions des agents](reference/etats-des-agents.md) : quand un agent démarre et s'arrête, la limite d'agents en marche, les runtimes non pris en charge, `afterStop`, quitter, journaux et événements.
 - [Le fichier de configuration](reference/configuration.md) : ses clés, valeurs par défaut, durées, runtimes non pris en charge, messages de validation, où il est cherché.
 - [Les cibles du Makefile](reference/cibles-make.md) : chaque cible, les fichiers de configuration, les lints et l'en-tête de licence.
-- [Les événements](reference/evenements.md) : le bus d'événements, le catalogue et les événements qui fusionnent.
+- [Les événements](reference/evenements.md) : le bus d'événements, le catalogue, les événements qui fusionnent et les demandes de permission.
 - [Le thème et le logo](reference/theme-et-logo.md) : `ui.theme`, les couleurs, les règles de contraste, les fichiers du logo et des icônes.
 - [La fenêtre](reference/la-fenetre.md) : le dock, les panneaux, la disposition enregistrée, la barre de titre de macOS.
 - [La langue de l'interface](reference/langue-de-l-interface.md) : la table des textes, `t!`, le changement en direct, les règles pour ajouter des textes.
@@ -31,6 +31,7 @@ Pour les personnes qui développent Sidekicks :
 ## Explication
 
 - [L'architecture du workspace](explanation/architecture.md) : les crates, leurs couches, et comment les règles sont vérifiées.
+- [Les permissions](explanation/permissions.md) : pourquoi les options se lisent par genre, pourquoi « jamais » passe avant « refuser une fois », et pourquoi Arrêter termine toujours le tour.
 
 ## Décisions d'architecture
 

@@ -3917,11 +3917,14 @@ dependencies = [
 name = "sidekicks-channels"
 version = "0.1.0"
 dependencies = [
+ "futures",
  "sidekicks-acp",
  "sidekicks-agents",
  "sidekicks-config",
  "sidekicks-events",
  "sidekicks-store",
+ "sidekicks-testkit",
+ "tokio",
 ]
 
 [[package]]

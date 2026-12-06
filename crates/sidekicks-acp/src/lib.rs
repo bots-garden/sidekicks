@@ -40,6 +40,7 @@ mod convert;
 mod error;
 mod types;
 mod update;
+mod waits;
 
 pub use command::AgentCommand;
 pub use connection::{Connection, Task};
