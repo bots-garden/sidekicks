@@ -233,3 +233,7 @@ channels:
   - name: général
     agents: [claude]
 ```
+
+## Où les programmes sont cherchés
+
+Une application ouverte depuis le Finder ou un lanceur n'hérite pas du PATH de votre shell. Au démarrage, Sidekicks demande son PATH à votre shell de connexion (`$SHELL -i -l`, ou `/bin/zsh` sur macOS et `/bin/sh` ailleurs quand `SHELL` n'est pas défini), en attendant au plus 3 secondes, et cherche les programmes (`sbx`, la `command` d'un agent, `afterStop`) dans, dans cet ordre : ce PATH, le PATH dont Sidekicks a hérité, puis `/opt/homebrew/bin`, `/usr/local/bin`, `~/.local/bin`, `~/.docker/bin`, `~/bin`. Un shell plus lent, ou qui n'affiche rien, est ignoré. Sous Windows, le PATH hérité est utilisé tel quel.

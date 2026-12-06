@@ -45,6 +45,7 @@ mod environment;
 mod load;
 mod locate;
 mod location;
+mod login_path;
 mod model;
 mod paths;
 mod preferences;
@@ -60,6 +61,7 @@ pub use load::save;
 pub use location::{
     DEFAULT_CONTENT, Location, LocationError, Source, default_path, ensure_default, locate,
 };
+pub use login_path::{SHELL_TIMEOUT, login_shell_path, merge_paths, resolve_path};
 pub use model::{
     Agent, AgentTools, Channel, CommandLine, Config, DEFAULT_AGENTS_FOLDER, DEFAULT_LANGUAGE,
     DEFAULT_MAX_AGENT_HANDOFFS, DEFAULT_MAX_RUNNING_AGENTS, DEFAULT_STOP_IDLE_AGENTS_AFTER,
