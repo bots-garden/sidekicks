@@ -195,8 +195,12 @@ impl Coalesce for ChannelEvent {
             (ChannelEvent::MessageDelta(current), ChannelEvent::MessageDelta(next))
                 if current.same_part(&next) =>
             {
-                merge_change(&mut current.change, next.change)
-                    .map_err(|change| ChannelEvent::MessageDelta(MessageDelta { change, ..next }))
+                merge_change(&mut current.change, next.change).map_err(|text| {
+                    ChannelEvent::MessageDelta(MessageDelta {
+                        change: Change::Append(text),
+                        ..next
+                    })
+                })
             }
             (ChannelEvent::MessageUpdated(current), ChannelEvent::MessageUpdated(next))
                 if current.id == next.id && current.channel == next.channel =>
@@ -221,8 +225,9 @@ impl Coalesce for ChannelEvent {
     }
 }
 
-/// Merges `next` into `current`, two changes of the same part, or gives `next` back.
-fn merge_change(current: &mut Change, next: Change) -> Result<(), Change> {
+/// Merges `next` into `current`, two changes of the same part, or gives back the text of
+/// `next` when it is a fragment that cannot follow `current` (the only change refused).
+fn merge_change(current: &mut Change, next: Change) -> Result<(), String> {
     match next {
         Change::Replace(_) => {
             *current = next;
@@ -237,7 +242,7 @@ fn merge_change(current: &mut Change, next: Change) -> Result<(), Change> {
                 if part.append(&more) {
                     Ok(())
                 } else {
-                    Err(Change::Append(more))
+                    Err(more)
                 }
             }
         },

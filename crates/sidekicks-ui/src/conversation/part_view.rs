@@ -1,14 +1,14 @@
 // Copyright (c) 2026 Philippe Charrière — MIT License, see LICENSE
 
-//! [`PartView`]: one part of a message — text, reasoning, tool call or plan.
+//! [`PartView`]: one part of a message — text, reasoning, tool call card or plan.
 
 use sidekicks_app::conversation::{Message, Part, PartKind, PlanStatus, Role};
 use zgui::prelude::*;
 use zgui::reactive::{Memo, UnsyncCallback};
 use zgui_ui::prelude::*;
 
-use super::model::tool_status;
-use crate::i18n::{Text, language, tr};
+use super::tool_card::tool_card;
+use crate::i18n::{Text, tr};
 use crate::markdown::MarkdownProps;
 
 /// The part at `index` of `message`, drawn after its kind (which never changes at an index).
@@ -34,7 +34,7 @@ pub fn PartView(message: RwSignal<Message>, index: usize) -> impl IntoView {
             text(class = "sk-part-text") {{move || text_of(part)}}
         }),
         Some(PartKind::Thought) => AnyView::new(thought(part)),
-        Some(PartKind::Tool) => AnyView::new(tool_line(part)),
+        Some(PartKind::Tool) => AnyView::new(tool_card(part)),
         Some(PartKind::Plan) => AnyView::new(view! {
             text(class = "sk-part-plan") {{move || plan_of(part)}}
         }),
@@ -74,21 +74,6 @@ pub fn thought(part: Memo<Option<Part>>) -> impl IntoView {
             }
         }
     }
-}
-
-/// A tool call on one line: its status and its title (the cards come with #60).
-///
-#[must_use]
-pub fn tool_line(part: Memo<Option<Part>>) -> impl IntoView {
-    let in_force = language();
-    let line = move || match part.get() {
-        Some(Part::Tool(call)) => {
-            let status = tool_status(call.status).render(in_force(), &[]);
-            format!("⚙ {} — {status}", call.title)
-        }
-        _ => String::new(),
-    };
-    view! { text(class = "sk-part-tool") {{line}} }
 }
 
 /// The text of a text or thought part.

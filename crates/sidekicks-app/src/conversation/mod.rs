@@ -38,8 +38,8 @@ mod scripted;
 
 pub use scripted::{ScriptedConversations, Turn};
 pub use sidekicks_acp::{
-    PlanEntry, PlanPriority, PlanStatus, StopReason, ToolCall, ToolCallUpdate, ToolKind,
-    ToolStatus, Update, Usage,
+    Diff, DiffLine, LineChange, PlanEntry, PlanPriority, PlanStatus, StopReason, ToolCall,
+    ToolCallUpdate, ToolKind, ToolStatus, Update, Usage,
 };
 pub use sidekicks_channels::{
     Change, ChannelEvent, Message, MessageDelta, Part, PartKind, Role, TurnChanged, UsageChanged,

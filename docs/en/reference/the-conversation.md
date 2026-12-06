@@ -8,12 +8,27 @@ The centre of the window when a conversation is open: its messages, the line say
 | --- | --- |
 | A message | Its author ("You", or the agent's name), a note next to it, its parts in order, then how it ended. |
 | The note | "waiting" for a message of the person waiting in the queue; while an answer is written, what it is doing: "thinking…" (no words yet, reasoning, or between two tools), "using a tool…", "writing…". |
-| Parts | Text; the agent's reasoning, folded under "Reasoning"; a tool call on one line (title and status: waiting, running, done, failed; the cards come with #60); a plan, one step a line (✓ done, ⏵ in progress, ○ to do). |
+| Parts | Text; the agent's reasoning, folded under "Reasoning"; a tool call as a card ([below](#tool-call-cards)); a plan, one step a line (✓ done, ⏵ in progress, ○ to do). |
 | The ending line | "Answer stopped.", "Answer cut: the agent reached its length limit.", "Answer cut: the agent reached its maximum number of steps.", "The agent refused to answer.", "The answer ended with an error: …" (the agent's own words), or, under a message of the person dropped by Stop, "Message not sent (answer stopped)." Nothing for an answer that simply ended. |
 | The turn line | "alice is answering… · 2 waiting" with a spinner, while a turn runs; announced as a status. |
 | The context gauge | At the right of the turn line: "context: 27 % (53k / 200k)" and a bar, the share of the agent's context window (its conversation memory) already used, then the tokens used and the size of the window (`k` thousands, `M` millions). It is the gauge of the agent answering, or of the conversation's agent between two answers, and follows each `usage:changed` of that agent in this channel. Hidden until the agent reports a use, and whenever the size it reports is 0 (unknown). For a screen reader it is a progress indicator named "Context of alice", whose value is the same text and whose description is "Share of the agent's conversation memory already used". |
 | The stuck banner | "alice is going in circles: 3 tools failed in a row." with a "■ Stop alice" button, while the answer being written ends with 3 or more failed tool calls in a row; announced as an alert. |
 | The empty conversation | "Write your first message to alice." |
+
+## Tool call cards
+
+Each tool call of an answer is one card, created when the agent announces the call and changed in place by each of its updates (the same card, never a new row). Go reference: `ToolCallCard.svelte`, `tools.ts`.
+
+| Part of the card | What it shows |
+| --- | --- |
+| The header | A mark and the status (○ waiting, ⏵ running, ✓ done, ✕ failed), the kind (Read, Edit, Delete, Move, Search, Command, Reasoning, Web, Mode, Tool), and the title the agent gave; without a title, the input, else the first file. Waiting and running are in the warning colour, done in the success colour; a failed call has its status and its border in the destructive colour. |
+| Input | What the tool was given, as a person reads it: the command, the file, the address or the query found in the tool's input (`command`, `cmd`, `path`, `file_path`, `file`, `url`, `query`, `pattern`, `prompt`; a command given as a list of words is joined with spaces), else the whole input as indented JSON. |
+| Change — *file* / New file — *file* | One per diff the call carries: the lines of the file, removed lines marked `-` on a destructive tint, added lines marked `+` on a success tint, unchanged lines marked with a space. Three unchanged lines are kept around each change; a longer run is replaced by "⋯ 12 unchanged lines". The fewest lines are marked changed (longest common subsequence) up to 4 000 000 cells (lines before × lines after, the lines shared at the start and the end set aside); past that, the middle is shown removed then added. At most 300 rows of a diff are shown, then "… N more lines not shown". |
+| Output | What the tool gave back: the text of its content, else its raw output (a string as is, anything else as indented JSON). At most 200 lines and 20 000 characters are shown, then "… N more lines not shown". |
+
+The header is the button of a disclosure: a click, Enter or Space folds and unfolds the details. **A card starts unfolded, and folded when its output is long: more than 20 lines or more than 2 000 characters** (`FOLD_AFTER_LINES`, `FOLD_AFTER_CHARS`). The rule is applied again as the output grows, until the person folds or unfolds the card: from then on it stays as they left it. Folded details are not built at all. For a screen reader the header is a button named "Command: Run the tests — done" (kind, title, status), with its expanded state; the status mark is hidden from it. Colours come from the theme tokens only.
+
+What the agent sends becomes the card through `sidekicks-acp`: each `tool_call` and `tool_call_update` carries the kind, the status, the input (`rawInput`), the output (text content blocks, else `rawOutput`), the locations and the diffs (`ToolCallContent::Diff`: path, old text, new text; no old text is a new file). An update replaces only what it gives: the content it carries replaces the output and the diffs whole, as the protocol says. Terminal content (`ToolCallContent::Terminal`) is not shown yet.
 
 ## Markdown in answers
 
@@ -64,4 +79,4 @@ The view then learns everything from `message:updated`, `message:delta`, `turn:c
 
 ## What is wired today
 
-Until the channels reach real agents (#68), the only implementation is `ScriptedConversations`: one agent per channel, the queue and Stop of ADR 0008, the answer written by a script. The tests of the view use it, and so does the demonstration agent: `SIDEKICKS_DEMO=1 cargo run` opens a conversation with an agent named `demo` that streams a fixed Markdown answer at 500 fragments a second and reports a context use that grows with each answer (18 000 tokens of 200 000, then 12 000 more each time); a message containing `loop` makes it call a tool that keeps failing, until Stop.
+Until the channels reach real agents (#68), the only implementation is `ScriptedConversations`: one agent per channel, the queue and Stop of ADR 0008, the answer written by a script. The tests of the view use it, and so does the demonstration agent: `SIDEKICKS_DEMO=1 cargo run` opens a conversation with an agent named `demo` that streams a fixed Markdown answer at 500 fragments a second and reports a context use that grows with each answer (18 000 tokens of 200 000, then 12 000 more each time); before its text, each answer edits `notes.md` (a card with a diff) and runs the tests (a card whose 40 lines of output start folded); a message containing `loop` makes it call a tool that keeps failing, until Stop.
