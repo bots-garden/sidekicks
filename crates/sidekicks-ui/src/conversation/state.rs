@@ -4,13 +4,16 @@
 
 use std::collections::HashMap;
 
-use sidekicks_app::conversation::{ChannelEvent, Message, Role, TurnChanged, Usage};
+use sidekicks_app::conversation::{
+    ChannelEvent, Message, Permission, PermissionResolved, Role, TurnChanged, Usage,
+};
 use zgui::prelude::*;
 use zgui::reactive::{LocalStorage, StoredValue};
 
 use super::model::{STUCK_AFTER, trailing_failures};
+use super::permission_model::AskedPermission;
 
-/// The messages of one channel and its turn state, as signals.
+/// The messages of one channel, its permission requests and its turn state, as signals.
 ///
 /// Each message has a signal of its own, so a fragment of an answer wakes that message only;
 /// the list of ids changes only when a message is added. [`ConversationState::apply`] takes a
@@ -23,6 +26,7 @@ pub struct ConversationState {
     messages: StoredValue<HashMap<String, RwSignal<Message>>, LocalStorage>,
     turn: RwSignal<TurnChanged>,
     usage: RwSignal<HashMap<String, Usage>>,
+    permissions: RwSignal<Vec<AskedPermission>>,
     revision: RwSignal<u64>,
 }
 
@@ -36,6 +40,7 @@ impl ConversationState {
             messages: StoredValue::new_local(HashMap::new()),
             turn: RwSignal::new(TurnChanged::idle(channel)),
             usage: RwSignal::new(HashMap::new()),
+            permissions: RwSignal::new(Vec::new()),
             revision: RwSignal::new(0),
         }
     }
@@ -71,6 +76,14 @@ impl ConversationState {
                         usage.insert(changed.agent, changed.usage);
                     });
                     false
+                }
+                ChannelEvent::PermissionRequested(permission) if permission.channel == channel => {
+                    self.add_waiting(vec![permission]);
+                    true
+                }
+                ChannelEvent::PermissionResolved(resolved) if resolved.channel == channel => {
+                    self.resolve(resolved);
+                    true
                 }
                 // Other channels are not this one.
                 _ => false,
@@ -113,6 +126,55 @@ impl ConversationState {
         self.usage.with(|usage| usage.get(agent).copied())
     }
 
+    /// Adds permission requests waiting for the person: those of a view opened while they wait,
+    /// or one just asked. A request already known is left as it is.
+    pub fn add_waiting(&self, waiting: Vec<Permission>) {
+        self.permissions.update(|asked| {
+            for permission in waiting {
+                if asked
+                    .iter()
+                    .all(|known| known.permission.id != permission.id)
+                {
+                    asked.push(AskedPermission {
+                        permission,
+                        outcome: None,
+                    });
+                }
+            }
+        });
+    }
+
+    /// The ids of the permission requests shown under the message `message`, or, for `None`,
+    /// of those under no message shown (none given, or one this view does not hold), in the
+    /// order they were asked (tracked).
+    #[must_use]
+    pub fn permission_ids(&self, message: Option<&str>) -> Vec<String> {
+        let shown = |id: &str| self.ids.with(|ids| ids.iter().any(|known| known == id));
+        self.permissions.with(|asked| {
+            asked
+                .iter()
+                .filter(
+                    |known| match (message, known.permission.message.as_deref()) {
+                        (Some(message), under) => under == Some(message),
+                        (None, under) => under.is_none_or(|under| !shown(under)),
+                    },
+                )
+                .map(|known| known.permission.id.clone())
+                .collect()
+        })
+    }
+
+    /// The permission request `id` and how it ended, if it is known (tracked).
+    #[must_use]
+    pub fn permission(&self, id: &str) -> Option<AskedPermission> {
+        self.permissions.with(|asked| {
+            asked
+                .iter()
+                .find(|known| known.permission.id == id)
+                .cloned()
+        })
+    }
+
     /// Subscribes the calling closure to every batch that changed anything: what the list
     /// follows to keep to the bottom.
     pub fn track_changes(&self) {
@@ -132,6 +194,17 @@ impl ConversationState {
             (message.role == Role::Agent && !message.done && failures >= STUCK_AFTER)
                 .then(|| (message.agent.clone(), failures))
         })
+    }
+
+    fn resolve(&self, resolved: PermissionResolved) {
+        self.permissions.update(|asked| {
+            if let Some(known) = asked
+                .iter_mut()
+                .find(|known| known.permission.id == resolved.id)
+            {
+                known.outcome = Some(resolved.outcome);
+            }
+        });
     }
 
     fn find(&self, id: &str) -> Option<RwSignal<Message>> {

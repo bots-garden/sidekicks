@@ -1,21 +1,21 @@
-# Quality report — 2026-12-06T15:59:33Z
+# Quality report — 2026-12-06T17:11:32Z
 
 - **Gate**: ✅ **PASS**
-- **Commit**: `fa5f60f` on `60-tool-cards`
+- **Commit**: `5253ae9` on `61-permission-cards`
 - **qlty**: qlty 0.675.0 linux-arm64 (3d23f9d 2026-11-30)
-- **Run**: #49 (previous: 2026-12-06T15:02:27Z)
+- **Run**: #50 (previous: 2026-12-06T15:59:33Z)
 
 ## Lint issues (`qlty check`)
 
 | level | count | vs previous |
 |---|---|---|
-| note | 92 | +4 |
+| note | 94 | +2 |
 
 ### Top rules
 
 | rule | count |
 |---|---|
-| rustfmt:fmt | 68 |
+| rustfmt:fmt | 70 |
 | editorconfig-checker:indent_size | 23 |
 | shellcheck:2086 | 1 |
 
@@ -49,14 +49,14 @@ _none_
 
 | metric | total | vs previous |
 |---|---|---|
-| funcs | 1282 | +61 |
-| classes | 191 | +4 |
-| fields | 447 | +9 |
-| cyclo | 1806 | +124 |
-| complex | 942 | +67 |
-| lcom | 80 | +1 |
-| lines | 26501 | +1447 |
-| loc | 24172 | +1346 |
+| funcs | 1348 | +66 |
+| classes | 193 | +2 |
+| fields | 454 | +7 |
+| cyclo | 1923 | +117 |
+| complex | 1003 | +61 |
+| lcom | 80 | ±0 |
+| lines | 27914 | +1413 |
+| loc | 25493 | +1321 |
 
 ### Most complex files
 
@@ -64,25 +64,24 @@ _none_
 |---|---|---|---|
 | crates/sidekicks-testkit/tests/layering.rs | 43 | 38 | 442 |
 | crates/sidekicks-ui/src/markdown/read.rs | 33 | 44 | 145 |
+| crates/sidekicks-app/src/conversation/demo.rs | 32 | 44 | 495 |
 | crates/sidekicks-config/src/schema.rs | 28 | 49 | 261 |
 | crates/sidekicks-ui/src/markdown/highlight.rs | 24 | 40 | 237 |
 | crates/sidekicks-agents/src/manager.rs | 23 | 35 | 406 |
 | crates/sidekicks-ui/src/theme/tests.rs | 23 | 14 | 117 |
 | crates/sidekicks-config/src/watch.rs | 21 | 23 | 170 |
 | crates/sidekicks-acp/examples/acp_check.rs | 20 | 28 | 202 |
-| crates/sidekicks-app/src/conversation/demo.rs | 20 | 26 | 331 |
+| crates/sidekicks-app/src/conversation/scripted.rs | 20 | 35 | 459 |
+| crates/sidekicks-ui/src/conversation/permission_model.rs | 20 | 48 | 313 |
+| crates/sidekicks-ui/src/conversation/state.rs | 20 | 33 | 205 |
 | crates/sidekicks-acp/src/diff.rs | 19 | 27 | 235 |
 | crates/sidekicks-channels/src/message.rs | 19 | 36 | 457 |
 | crates/sidekicks-config/src/catalogue.rs | 19 | 97 | 349 |
-| crates/sidekicks-acp/src/connection.rs | 18 | 24 | 330 |
-| crates/sidekicks-app/src/conversation/scripted.rs | 18 | 31 | 372 |
-| crates/sidekicks-config/src/login_path.rs | 18 | 24 | 158 |
 
 ## Trend
 
 | run | timestamp | error | warning | smells | complex | gate |
 |---|---|---|---|---|---|---|
-| 40 | 2026-12-06T13:11:44Z | 0 | 0 | 0 | 761 | PASS |
 | 41 | 2026-12-06T13:12:03Z | 0 | 0 | 0 | 761 | PASS |
 | 31 | 2026-12-06T03:46:56Z | 0 | 0 | 1 | 566 | FAIL |
 | 32 | 2026-12-06T04:13:10Z | 0 | 0 | 0 | 566 | PASS |
@@ -92,3 +91,4 @@ _none_
 | 47 | 2026-12-06T14:11:15Z | 0 | 0 | 0 | 867 | PASS |
 | 48 | 2026-12-06T15:02:27Z | 0 | 0 | 0 | 875 | PASS |
 | 49 | 2026-12-06T15:59:33Z | 0 | 0 | 0 | 942 | PASS |
+| 50 | 2026-12-06T17:11:32Z | 0 | 0 | 0 | 1003 | PASS |

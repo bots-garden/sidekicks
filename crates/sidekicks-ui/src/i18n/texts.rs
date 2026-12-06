@@ -133,6 +133,56 @@ texts! {
     ToolSkippedLines => ("⋯ {count} unchanged lines", "⋯ {count} lignes inchangées"),
     /// The end of an output or a diff too long to be shown whole.
     ToolCut => ("… {count} more lines not shown", "… {count} lignes de plus non affichées"),
+    /// A permission card (its accessible name): what the agent asks.
+    PermissionCardLabel => ("Permission request: {request}", "Demande de permission : {request}"),
+    /// What an agent asks: to read a file.
+    PermissionAsksRead => ("{agent} wants to read a file", "{agent} veut lire un fichier"),
+    /// What an agent asks: to change a file.
+    PermissionAsksEdit => ("{agent} wants to change a file", "{agent} veut modifier un fichier"),
+    /// What an agent asks: to delete a file.
+    PermissionAsksDelete => ("{agent} wants to delete a file", "{agent} veut supprimer un fichier"),
+    /// What an agent asks: to move or rename a file.
+    PermissionAsksMove => ("{agent} wants to move or rename a file", "{agent} veut déplacer ou renommer un fichier"),
+    /// What an agent asks: to search the files.
+    PermissionAsksSearch => ("{agent} wants to search the files", "{agent} veut chercher dans les fichiers"),
+    /// What an agent asks: to run a command.
+    PermissionAsksExecute => ("{agent} wants to run a command", "{agent} veut exécuter une commande"),
+    /// What an agent asks: to use a tool to reason.
+    PermissionAsksThink => ("{agent} wants to think with a tool", "{agent} veut réfléchir avec un outil"),
+    /// What an agent asks: to open a page on the internet.
+    PermissionAsksFetch => ("{agent} wants to open a page on the internet", "{agent} veut consulter une page sur internet"),
+    /// What an agent asks: to change how it works in this conversation.
+    PermissionAsksSwitchMode => ("{agent} wants to change how it works", "{agent} veut changer sa façon de travailler"),
+    /// What an agent asks: anything else.
+    PermissionAsksOther => ("{agent} wants to use a tool", "{agent} veut utiliser un outil"),
+    /// A permission whose action may destroy data.
+    PermissionIrreversible => ("⚠ This may not be undoable: check before allowing.", "⚠ Action peut-être irréversible : vérifiez avant d'autoriser."),
+    /// A permission asked again after refusals.
+    PermissionInsists => ("{agent} insists after {count} refusals. You can stop it.", "{agent} insiste après {count} refus. Vous pouvez l'arrêter."),
+    /// The folded technical details of a permission request.
+    PermissionDetails => ("Technical details", "Détails techniques"),
+    /// The button that allows this call only.
+    PermissionAllowOnce => ("Allow once", "Autoriser une fois"),
+    /// The button that allows this kind of call for the rest of the session.
+    PermissionAllowAlways => ("Always allow in this session", "Toujours autoriser dans cette session"),
+    /// The button that refuses this kind of call for the rest of the session: the main refusal.
+    PermissionRejectAlways => ("Refuse for this session", "Refuser pour cette session"),
+    /// The button that refuses this call only.
+    PermissionRejectOnce => ("Refuse just this once", "Refuser juste cette fois"),
+    /// The accessible description of an answer: the agent's own words for it.
+    PermissionAgentWords => ("The agent calls it “{name}”", "L'agent l'appelle « {name} »"),
+    /// The Stop button of a permission card (its accessible name).
+    PermissionStop => ("Stop the answer of {agent}", "Arrêter la réponse de {agent}"),
+    /// A permission answered: allowed once.
+    PermissionAllowedOnce => ("Allowed once.", "Autorisé une fois."),
+    /// A permission answered: allowed for the session.
+    PermissionAllowedAlways => ("Allowed for this session.", "Autorisé pour cette session."),
+    /// A permission answered: refused this time.
+    PermissionRefusedOnce => ("Refused this time.", "Refusé cette fois."),
+    /// A permission answered: refused for the session.
+    PermissionRefusedAlways => ("Refused for this session.", "Refusé pour cette session."),
+    /// A permission nobody answered: the answer was stopped.
+    PermissionCancelled => ("Not answered: the answer was stopped.", "Sans réponse : la réponse a été arrêtée."),
     /// The turn line: an agent writes its answer.
     TurnAnswering => ("{agent} is answering…", "{agent} répond…"),
     /// The turn line: messages of the person waiting for the turn to end.

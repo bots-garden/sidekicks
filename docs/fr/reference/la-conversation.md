@@ -1,12 +1,12 @@
 # Référence : la conversation
 
-Le centre de la fenêtre quand une conversation est ouverte : ses messages, la ligne qui dit qui répond, la jauge du contexte, le bandeau d'un agent qui tourne en rond, et la zone de saisie. Les décisions sont l'ADR 0008 ; le code est `sidekicks_ui::conversation` (la vue) et `sidekicks_app::conversation` (les services qu'elle appelle). Référence Go : `ConversationPanel.svelte`, `Composer.svelte`, `MessageView.svelte`.
+Le centre de la fenêtre quand une conversation est ouverte : ses messages, les cartes de permission, la ligne qui dit qui répond, la jauge du contexte, le bandeau d'un agent qui tourne en rond, et la zone de saisie. Les décisions sont l'ADR 0008 ; le code est `sidekicks_ui::conversation` (la vue) et `sidekicks_app::conversation` (les services qu'elle appelle). Référence Go : `ConversationPanel.svelte`, `Composer.svelte`, `MessageView.svelte`, `PermissionCard.svelte`.
 
 ## Ce qui est affiché
 
 | Élément | Ce qu'il montre |
 | --- | --- |
-| Un message | Son auteur (« Vous », ou le nom de l'agent), une note à côté, ses parties dans l'ordre, puis comment il s'est terminé. |
+| Un message | Son auteur (« Vous », ou le nom de l'agent), une note à côté, ses parties dans l'ordre, les cartes des permissions que son agent a demandées en l'écrivant ([plus bas](#les-cartes-de-permission)), puis comment il s'est terminé. |
 | La note | « en attente » pour un message de la personne qui attend dans la file ; pendant qu'une réponse s'écrit, ce qu'elle fait : « réfléchit… » (pas encore de mots, raisonnement, ou entre deux outils), « utilise un outil… », « écrit… ». |
 | Les parties | Le texte ; le raisonnement de l'agent, replié sous « Réflexion » ; un appel d'outil sous forme de carte ([plus bas](#les-cartes-des-appels-doutil)) ; un plan, une étape par ligne (✓ fait, ⏵ en cours, ○ à faire). |
 | La ligne de fin | « Réponse arrêtée. », « Réponse coupée : l'agent a atteint sa limite de longueur. », « Réponse coupée : l'agent a atteint son nombre maximal d'étapes. », « L'agent a refusé de répondre. », « La réponse s'est terminée sur une erreur : … » (les mots de l'agent), ou, sous un message de la personne abandonné par Arrêter, « Message non envoyé (réponse arrêtée). ». Rien pour une réponse simplement terminée. |
@@ -29,6 +29,23 @@ Chaque appel d'outil d'une réponse est une carte, créée quand l'agent annonce
 L'en-tête est le bouton d'un volet dépliable : un clic, Entrée ou Espace replie et déplie les détails. **Une carte commence dépliée, et repliée quand sa sortie est longue : plus de 20 lignes ou plus de 2 000 caractères** (`FOLD_AFTER_LINES`, `FOLD_AFTER_CHARS`). La règle est appliquée de nouveau à mesure que la sortie grandit, jusqu'à ce que la personne replie ou déplie la carte : elle reste ensuite comme elle l'a laissée. Les détails repliés ne sont pas construits du tout. Pour un lecteur d'écran, l'en-tête est un bouton nommé « Commande : Run the tests — terminé » (genre, titre, état), avec son état déplié ; la marque d'état lui est cachée. Les couleurs viennent uniquement des jetons du thème.
 
 Ce que l'agent envoie devient la carte par `sidekicks-acp` : chaque `tool_call` et `tool_call_update` porte le genre, l'état, l'entrée (`rawInput`), la sortie (blocs de contenu texte, sinon `rawOutput`), les emplacements et les diffs (`ToolCallContent::Diff` : chemin, ancien texte, nouveau texte ; sans ancien texte, c'est un nouveau fichier). Une mise à jour ne remplace que ce qu'elle donne : le contenu qu'elle porte remplace la sortie et les diffs en entier, comme le dit le protocole. Le contenu de terminal (`ToolCallContent::Terminal`) n'est pas encore montré.
+
+## Les cartes de permission
+
+Quand un agent demande s'il peut lancer un appel d'outil, une carte apparaît sous la réponse qu'il est en train d'écrire (une demande qui ne va sous aucun message affiché est à la fin de la liste). Elle demande avec des mots simples ; les raisons sont dans [l'explication](../explanation/permissions.md). Référence Go : `PermissionCard.svelte`, `tools.ts`.
+
+| Partie de la carte | Ce qu'elle montre |
+| --- | --- |
+| La phrase | Ce que l'agent veut faire, d'après le genre de l'appel : « alice veut exécuter une commande », « … lire un fichier », « … modifier un fichier », « … supprimer un fichier », « … déplacer ou renommer un fichier », « … chercher dans les fichiers », « … consulter une page sur internet », « … réfléchir avec un outil », « … changer sa façon de travailler », sinon « … utiliser un outil ». |
+| Le détail | La seule chose à vérifier : ce que l'appel a reçu, tel qu'une personne le lit (la commande, le fichier, l'adresse, la recherche : la même lecture que l'entrée d'une carte d'appel d'outil), sinon le premier fichier qu'il touche, sinon le titre de l'agent. |
+| L'avertissement | « ⚠ Action peut-être irréversible : vérifiez avant d'autoriser. » pour une suppression, et pour une commande dont le programme (au début, ou après `;`, `&`, `|` ou `(`, éventuellement sous `sudo`) est `rm`, `rmdir`, `mv`, `dd`, `mkfs`, `shred`, `truncate`, `chmod`, `chown` ou `git reset/clean/push`, ou qui écrase un fichier avec `>` (`2>&1`, `2>` et `&>` ne comptent pas). La liste est courte exprès. |
+| L'insistance | « alice insiste après 2 refus. Vous pouvez l'arrêter. » quand l'agent redemande après deux refus dans le tour (`propose_stop()`). |
+| Les réponses | Un bouton par option que l'agent propose, avec les mots de Sidekicks, quel que soit le nom que lui donne l'agent (son propre libellé est la description accessible du bouton) : « Autoriser une fois » (le plus marqué), « Toujours autoriser dans cette session », « Refuser pour cette session » (`reject_always`), « Refuser juste cette fois » (`reject_once`), dans cet ordre. Le refus simple est « Refuser pour cette session » quand l'agent le propose, plus marqué que « Refuser juste cette fois » ; sinon, « Refuser juste cette fois » est le refus simple. |
+| Arrêter | « ■ Arrêter alice », au bout de la rangée : arrête la réponse (comme l'Arrêter de la zone de saisie) et annule la demande. Discret tant que l'agent n'insiste pas, puis dans la couleur destructive. |
+| Le résultat | Une fois la réponse donnée, les boutons disparaissent et la carte dit comment elle s'est terminée : « Autorisé une fois. », « Autorisé pour cette session. », « Refusé cette fois. », « Refusé pour cette session. », ou « Sans réponse : la réponse a été arrêtée. » quand Arrêter est passé avant. |
+| Détails techniques | Replié : le titre de l'agent et l'entrée brute (JSON) de l'appel. |
+
+Une demande reçoit une seule réponse : elle va à l'agent par le service (`answer_permission`), et un second clic, ou un clic après Arrêter, est refusé sans effet. Une carte en attente a une bordure dans la couleur d'avertissement ; une carte terminée a la bordure ordinaire, son résultat dans la couleur de succès (autorisé), la couleur destructive (refusé) ou atténué (sans réponse). Pour un lecteur d'écran, une carte en attente est une alerte nommée « Demande de permission : alice veut exécuter une commande », et un groupe une fois terminée ; son résultat est annoncé poliment ; chaque bouton est nommé par ses mots et atteignable avec Tab, et Entrée ou Espace l'actionne. Une vue ouverte pendant qu'une demande attend montre sa carte (`permissions(channel)`).
 
 ## Le Markdown des réponses
 
@@ -72,11 +89,13 @@ La vue écoute les événements du canal par le pont du bus (`drain_events`), qu
 | Appel (`Conversations`) | Effet |
 | --- | --- |
 | `send(channel, text)` | L'agent répond tout de suite, ou après le tour en cours. |
-| `stop(channel)` | La réponse se termine comme annulée ; les messages en attente sont marqués non envoyés. |
+| `stop(channel)` | La réponse se termine comme annulée ; les messages en attente sont marqués non envoyés ; les demandes de permission en attente sont annulées. |
 | `prompts(channel)` | Les messages de la personne dans le canal, du plus ancien au plus récent, sans répétition consécutive : ce que ↑ ramène. |
+| `answer_permission(id, option)` | Donne le choix de la personne à l'agent ; refusé (`NotPending`) quand la demande n'attend plus, (`UnknownOption`) quand elle ne propose pas l'option. |
+| `permissions(channel)` | Les demandes de permission du canal qui attendent encore, de la plus ancienne à la plus récente : les cartes d'une vue ouverte tard. |
 
-La vue apprend ensuite tout par `message:updated`, `message:delta`, `turn:changed` et `usage:changed` (voir [les événements](evenements.md)).
+La vue apprend ensuite tout par `message:updated`, `message:delta`, `turn:changed`, `usage:changed`, `permission:requested` et `permission:resolved` (voir [les événements](evenements.md)).
 
 ## Ce qui est branché aujourd'hui
 
-Tant que les canaux ne joignent pas de vrais agents (#68), la seule implémentation est `ScriptedConversations` : un agent par canal, la file et l'arrêt de l'ADR 0008, la réponse écrite par un script. Les tests de la vue l'utilisent, de même que l'agent de démonstration : `SIDEKICKS_DEMO=1 cargo run` ouvre une conversation avec un agent nommé `demo` qui envoie une réponse Markdown fixe à 500 fragments par seconde et indique un usage du contexte qui grandit à chaque réponse (18 000 jetons sur 200 000, puis 12 000 de plus à chaque fois) ; avant son texte, chaque réponse modifie `notes.md` (une carte avec un diff) et lance les tests (une carte dont les 40 lignes de sortie commencent repliées) ; un message qui contient `loop` lui fait appeler un outil qui échoue sans cesse, jusqu'à Arrêter.
+Tant que les canaux ne joignent pas de vrais agents (#68), la seule implémentation est `ScriptedConversations` : un agent par canal, la file et l'arrêt de l'ADR 0008, la réponse écrite par un script, qui peut demander des permissions (`Turn::ask`). Les tests de la vue l'utilisent, de même que l'agent de démonstration : `SIDEKICKS_DEMO=1 cargo run` ouvre une conversation avec un agent nommé `demo` qui envoie une réponse Markdown fixe à 500 fragments par seconde et indique un usage du contexte qui grandit à chaque réponse (18 000 jetons sur 200 000, puis 12 000 de plus à chaque fois) ; avant son texte, chaque réponse modifie `notes.md` (une carte avec un diff) et demande la permission de lancer les tests (une carte de permission avec les quatre réponses) ; autorisé, il les lance (une carte dont les 40 lignes de sortie commencent repliées) ; refusé, la carte des tests échoue et la réponse commence par « I did not run the tests, as you asked. » ; « Toujours autoriser » et « Refuser pour cette session » sont retenus jusqu'à ce que l'application quitte, il ne demande donc plus ; Arrêter pendant qu'il demande termine la réponse ; un message qui contient `loop` lui fait appeler un outil qui échoue sans cesse, jusqu'à Arrêter.

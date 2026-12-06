@@ -85,7 +85,7 @@ pub(crate) fn tool_status(status: ToolCallStatus) -> ToolStatus {
 
 /// What a tool was given, as a person reads it: the value of its main key (a command given as a
 /// list of words is joined with spaces), else the input as indented JSON; `None` for no input.
-fn input(raw: &Value) -> Option<String> {
+pub(crate) fn input(raw: &Value) -> Option<String> {
     match raw {
         Value::Null => None,
         Value::String(text) => Some(text.clone()),

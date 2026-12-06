@@ -1,6 +1,6 @@
 # Les permissions : pourquoi « jamais » passe avant « refuser une fois »
 
-Un agent peut lancer des commandes et modifier des fichiers dans son sandbox. ACP lui permet de demander d'abord : il décrit l'appel d'outil (un genre comme `execute` ou `edit`, un titre comme `bash: ls`, son entrée brute, les fichiers qu'il touche) et propose des options. Sidekicks transforme cette demande en carte dans la conversation de l'agent qui demande. Cette page explique les choix qui la fondent ; les décisions sont l'ADR 0001 (liste des faits) et l'ADR 0008 (décisions 3 et 6), le comportement exact est dans la [référence des événements](../reference/evenements.md#les-demandes-de-permission).
+Un agent peut lancer des commandes et modifier des fichiers dans son sandbox. ACP lui permet de demander d'abord : il décrit l'appel d'outil (un genre comme `execute` ou `edit`, un titre comme `bash: ls`, son entrée brute, les fichiers qu'il touche) et propose des options. Sidekicks transforme cette demande en carte dans la conversation de l'agent qui demande. Cette page explique les choix qui la fondent ; les décisions sont l'ADR 0001 (liste des faits) et l'ADR 0008 (décisions 3 et 6), le comportement exact est dans la [référence des événements](../reference/evenements.md#les-demandes-de-permission), et ce que montre la carte dans [la référence de la conversation](../reference/la-conversation.md#les-cartes-de-permission).
 
 ## Les options se lisent par genre, pas par position
 
