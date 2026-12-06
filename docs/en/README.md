@@ -25,6 +25,7 @@ For people who develop Sidekicks:
 - [The events](reference/events.md): the event bus, the catalogue and which events merge.
 - [The theme and the logo](reference/theme-and-logo.md): `ui.theme`, the colours, the contrast rules, the logo and icon files.
 - [The window](reference/the-window.md): the dock, the panels, the saved layout, the macOS title bar.
+- [The language of the interface](reference/interface-language.md): the text table, `t!`, the live switch, the rules for adding texts.
 
 ## Explanation
 

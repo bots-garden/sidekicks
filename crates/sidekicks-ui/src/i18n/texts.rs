@@ -1,0 +1,70 @@
+// Copyright (c) 2026 Philippe Charrière — MIT License, see LICENSE
+
+//! Every text of the interface, in English and in French, side by side (ADR 0011).
+//!
+//! The table is one macro call: a key cannot exist without both texts, so a missing translation
+//! does not compile. A test checks that both texts of a key use the same `{variables}`. Adding
+//! the texts of a feature is part of that feature.
+
+macro_rules! texts {
+    ($( $(#[$doc:meta])* $key:ident => ($en:literal, $fr:literal), )*) => {
+        /// A text of the interface. [`Text::render`] gives it in a language.
+        #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+        pub enum Text {
+            $( $(#[$doc])* $key, )*
+        }
+
+        impl Text {
+            /// Every text, in the order of the table.
+            pub const ALL: &'static [Text] = &[$(Text::$key,)*];
+
+            /// The text in `language`, its `{variables}` not yet filled in.
+            #[must_use]
+            pub const fn template(self, language: super::Language) -> &'static str {
+                match (self, language) {
+                    $(
+                        (Text::$key, super::Language::English) => $en,
+                        (Text::$key, super::Language::French) => $fr,
+                    )*
+                }
+            }
+        }
+    };
+}
+
+texts! {
+    /// The dock's Channels panel.
+    PanelChannels => ("Channels", "Canaux"),
+    /// The dock's Agents panel.
+    PanelAgents => ("Agents", "Agents"),
+    /// The dock's Settings panel.
+    PanelSettings => ("Settings", "Réglages"),
+    /// The dock's Logs panel.
+    PanelLogs => ("Logs", "Journaux"),
+    /// What the Channels panel will hold.
+    ChannelsPlaceholder => ("The channels of this configuration will be listed here.", "Les canaux de cette configuration seront listés ici."),
+    /// What the Agents panel will hold.
+    AgentsPlaceholder => ("The agents of this configuration and their state will be listed here.", "Les agents de cette configuration et leur état seront listés ici."),
+    /// What the Settings panel will hold.
+    SettingsPlaceholder => ("The configuration file will be edited here.", "Le fichier de configuration sera modifié ici."),
+    /// What the Logs panel will hold.
+    LogsPlaceholder => ("What the agents write on their standard error will be shown here.", "Ce que les agents écrivent sur leur sortie d'erreur sera affiché ici."),
+    /// The button that folds or unfolds the dock (its accessible name).
+    FoldDock => ("Fold or unfold the dock", "Replier ou déplier le dock"),
+    /// The list of the dock's buttons (its accessible name).
+    DockPanels => ("Panels", "Panneaux"),
+    /// The resizable group of the dock and the centre (its accessible name).
+    DockAndCentre => ("Dock and centre", "Dock et centre"),
+    /// The dock panel of the resizable group (its accessible name).
+    Dock => ("Dock", "Dock"),
+    /// The centre of the resizable group (its accessible name).
+    Centre => ("Centre", "Centre"),
+    /// The divider between the dock and the centre (its accessible name).
+    ResizeDock => ("Resize the dock", "Redimensionner le dock"),
+    /// The first line of the welcome text.
+    Welcome => ("Welcome to Sidekicks.", "Bienvenue dans Sidekicks."),
+    /// The second line of the welcome text.
+    WelcomeNext => ("Channels, agents and settings arrive with the next versions.", "Les canaux, les agents et les réglages arrivent avec les prochaines versions."),
+    /// The status line: the configuration file in use.
+    StatusConfig => ("Configuration: {file}", "Configuration : {file}"),
+}
