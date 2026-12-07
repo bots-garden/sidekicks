@@ -10,8 +10,9 @@ Pour les personnes qui utilisent Sidekicks :
 
 Pour les personnes qui développent Sidekicks :
 
+- [Ce que le propriétaire vérifie avant la v0.2.0 (guide de test, 2026-12-06)](how-to/test-2026-12-06-2200-ce-que-le-proprietaire-verifie-avant-la-v0.2.0.md) : **à faire en premier** — la conversation, les cartes d'outil et de permission, les panneaux et les erreurs, VoiceOver, les vrais agents, en une page.
 - [Comment revérifier le client ACP avec de vrais agents (guide de test, 2026-12-06)](how-to/test-2026-12-06-0048-comment-reverifier-le-client-acp-avec-de-vrais-agents.md) : remplace la partie 1 de l'entrée suivante (`--workdir`, une annulation qui marche avec Claude).
-- [Ce que le propriétaire vérifie avant la v0.1.0 (guide de test, 2026-12-05)](how-to/test-2026-12-05-2324-ce-que-le-proprietaire-verifie-avant-la-v0.1.0.md) : **à faire en premier** — vrais agents (#39), la fenêtre (#48, #49), le kit de développement (#116), en une page.
+- [Ce que le propriétaire vérifie avant la v0.1.0 (guide de test, 2026-12-05)](how-to/test-2026-12-05-2324-ce-que-le-proprietaire-verifie-avant-la-v0.1.0.md) : vrais agents (#39), la fenêtre (#48, #49), le kit de développement (#116), en une page.
 - [Comment lancer les tests](how-to/lancer-les-tests.md) : `make check`, les lancements ciblés, et que faire quand une vérification échoue.
 - [Comment lancer la CI sur le Mac](how-to/lancer-la-ci-sur-le-mac.md) : `make ci PR=<n>`, le statut `ci/macos` qu'une pull request doit avoir avant d'être fusionnée.
 - [Comment écrire un test d'interface](how-to/ecrire-un-test-d-interface.md) : monter une vue sans écran, trouver les éléments par nom ou rôle, cliquer, appuyer sur des touches, vérifier.

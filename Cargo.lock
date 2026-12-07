@@ -3998,7 +3998,7 @@ checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
 
 [[package]]
 name = "sidekicks"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "sidekicks-app",
  "sidekicks-config",
@@ -4009,7 +4009,7 @@ dependencies = [
 
 [[package]]
 name = "sidekicks-acp"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "agent-client-protocol",
  "futures",
@@ -4020,7 +4020,7 @@ dependencies = [
 
 [[package]]
 name = "sidekicks-agents"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "futures",
  "sidekicks-acp",
@@ -4032,7 +4032,7 @@ dependencies = [
 
 [[package]]
 name = "sidekicks-app"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "futures",
  "sidekicks-acp",
@@ -4051,7 +4051,7 @@ dependencies = [
 
 [[package]]
 name = "sidekicks-channels"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "futures",
  "sidekicks-acp",
@@ -4065,7 +4065,7 @@ dependencies = [
 
 [[package]]
 name = "sidekicks-config"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "jsonschema",
  "notify",
@@ -4077,14 +4077,14 @@ dependencies = [
 
 [[package]]
 name = "sidekicks-creator"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "sidekicks-acp",
 ]
 
 [[package]]
 name = "sidekicks-events"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "async-channel",
  "futures",
@@ -4092,7 +4092,7 @@ dependencies = [
 
 [[package]]
 name = "sidekicks-lifecycle"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "sidekicks-config",
  "sidekicks-workspace",
@@ -4100,18 +4100,18 @@ dependencies = [
 
 [[package]]
 name = "sidekicks-sbxcreate"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "sidekicks-lifecycle",
 ]
 
 [[package]]
 name = "sidekicks-store"
-version = "0.1.0"
+version = "0.2.0"
 
 [[package]]
 name = "sidekicks-testkit"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "agent-client-protocol",
  "serde_json",
@@ -4123,7 +4123,7 @@ dependencies = [
 
 [[package]]
 name = "sidekicks-ui"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "pulldown-cmark",
  "serde",
@@ -4141,7 +4141,7 @@ dependencies = [
 
 [[package]]
 name = "sidekicks-workspace"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "sidekicks-config",
  "sidekicks-events",
