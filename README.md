@@ -42,7 +42,9 @@ A Cargo workspace that mirrors the packages of the Go application, so the domain
 
 ## Releases
 
-**Current version: 0.1.0 · Walking skeleton** (2026-12-06, macOS, built from source): the window and its layout, and underneath the ACP client, the configuration, the event bus and the quality gate. Release notes: [English](docs/release-notes/v0.1.0.md), [français](docs/release-notes/v0.1.0.fr.md); every release is on [GitHub](https://github.com/bots-garden/sidekicks/releases).
+**Current version: 0.2.0 · Talk to one agent** (2026-12-06, macOS, built from source): the conversation (shown with the demonstration agent until #68), tool call and permission cards, the Agents, Settings, status bar and Logs panels, errors in plain words, English and French. Release notes: [English](docs/release-notes/v0.2.0.md), [français](docs/release-notes/v0.2.0.fr.md).
+
+Earlier: 0.1.0 · Walking skeleton ([English](docs/release-notes/v0.1.0.md), [français](docs/release-notes/v0.1.0.fr.md)). Every release is on [GitHub](https://github.com/bots-garden/sidekicks/releases).
 
 ## Roadmap
 

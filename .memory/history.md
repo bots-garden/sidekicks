@@ -102,3 +102,10 @@
 - **Changes**: #58, #59, #62, #60 merged after green `ci/macos` (PRs #177–#180); #61 permission cards merged (#181); #52 error catalogue (`sidekicks_app::errors`, 20 entries + Unknown, `ErrorText` in `sidekicks-ui`, 42 texts EN/FR, reference page "error messages") by a sub-agent, PR with this entry.
 - **Decisions**: owner keeps "for this session" in the permission buttons. Owner asked for an unmistakable action block (🚨 … 🍏, coloured diff lines, numbered steps) and a progress report every 15 minutes during long work: rule 10 of `.claude/CLAUDE.md`. #52 left the Settings problem list, status bar count, Logs panel and stuck banner as they are (not technical error messages); sbx wording for "sandbox missing"/"not signed in" follows the Go patterns, unchecked against a real `sbx`.
 - **Next**: #170 wiring, consolidated Mac test guide, #110 publish.
+
+## 2026-12-07 — v0.2.0: #52 merged, #170 ready, release prepared (#110)
+
+- **Changes**: #52 merged (#182, with CLAUDE.md rule 10); #170 binary wiring by a sub-agent, PR #183 awaiting `ci/macos`. #110 branch `110-release-v0.2.0` (on #170): version 0.2.0, release notes EN + FR, README "Current version", owner test guide for v0.2.0 (EN + FR, indexed first: conversation, tool/permission cards, panels/errors, VoiceOver, real agents). Guide texts checked against `sidekicks_ui::i18n` (no copy button on code blocks; file links do nothing until #81).
+- **Tests/quality**: `make check` 675 passed; qlty PASS.
+- **Trap**: the sandbox's overlay `/` is 20 GB: a second full `target/` in a scratchpad worktree filled it ("No space left on device"). Put extra worktrees under `.claude/worktrees/` (host disk), not in `/tmp`.
+- **Next**: owner runs `make ci` on #183 and the release PR, then the test guide; then tag `v0.2.0`, GitHub release, milestone closed.

@@ -1,9 +1,9 @@
-# Quality report — 2026-12-06T22:32:53Z
+# Quality report — 2026-12-07T00:46:44Z
 
 - **Gate**: ✅ **PASS**
-- **Commit**: `219d4af` on `170-binary-wiring`
+- **Commit**: `35cd8dc` on `110-release-v0.2.0`
 - **qlty**: qlty 0.675.0 linux-arm64 (3d23f9d 2026-11-30)
-- **Run**: #54 (previous: 2026-12-06T20:50:18Z)
+- **Run**: #55 (previous: 2026-12-06T22:32:53Z)
 
 ## Lint issues (`qlty check`)
 
@@ -27,21 +27,21 @@
 | crates/sidekicks-config/src/location.rs | 4 |
 | crates/sidekicks-acp/src/error.rs | 3 |
 | crates/sidekicks-agents/src/error.rs | 3 |
-| crates/sidekicks-app/tests/agents.rs | 3 |
 | crates/sidekicks-app/src/conversation/demo.rs | 2 |
+| crates/sidekicks-app/tests/agents.rs | 2 |
 | crates/sidekicks-app/tests/config.rs | 2 |
 | crates/sidekicks-acp/src/connection.rs | 1 |
 | crates/sidekicks-acp/src/diff.rs | 1 |
 | crates/sidekicks-acp/src/lib.rs | 1 |
 | crates/sidekicks-acp/src/waits.rs | 1 |
-| crates/sidekicks-agents/tests/manager.rs | 1 |
-| crates/sidekicks-agents/tests/real_processes.rs | 1 |
-| crates/sidekicks-agents/tests/reconfigure.rs | 1 |
-| crates/sidekicks-agents/tests/shutdown.rs | 1 |
+| crates/sidekicks-agents/src/lib.rs | 1 |
+| crates/sidekicks-agents/src/manager.rs | 1 |
+| crates/sidekicks-agents/src/registry.rs | 1 |
+| crates/sidekicks-agents/tests/common/mod.rs | 1 |
 
 ## Code smells (`qlty smells`)
 
-Total: **0** (vs previous: -2)
+Total: **0** (vs previous: ±0)
 
 _none_
 
@@ -49,14 +49,14 @@ _none_
 
 | metric | total | vs previous |
 |---|---|---|
-| funcs | 1473 | -3 |
-| classes | 205 | -1 |
-| fields | 478 | -1 |
-| cyclo | 2101 | +1 |
+| funcs | 1473 | ±0 |
+| classes | 205 | ±0 |
+| fields | 478 | ±0 |
+| cyclo | 2101 | ±0 |
 | complex | 1097 | ±0 |
 | lcom | 89 | ±0 |
-| lines | 30530 | -15 |
-| loc | 27902 | -15 |
+| lines | 30530 | ±0 |
+| loc | 27902 | ±0 |
 
 ### Most complex files
 
@@ -82,7 +82,6 @@ _none_
 
 | run | timestamp | error | warning | smells | complex | gate |
 |---|---|---|---|---|---|---|
-| 34 | 2026-12-06T10:13:25Z | 0 | 0 | 0 | 637 | PASS |
 | 35 | 2026-12-06T13:52:49Z | 0 | 0 | 0 | 672 | PASS |
 | 47 | 2026-12-06T14:11:15Z | 0 | 0 | 0 | 867 | PASS |
 | 48 | 2026-12-06T15:02:27Z | 0 | 0 | 0 | 875 | PASS |
@@ -92,3 +91,4 @@ _none_
 | 52 | 2026-12-06T19:21:38Z | 0 | 0 | 0 | 1055 | PASS |
 | 53 | 2026-12-06T20:50:18Z | 0 | 0 | 2 | 1097 | FAIL |
 | 54 | 2026-12-06T22:32:53Z | 0 | 0 | 0 | 1097 | PASS |
+| 55 | 2026-12-07T00:46:44Z | 0 | 0 | 0 | 1097 | PASS |
