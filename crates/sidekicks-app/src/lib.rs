@@ -6,6 +6,8 @@
 //! into messages for people. No zgui here: the services are tested without a window.
 //!
 //! - [`agents`]: the agents, their state and their logs, for the Agents and Logs panels.
+//! - [`application`]: the application put together: the configuration in use and the agent
+//!   manager that follows it, stopped on quit.
 //! - [`config`]: the configuration in use — loaded, watched, edited, switched — and
 //!   `config:changed`.
 //! - [`conversation`]: what the conversation view calls (send, stop, the earlier messages) and
@@ -16,6 +18,7 @@
 //! Go reference: `internal/app`.
 
 pub mod agents;
+pub mod application;
 pub mod config;
 pub mod conversation;
 pub mod errors;

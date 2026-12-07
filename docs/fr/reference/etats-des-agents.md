@@ -2,7 +2,7 @@
 
 Sidekicks démarre un agent la première fois qu'on en a besoin, en garde un nombre limité en marche, et arrête ceux qui restent inutilisés. Cette page liste les états d'un agent, ce qui le fait passer de l'un à l'autre, et les événements que reçoit l'interface. Le code est dans la crate `sidekicks-agents` (`Manager`).
 
-Seuls les agents dans des sandboxes Docker sont démarrés (`runtime: type: sbx` dans [le fichier de configuration](configuration.md)). L'agent est démarré avec sa `command` et ses `args` exactement comme le fichier les écrit, par exemple `sbx env exec -i -w <workspace> <dossier> -- claude-agent-acp`.
+Seuls les agents dans des sandboxes Docker sont démarrés (`runtime: type: sbx` dans [le fichier de configuration](configuration.md)). L'agent est démarré avec sa `command` et ses `args` exactement comme le fichier les écrit, par exemple `sbx env exec -i -w <workspace> <dossier> -- claude-agent-acp`. Son `PATH` est celui du shell de connexion de la personne, suivi de celui de Sidekicks et des dossiers d'installation habituels de `sbx` (`/opt/homebrew/bin`, `/usr/local/bin`, `~/.local/bin`…), donc `sbx` est trouvé même quand Sidekicks est ouvert depuis le Finder ; un `env` qui fixe `PATH` garde le sien.
 
 ## États
 
@@ -28,6 +28,8 @@ Seuls les agents dans des sandboxes Docker sont démarrés (`runtime: type: sbx`
 | `ready` | un autre agent doit démarrer, la limite est atteinte, et celui-ci est l'agent inoccupé utilisé le moins récemment | `stopped` |
 | `ready`, `busy` | le processus s'arrête tout seul ou est tué de l'extérieur (remarqué aussitôt, sans parler à l'agent), ou une conversation trouve l'agent arrêté | `error`, avec le code de sortie et les dernières lignes de la sortie d'erreur ; `afterStop` s'exécute (jamais redémarré automatiquement) |
 | `starting` | arrêt demandé | `stopped` une fois le démarrage terminé |
+| tous | un autre fichier de configuration est ouvert (Ouvrir…, Fichiers récents) | `stopped` (même les occupés) ; puis les agents du nouveau fichier, tous `stopped` |
+| tous | l'agent est retiré de la configuration | `stopped`, puis il n'est plus listé |
 
 Un agent dans l'état `error` est redémarré la prochaine fois qu'on en a besoin, sauf un agent dont le runtime n'est pas pris en charge (ci-dessous).
 
@@ -63,7 +65,11 @@ Quand Sidekicks quitte :
 3. tous les agents sont arrêtés en même temps ; celui qui tourne encore après 5 secondes est tué ;
 4. une fois son propre processus terminé, le `afterStop` de chaque agent tourne (30 secondes au plus), en même temps que ceux des autres.
 
-Quitter prend donc au plus 5 + 5 + 30 secondes, quoi que fassent les agents.
+Quitter prend donc au plus 5 + 5 + 30 secondes, quoi que fassent les agents. Sidekicks quitte ainsi quand sa fenêtre est fermée.
+
+## Quand la configuration change
+
+Quand le fichier est enregistré (dans Sidekicks ou un autre éditeur) et qu'il est valide, les agents le suivent aussitôt : un agent ajouté est listé `stopped`, un agent retiré est arrêté (son `afterStop` s'exécute) et n'est plus listé, et les nouvelles limites (`maxRunningAgents`, `stopIdleAgentsAfter`) s'appliquent. Un agent en marche garde la définition avec laquelle il a démarré ; sa nouvelle définition sert à son prochain démarrage. Un tel agent est nommé dans le `restartToApply` de `config:changed`, et le panneau des agents affiche « à redémarrer pour appliquer les changements » ([le panneau des agents](panneau-des-agents.md)).
 
 ## Journaux
 

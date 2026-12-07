@@ -8,7 +8,8 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use sidekicks_app::agents::{AgentService, AgentSummary, LogWatching};
 use sidekicks_app::events::{
-    AgentProgress, AgentState, AgentStatus, ChannelEmitter, CoreEvent, Emitter, StartStep, channel,
+    AgentProgress, AgentState, AgentStatus, ChannelEmitter, ConfigChanged, CoreEvent, Emitter,
+    StartStep, channel,
 };
 use sidekicks_ui::agents::{Agents, AgentsPanelProps};
 use sidekicks_ui::bridge::drain_events;
@@ -22,10 +23,11 @@ const UNSUPPORTED: &str = "This agent uses the runtime \"local\", which Sidekick
     only agents in Docker sandboxes are supported (runtime: type: sbx). Its entry is kept in the \
     configuration as written.";
 
-/// Three agents; it records what it is asked to do.
+/// Three agents, and those of `more`; it records what it is asked to do.
 #[derive(Default)]
 struct Fake {
     calls: Arc<Mutex<Vec<String>>>,
+    more: Arc<Mutex<Vec<AgentSummary>>>,
 }
 
 impl Fake {
@@ -49,7 +51,14 @@ impl AgentService for Fake {
         old.title = "Hélène".into();
         old.status = AgentStatus::Error;
         old.error = Some(UNSUPPORTED.into());
-        vec![claude, garfield, old]
+        let mut agents = vec![claude, garfield, old];
+        agents.extend(
+            self.more
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .clone(),
+        );
+        agents
     }
 
     fn watch_log(&self, _agent: &str) -> Option<LogWatching> {
@@ -74,6 +83,7 @@ struct Mounted {
     emitter: ChannelEmitter<CoreEvent>,
     agents: Agents,
     calls: Arc<Mutex<Vec<String>>>,
+    more: Arc<Mutex<Vec<AgentSummary>>>,
     language: RwSignal<Language>,
 }
 
@@ -102,6 +112,7 @@ impl Mounted {
 fn mounted() -> Mounted {
     let fake = Fake::default();
     let calls = fake.calls.clone();
+    let more = fake.more.clone();
     let (emitter, receiver) = channel::<CoreEvent>();
     let mut handles = None;
     let harness = Harness::mount(|| {
@@ -118,8 +129,21 @@ fn mounted() -> Mounted {
         emitter,
         agents,
         calls,
+        more,
         language,
     }
+}
+
+/// `config:changed` for the agents of the fake, with `restart` to restart.
+fn config_changed(restart: &[&str]) -> CoreEvent {
+    CoreEvent::ConfigChanged(ConfigChanged {
+        path: "/team/config.yaml".into(),
+        valid: true,
+        problems: Vec::new(),
+        agents: Vec::new(),
+        channels: Vec::new(),
+        restart_to_apply: restart.iter().map(|name| (*name).to_owned()).collect(),
+    })
 }
 
 #[test]
@@ -286,4 +310,54 @@ fn the_texts_follow_the_language() {
             .is_some()
     );
     assert!(mounted.harness.by_role(zgui::vocab::Role::Button).len() > 3);
+}
+
+#[test]
+fn a_running_agent_changed_in_the_configuration_says_restart_to_apply_until_restarted() {
+    let mounted = mounted();
+    // The list is read again from the service (where Claude is listed stopped): the mark is
+    // what the event says, whatever the state shown.
+    mounted.emit(config_changed(&["claude"]));
+    let text = mounted.harness.text();
+    assert!(
+        text.contains("Claude📂▶stopped · restart to apply changes"),
+        "{text}"
+    );
+    assert!(
+        !text.contains("Garfield📂▶stopped ·"),
+        "only Claude: {text}"
+    );
+    assert!(mounted.agents.is_outdated("claude"));
+    mounted.language.set(Language::French);
+    let text = mounted.harness.text();
+    assert!(
+        text.contains("à redémarrer pour appliquer les changements"),
+        "{text}"
+    );
+
+    mounted.emit(CoreEvent::AgentState(AgentState::new(
+        "claude",
+        AgentStatus::Starting,
+    )));
+    assert!(!mounted.agents.is_outdated("claude"), "restarted");
+    assert!(!mounted.harness.text().contains("redémarrer"));
+}
+
+#[test]
+fn the_list_follows_config_changed() {
+    let mounted = mounted();
+    let mut dave = AgentSummary::new("dave");
+    dave.title = "Dave".into();
+    mounted
+        .more
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .push(dave);
+    assert!(!mounted.harness.text().contains("Dave"));
+    mounted.emit(config_changed(&[]));
+    let text = mounted.harness.text();
+    assert!(
+        text.contains("Agents (4)") && text.contains("Dave"),
+        "{text}"
+    );
 }

@@ -10,10 +10,11 @@ use std::time::Duration;
 
 use sidekicks_acp::SessionId;
 use sidekicks_config::{Agent, Language};
-use sidekicks_events::AgentStatus;
+use sidekicks_events::{AgentState, AgentStatus, CoreEvent};
 use tokio::time::Instant;
 
 use crate::error::{ManagerError, unsupported_runtime};
+use crate::options::Options;
 use crate::slot::{AgentView, Emit, Retired, Slot};
 
 /// What a caller of [`Registry::begin`] wants.
@@ -76,12 +77,8 @@ impl<P> Registry<P> {
         let slots = agents
             .iter()
             .map(|agent| {
-                let unsupported = (!agent.is_supported())
-                    .then(|| unsupported_runtime(agent.runtime.kind, language));
-                (
-                    agent.name.clone(),
-                    Slot::new(agent.clone(), unsupported, now),
-                )
+                let slot = Slot::new(agent.clone(), unsupported(agent, language), now);
+                (agent.name.clone(), slot)
             })
             .collect();
         Self {
@@ -91,6 +88,61 @@ impl<P> Registry<P> {
             closing: false,
             background: 0,
             next_turn: 0,
+        }
+    }
+
+    /// Makes `agents` the agents of the registry: new ones are added stopped, removed ones are
+    /// retired (and returned, to be ended) or, while starting, left to end with their start;
+    /// kept ones take their new definition for their next start.
+    pub(crate) fn reconfigure(
+        &mut self,
+        agents: &[Agent],
+        options: &Options,
+        now: Instant,
+        emit: Emit,
+    ) -> Vec<Retired<P>> {
+        self.max_running = options.max_running_agents.max(1);
+        let removed: Vec<String> = self
+            .order
+            .iter()
+            .filter(|name| agents.iter().all(|agent| &agent.name != *name))
+            .cloned()
+            .collect();
+        let retired = removed
+            .iter()
+            .filter_map(|name| self.remove(name, emit))
+            .collect();
+        for agent in agents {
+            let unsupported = unsupported(agent, options.language);
+            if let Some(slot) = self.slots.get_mut(&agent.name) {
+                slot.redefine(agent.clone(), unsupported, emit);
+            } else {
+                let slot = Slot::new(agent.clone(), unsupported, now);
+                emit_new(&slot, emit);
+                self.slots.insert(agent.name.clone(), slot);
+            }
+        }
+        self.order = agents.iter().map(|agent| agent.name.clone()).collect();
+        retired
+    }
+
+    /// Forgets `name`, retiring its process. A starting agent is kept, hidden, until its start
+    /// ends: [`Registry::finish_start`] then stops and forgets it.
+    fn remove(&mut self, name: &str, emit: Emit) -> Option<Retired<P>> {
+        let slot = self.slots.get_mut(name)?;
+        if slot.status == AgentStatus::Starting {
+            slot.stop_requested = true;
+            return None;
+        }
+        self.slots
+            .remove(name)?
+            .retire(AgentStatus::Stopped, None, emit)
+    }
+
+    /// Forgets `name` when the configuration no longer has it (removed while it was starting).
+    fn forget_if_removed(&mut self, name: &str) {
+        if !self.order.iter().any(|kept| kept == name) {
+            self.slots.remove(name);
         }
     }
 
@@ -198,6 +250,7 @@ impl<P> Registry<P> {
             Err(message) => {
                 slot.stop_requested = false;
                 slot.set_status(AgentStatus::Error, Some(message.clone()), emit);
+                self.forget_if_removed(name);
                 return Ok(Finish::Failed(message));
             }
             Ok(process) => Arc::new(process),
@@ -206,9 +259,11 @@ impl<P> Registry<P> {
             slot.stop_requested = false;
             slot.generation += 1;
             slot.set_status(AgentStatus::Stopped, None, emit);
+            let definition = Box::new(slot.definition.clone());
+            self.forget_if_removed(name);
             return Ok(Finish::StoppedWhileStarting(Retired {
                 name: name.to_owned(),
-                definition: Box::new(slot.definition.clone()),
+                definition,
                 process,
             }));
         }
@@ -324,6 +379,20 @@ impl<P> Registry<P> {
             .filter_map(|name| self.stop(name, emit).ok().flatten())
             .collect()
     }
+}
+
+/// The message of the error state of `agent` when its runtime is not supported.
+fn unsupported(agent: &Agent, language: Language) -> Option<String> {
+    (!agent.is_supported()).then(|| unsupported_runtime(agent.runtime.kind, language))
+}
+
+/// Announces a new agent with its first state.
+fn emit_new<P>(slot: &Slot<P>, emit: Emit) {
+    emit.emit(CoreEvent::AgentState(AgentState {
+        agent: slot.name().to_owned(),
+        status: slot.status,
+        error: slot.error.clone(),
+    }));
 }
 
 fn unknown(name: &str) -> ManagerError {

@@ -2,12 +2,14 @@
 
 //! The configuration service: reloads, `config:changed`, save, open, recent files (#35, #36).
 
+mod common;
+
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::sync::atomic::{AtomicU32, Ordering};
 use std::time::{Duration, Instant};
 
+use common::TempDir;
 use sidekicks_app::config::{
     AgentEntry, ConfigError, ConfigOptions, ConfigService, Environment, Location, PreferencesStore,
     ProblemKind, RuntimeEntry, Source,
@@ -23,34 +25,6 @@ channels:
   - {name: general, agents: [alice, bob]}
 ";
 
-/// A folder of its own under the system's temporary folder, removed when dropped.
-struct TempDir(PathBuf);
-
-impl TempDir {
-    fn new() -> Self {
-        static COUNTER: AtomicU32 = AtomicU32::new(0);
-        let path = std::env::temp_dir().join(format!(
-            "sidekicks-app-config-{}-{}",
-            std::process::id(),
-            COUNTER.fetch_add(1, Ordering::Relaxed)
-        ));
-        fs::create_dir_all(&path).unwrap();
-        Self(path)
-    }
-
-    fn file(&self, name: &str, content: &str) -> PathBuf {
-        let path = self.0.join(name);
-        fs::write(&path, content).unwrap();
-        path
-    }
-}
-
-impl Drop for TempDir {
-    fn drop(&mut self) {
-        let _ = fs::remove_dir_all(&self.0);
-    }
-}
-
 struct Fixture {
     folder: TempDir,
     path: PathBuf,
@@ -59,7 +33,7 @@ struct Fixture {
 }
 
 fn fixture(content: &str, options: ConfigOptions) -> Fixture {
-    let folder = TempDir::new();
+    let folder = TempDir::new("config");
     let path = folder.file("config.yaml", content);
     let recorder = Arc::new(Recorder::new());
     let location = Location {
@@ -242,7 +216,7 @@ fn agents_are_added_and_removed_in_place() {
 
 #[test]
 fn opening_another_file_switches_and_remembers_it() {
-    let preferences_folder = TempDir::new();
+    let preferences_folder = TempDir::new("config");
     let options = ConfigOptions {
         preferences: Some(PreferencesStore::new(
             preferences_folder.0.join("preferences.json"),

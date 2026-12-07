@@ -28,4 +28,5 @@ tokio = { workspace = true, features = ["time"] }
 
 [dev-dependencies]
 futures = { workspace = true, features = ["alloc"] }
+sidekicks-testkit.workspace = true
 tokio = { workspace = true, features = ["rt", "macros", "test-util"] }

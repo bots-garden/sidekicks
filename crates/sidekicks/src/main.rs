@@ -3,23 +3,27 @@
 //! Sidekicks: a desktop application to talk with AI agents in channels.
 //!
 //! The binary owns the tokio runtime (ADR 0006), opens the zgui window (ADR 0002) with the
-//! shell, and saves the layout of the window next to the preferences. It holds no logic: what
-//! it shows comes from `sidekicks-ui` and, as features land, from `sidekicks-app`.
+//! shell, and saves the layout of the window next to the preferences. It holds no logic: it puts
+//! together the application of `sidekicks-app` (the configuration and the agent manager) and the
+//! views of `sidekicks-ui`, joined by the event bus, and stops the agents when the window
+//! closes.
 
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use sidekicks_app::config::{ConfigOptions, ConfigService, Language as FileLanguage};
+use sidekicks_app::application::{AcpLauncher, Application, Spawn, Wiring, acp_launcher};
+use sidekicks_app::config::{ConfigService, Language as FileLanguage};
 use sidekicks_app::conversation::{ChannelEvent, demo};
-use sidekicks_app::events::{Discard, channel};
+use sidekicks_app::events::{CoreEvent, EventReceiver, channel};
 use sidekicks_config::{
     Environment, PreferencesStore, Source, default_path, ensure_default, locate,
 };
-use sidekicks_ui::agents::status_line;
+use sidekicks_ui::agents::{Agents, status_line};
+use sidekicks_ui::bridge::drain_events;
 use sidekicks_ui::conversation::ConversationViewProps;
 use sidekicks_ui::i18n::{Language, provide_language};
-use sidekicks_ui::settings::{SETTINGS_CSS, provide_settings};
+use sidekicks_ui::settings::{SETTINGS_CSS, Settings, provide_settings};
 use sidekicks_ui::shell::{Layout, SHELL_CSS, ShellProps, default_panels};
 use sidekicks_ui::t;
 use sidekicks_ui::theme::SidekicksThemeProps;
@@ -62,10 +66,14 @@ fn centre() -> AnyView {
     })
 }
 
-/// The configuration in use (`SIDEKICKS_CONFIG` > last opened > the default file, created if
-/// missing), watched; `None` when no file can be chosen.
-fn config_service() -> Option<Arc<ConfigService>> {
-    let environment = Environment::from_system();
+/// The application: the configuration in use (`SIDEKICKS_CONFIG` > last opened > the default
+/// file, created if missing), watched, and its agents, started with the login shell's `PATH`
+/// (#46); `None` when no file can be chosen. Its events go to `emitter`.
+fn application(
+    emitter: Arc<dyn sidekicks_app::events::Emitter<CoreEvent>>,
+    spawn: Spawn,
+) -> Option<Application<AcpLauncher>> {
+    let environment = Environment::from_system().with_login_path();
     let preferences = PreferencesStore::default_path(&environment).map(PreferencesStore::new);
     let last_opened = preferences
         .as_ref()
@@ -75,15 +83,17 @@ fn config_service() -> Option<Arc<ConfigService>> {
         // A file that cannot be created shows as a problem in the Settings panel.
         let _ = ensure_default(&location.path);
     }
-    let options = ConfigOptions {
-        preferences,
-        ..ConfigOptions::default()
+    let wiring = Wiring {
+        launcher: acp_launcher(spawn.clone()),
+        emitter,
+        spawn,
     };
-    // Nothing listens to the events yet: the status bar and the Agents panel will (#50, #51).
-    let service = ConfigService::new(location, environment, Arc::new(Discard), options);
-    // Not watched: the file is still read at each launch and by Revert.
-    let _ = service.watch();
-    Some(service)
+    Some(Application::start(
+        location,
+        environment,
+        preferences,
+        wiring,
+    ))
 }
 
 /// The language of `ui.language`, English when the file never loaded.
@@ -97,14 +107,32 @@ fn interface_language(service: Option<&ConfigService>) -> Language {
     }
 }
 
+/// Provides the configuration and the agents of `application` to the views, and drains its
+/// events into them; returns the Settings state, for the status bar.
+fn provide_application(
+    application: Option<&Application<AcpLauncher>>,
+    receiver: EventReceiver<CoreEvent>,
+) -> Option<Settings> {
+    let application = application?;
+    let settings = provide_settings(application.config().clone());
+    let agents = Agents::new(application.agents()).provide();
+    drain_events(receiver, move |batch| {
+        agents.apply(&batch);
+        settings.apply(&batch);
+    });
+    Some(settings)
+}
+
 /// The window's content: the theme, the shell, and the effect that saves the layout.
-#[component]
-fn Root() -> impl IntoView {
-    let service = config_service();
-    provide_language(RwSignal::new(interface_language(service.as_deref())));
-    if let Some(service) = service {
-        provide_settings(service);
-    }
+///
+/// `application` and its events (`receiver`, taken by the first build) come from [`main`].
+fn root(
+    application: Option<&Application<AcpLauncher>>,
+    receiver: Option<EventReceiver<CoreEvent>>,
+) -> impl IntoView + use<> {
+    let config = application.map(Application::config);
+    provide_language(RwSignal::new(interface_language(config.map(AsRef::as_ref))));
+    let settings = receiver.and_then(|receiver| provide_application(application, receiver));
     let path = layout_path();
     // Never on the Settings panel at launch: it opens when asked for (#36).
     let layout = RwSignal::new(
@@ -126,7 +154,7 @@ fn Root() -> impl IntoView {
             Shell(
                 registry = default_panels(),
                 layout = layout,
-                status = Signal::derive(status_line(None)),
+                status = Signal::derive(status_line(move || settings.and_then(|settings| settings.file()))),
             ) {
                 {centre()}
             }
@@ -143,7 +171,15 @@ fn main() -> Result<(), zgui::Error> {
     // `shutdown_background`, abandoning agents still being stopped (ADR 0006).
     let _background = zgui::tokio::install_handle(runtime.handle().clone())
         .expect("the runtime is installed once");
-    let mut application = app()
+    // Through the handle: the configuration watcher reconfigures the agents from its own thread.
+    let handle = runtime.handle().clone();
+    let spawn: Spawn = Arc::new(move |task| {
+        handle.spawn(task);
+    });
+    let (emitter, receiver) = channel::<CoreEvent>();
+    let application = Rc::new(application(Arc::new(emitter), spawn));
+    let mut receiver = Some(receiver);
+    let mut window = app()
         .with_title("Sidekicks")
         .with_size(1200.0, 800.0)
         .with_min_size(720.0, 480.0)
@@ -151,7 +187,13 @@ fn main() -> Result<(), zgui::Error> {
         .with_stylesheet(SETTINGS_CSS);
     if cfg!(target_os = "macos") {
         // The content runs under the window buttons; the shell leaves them room.
-        application = application.with_decorations(zgui::platform::Decorations::NoTitleBar);
+        window = window.with_decorations(zgui::platform::Decorations::NoTitleBar);
     }
-    application.run(|| view! { Root() })
+    let shown = application.clone();
+    let result = window.run(move || root(shown.as_ref().as_ref(), receiver.take()));
+    // The window is closed: the agents stop before the runtime goes (ADR 0006).
+    if let Some(application) = application.as_ref() {
+        runtime.block_on(application.shutdown());
+    }
+    result
 }

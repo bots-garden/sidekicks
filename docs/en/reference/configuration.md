@@ -203,7 +203,7 @@ One difference with the Go version: the comment written just above a removed ent
 
 ## Reloading
 
-Sidekicks watches the file and reloads it about 0.2 seconds after each save, by Sidekicks or by another editor (a save in several steps counts once). A valid file is taken into account at once; a file with errors leaves the previous configuration in use, and its problems are shown. An agent that is running keeps the definition it was started with: when a save changes it, or changes the tools offered to the agents (`agentTools`), the agent is marked "restart to apply" until it is restarted.
+Sidekicks watches the file and reloads it about 0.2 seconds after each save, by Sidekicks or by another editor (a save in several steps counts once). A valid file is taken into account at once; a file with errors leaves the previous configuration in use, and its problems are shown. An agent that is running keeps the definition it was started with: when a save changes it, or changes the tools offered to the agents (`agentTools`), the agent is marked "restart to apply changes" in the Agents panel until it is restarted. Agents added or removed, and the new limits, are taken into account at once ([agent states](agent-states.md)).
 
 ## Full example
 

@@ -12,7 +12,7 @@ The status line has up to three parts, separated by `·`:
 | The agents in the `error` state | when there is at least one | `1 in error` | `1 en erreur` |
 | The configuration file | when one is loaded | `Configuration: config.yaml` | `Configuration : config.yaml` |
 
-It changes as soon as an agent changes state, and with the language of the interface. It is announced as a status to screen readers.
+It changes as soon as an agent changes state, when another configuration file is opened (`config:changed`), and with the language of the interface. It is announced as a status to screen readers.
 
 ## The Logs panel
 
@@ -32,5 +32,6 @@ Without any agent, the panel says "No agent yet."
 | `AgentService` | `sidekicks_app::agents` | What the interface asks: the agents (`agents()`) and a log to watch (`watch_log()`, which gives the kept lines and a watch that stops the new ones when dropped). |
 | `ManagerAgents` | `sidekicks_app::agents` | The service of the application, over the agent manager and the configuration's titles and icons. |
 | `Agents` | `sidekicks_ui::agents` | The agents' list and the log shown, as signals; provided once above the shell (`Agents::new(service).provide()`), fed by the bus (`drain_events(receiver, move \|batch\| agents.apply(&batch))`). |
-| `status_line` | `sidekicks_ui::agents` | The status line, for `Shell(status = Signal::derive(status_line(Some(file))))`. |
+| `status_line` | `sidekicks_ui::agents` | The status line, for `Shell(status = Signal::derive(status_line(move \|\| settings.file())))`; the file name is read from a closure, so it follows a signal. |
+| `Settings::file()` | `sidekicks_ui::settings` | The file name of the configuration in use, a signal kept up to date by `Settings::apply` (`config:changed`). |
 | `LogsPanel` | `sidekicks_ui::agents` | The Logs panel of the dock. |

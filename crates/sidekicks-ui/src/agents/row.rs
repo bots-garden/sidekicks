@@ -51,7 +51,16 @@ pub(super) fn agent_row(agents: Agents, agent: &AgentSummary) -> AnyView {
     };
     let state = {
         let (name, status) = (name.clone(), status.clone());
-        move || state_text(status(), agents.step(&name)).render(current_language(), &[])
+        move || {
+            let language = current_language();
+            let state = state_text(status(), agents.step(&name)).render(language, &[]);
+            if agents.is_outdated(&name) {
+                let restart = Text::AgentRestartToApply.render(language, &[]);
+                format!("{state} · {restart}")
+            } else {
+                state
+            }
+        }
     };
     let error = {
         let name = name.clone();

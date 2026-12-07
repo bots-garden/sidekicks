@@ -12,19 +12,20 @@ This guide shows how to change the configuration file from the **Settings** pane
 ## Open another configuration file
 
 1. In **Settings**, type the path of a `.yaml` file in the field at the bottom and click **Open…**.
-2. Sidekicks loads that file, even if it has problems, which are then shown; the file is watched in place of the previous one. A path that is not a file is refused with a message saying what to do ([error messages](../reference/error-messages.md)), and the file in use stays.
+2. Sidekicks first stops every agent of the previous file (busy ones included: their answers end; each agent's `afterStop` runs), then loads the new file, even if it has problems, which are then shown; the file is watched in place of the previous one. The Agents panel and the status bar show the agents and the file name of the new configuration. A path that is not a file is refused with a message saying what to do ([error messages](../reference/error-messages.md)), and the file in use stays.
 3. The file is remembered: **Recent files** lists the last ones opened (8 at most), each a button that opens it again, and the next launch opens the last one (unless `--config` or `SIDEKICKS_CONFIG` says otherwise).
 
 ## Variants
 
-- **You prefer your own editor**: edit the file anywhere; Sidekicks reloads it on every save. The Settings panel shows the new text the next time it is opened, or when you click **Revert**.
+- **You prefer your own editor**: edit the file anywhere; Sidekicks reloads it on every save. The Settings panel, even open, shows the new text at once, unless you have changes there that are not saved yet: your text is then kept, and **Revert** brings the file's text.
+- **An agent is running when you change it**: it keeps the definition it was started with, and the Agents panel says "restart to apply changes" next to its state until you restart it (↻) or it stops. Agents added appear stopped; agents removed are stopped.
 - **Go back to the default file**: open `~/Library/Application Support/sidekicks/config.yaml` (macOS) or `~/.config/sidekicks/config.yaml` (Linux).
 - **Forget the recent files**: delete `preferences.json` next to the default configuration.
 
 ## Not there yet
 
 - A file dialog to choose the file (the path is typed for now).
-- Stopping the agents and switching the channels' history when another file is opened: they arrive with the agent manager and the history store.
+- Switching the channels' history when another file is opened: it arrives with the history store.
 - Suggesting keys as you type.
 
 ## See also

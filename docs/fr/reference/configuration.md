@@ -203,7 +203,7 @@ Une différence avec la version Go : le commentaire écrit juste au-dessus d'une
 
 ## Rechargement
 
-Sidekicks surveille le fichier et le recharge environ 0,2 seconde après chaque enregistrement, par Sidekicks ou par un autre éditeur (un enregistrement en plusieurs étapes compte une fois). Un fichier valide est pris en compte aussitôt ; un fichier qui a des erreurs laisse la configuration précédente en service, et ses problèmes sont affichés. Un agent en marche garde la définition avec laquelle il a démarré : quand un enregistrement la change, ou change les outils offerts aux agents (`agentTools`), l'agent est marqué « à redémarrer » jusqu'à ce qu'il soit redémarré.
+Sidekicks surveille le fichier et le recharge environ 0,2 seconde après chaque enregistrement, par Sidekicks ou par un autre éditeur (un enregistrement en plusieurs étapes compte une fois). Un fichier valide est pris en compte aussitôt ; un fichier qui a des erreurs laisse la configuration précédente en service, et ses problèmes sont affichés. Un agent en marche garde la définition avec laquelle il a démarré : quand un enregistrement la change, ou change les outils offerts aux agents (`agentTools`), l'agent est marqué « à redémarrer pour appliquer les changements » dans le panneau des agents jusqu'à ce qu'il soit redémarré. Les agents ajoutés ou retirés, et les nouvelles limites, sont pris en compte aussitôt ([états des agents](etats-des-agents.md)).
 
 ## Exemple complet
 

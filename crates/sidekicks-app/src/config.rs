@@ -23,6 +23,19 @@ pub use sidekicks_config::{
 /// change into account.
 pub type RunningProbe = Box<dyn Fn(&str) -> bool + Send + Sync>;
 
+/// What the configuration in use became, for those who follow it (the agent manager).
+#[derive(Clone, Copy, Debug)]
+pub enum Applied<'a> {
+    /// The file in use was read again (saved here, edited elsewhere) and is valid.
+    Reloaded(&'a Config),
+    /// Another file was opened (Open…, Recent…); `None` when it does not load.
+    Opened(Option<&'a Config>),
+}
+
+/// Called with what the configuration in use became, before `config:changed` is emitted: what
+/// the listeners of `config:changed` read already takes it into account.
+pub type ApplyHook = Box<dyn Fn(Applied<'_>) + Send + Sync>;
+
 /// What a [`ConfigService`] may use besides the file.
 #[derive(Default)]
 pub struct ConfigOptions {
@@ -31,6 +44,8 @@ pub struct ConfigOptions {
     pub preferences: Option<PreferencesStore>,
     /// Which agents are running; `None`: none is.
     pub running: Option<RunningProbe>,
+    /// Told what the configuration in use became; `None`: nobody is.
+    pub on_apply: Option<ApplyHook>,
 }
 
 /// The configuration file in use and what was read from it.
@@ -61,6 +76,7 @@ pub struct ConfigService {
     emitter: Arc<dyn Emitter<CoreEvent>>,
     preferences: Option<PreferencesStore>,
     running: Option<RunningProbe>,
+    on_apply: Option<ApplyHook>,
     state: Mutex<State>,
     watcher: Mutex<Option<ConfigWatcher>>,
 }
@@ -89,6 +105,7 @@ impl ConfigService {
             emitter,
             preferences: options.preferences,
             running: options.running,
+            on_apply: options.on_apply,
             state: Mutex::new(State {
                 location,
                 config,
@@ -229,6 +246,9 @@ impl ConfigService {
             // Not remembering it only changes the next start: not worth failing the switch.
             let _ = preferences.remember(&path);
         }
+        if let Some(hook) = &self.on_apply {
+            hook(Applied::Opened(self.config().as_ref()));
+        }
         self.emit(Vec::new());
         if watching {
             self.watch()?;
@@ -247,27 +267,32 @@ impl ConfigService {
 
     /// Takes a reload into account and emits `config:changed`.
     fn apply(&self, reloaded: Reloaded) {
-        let restart = {
-            let mut state = self.state();
-            match reloaded {
-                Ok(config) => {
-                    let changed = state
-                        .config
-                        .as_ref()
-                        .map(|before| before.changed_agents(&config))
-                        .unwrap_or_default();
-                    state.config = Some(config);
-                    state.problems.clear();
-                    changed
-                }
-                Err(error) => {
-                    state.problems = problems_of(&error);
-                    Vec::new()
-                }
+        let config = match reloaded {
+            Ok(config) => config,
+            Err(error) => {
+                self.state().problems = problems_of(&error);
+                self.emit(Vec::new());
+                return;
             }
         };
+        let restart = {
+            let mut state = self.state();
+            let changed = state
+                .config
+                .as_ref()
+                .map(|before| before.changed_agents(&config))
+                .unwrap_or_default();
+            state.config = Some(config.clone());
+            state.problems.clear();
+            changed
+        };
+        // Who runs is asked before the agents learn the new configuration.
         let running = |name: &String| self.running.as_ref().is_some_and(|probe| probe(name));
-        self.emit(restart.into_iter().filter(running).collect());
+        let restart = restart.into_iter().filter(running).collect();
+        if let Some(hook) = &self.on_apply {
+            hook(Applied::Reloaded(&config));
+        }
+        self.emit(restart);
     }
 
     /// Emits the state as it is now.
