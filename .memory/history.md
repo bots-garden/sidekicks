@@ -119,3 +119,7 @@
 
 - Owner ran the test guide on the Mac and reported "v0.2.0 vérifiée" (after #185). Tag `v0.2.0` on 82cb628, GitHub release "Sidekicks 0.2.0 — Talk to one agent" from the notes, #110 closed (packages: none, as for 0.1.0), milestone `v0.2.0 · Talk to one agent` closed. The 15-minute progress job was stopped when only owner checks were left.
 - **Next**: milestone `v0.3.0 · Channels & multi-agent` (#68 first: real agents answering in conversations).
+
+## 2026-12-07 — v0.3.0 started, then stopped by the owner
+
+- Owner: "vas y" for v0.3.0; #65 (history store) given to a sub-agent; the owner then asked to stop everything and save the memory. #65 left as a local WIP commit `479494e` (branch `65-history-store`, worktree `.claude/worktrees/agent-a0ea0c604448f3f98`), gate never run to the end. Progress job stopped. Handoff `2026-12-07-v0.3.0-start.md`.
