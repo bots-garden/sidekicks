@@ -114,3 +114,8 @@
 
 - **Found by the owner** in part 1 of the v0.2.0 test guide: sending a message with `SIDEKICKS_DEMO=1` closed the app ("there is no reactor running"). Cause: `centre()` used `tokio::spawn` on the UI thread, which #170 no longer runs inside the runtime (`install_handle`). Fix: `spawner(handle)` in `main.rs` used for the application and the demo; unit test starting a task from outside the runtime. `make check` 676 passed, qlty PASS.
 - **Lesson**: headless tests give the code a runtime; nothing exercised the binary's own spawning. Any new task start in the binary goes through `spawner`.
+
+## 2026-12-07 — v0.2.0 released
+
+- Owner ran the test guide on the Mac and reported "v0.2.0 vérifiée" (after #185). Tag `v0.2.0` on 82cb628, GitHub release "Sidekicks 0.2.0 — Talk to one agent" from the notes, #110 closed (packages: none, as for 0.1.0), milestone `v0.2.0 · Talk to one agent` closed. The 15-minute progress job was stopped when only owner checks were left.
+- **Next**: milestone `v0.3.0 · Channels & multi-agent` (#68 first: real agents answering in conversations).
