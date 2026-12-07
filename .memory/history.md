@@ -109,3 +109,8 @@
 - **Tests/quality**: `make check` 675 passed; qlty PASS.
 - **Trap**: the sandbox's overlay `/` is 20 GB: a second full `target/` in a scratchpad worktree filled it ("No space left on device"). Put extra worktrees under `.claude/worktrees/` (host disk), not in `/tmp`.
 - **Next**: owner runs `make ci` on #183 and the release PR, then the test guide; then tag `v0.2.0`, GitHub release, milestone closed.
+
+## 2026-12-07 — #185 demo conversation panicked (regression of #170)
+
+- **Found by the owner** in part 1 of the v0.2.0 test guide: sending a message with `SIDEKICKS_DEMO=1` closed the app ("there is no reactor running"). Cause: `centre()` used `tokio::spawn` on the UI thread, which #170 no longer runs inside the runtime (`install_handle`). Fix: `spawner(handle)` in `main.rs` used for the application and the demo; unit test starting a task from outside the runtime. `make check` 676 passed, qlty PASS.
+- **Lesson**: headless tests give the code a runtime; nothing exercised the binary's own spawning. Any new task start in the binary goes through `spawner`.
