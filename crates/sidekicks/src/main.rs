@@ -39,8 +39,8 @@ fn layout_path() -> Option<PathBuf> {
 
 /// The centre of the window: the conversation with the demonstration agent when
 /// `SIDEKICKS_DEMO=1` (to check the conversation view before the channels reach real agents,
-/// #68), the welcome text otherwise.
-fn centre() -> AnyView {
+/// #68), the welcome text otherwise. Its tasks go through `spawn`, as the application's do.
+fn centre(spawn: &Spawn) -> AnyView {
     if std::env::var("SIDEKICKS_DEMO").as_deref() != Ok("1") {
         return AnyView::new(view! {
             column(class = "sk-welcome") {
@@ -50,12 +50,8 @@ fn centre() -> AnyView {
         });
     }
     let (emitter, receiver) = channel::<ChannelEvent>();
-    let service = demo::demo(
-        Arc::new(emitter),
-        Arc::new(|task| {
-            tokio::spawn(task);
-        }),
-    );
+    let spawn = spawn.clone();
+    let service = demo::demo(Arc::new(emitter), Arc::new(move |task| spawn(task)));
     AnyView::new(view! {
         ConversationView(
             channel = "demo".to_owned(),
@@ -129,6 +125,7 @@ fn provide_application(
 fn root(
     application: Option<&Application<AcpLauncher>>,
     receiver: Option<EventReceiver<CoreEvent>>,
+    spawn: &Spawn,
 ) -> impl IntoView + use<> {
     let config = application.map(Application::config);
     provide_language(RwSignal::new(interface_language(config.map(AsRef::as_ref))));
@@ -149,6 +146,7 @@ fn root(
         }
     });
     on_cleanup_local(move || drop(saving));
+    let spawn = spawn.clone();
     view! {
         SidekicksTheme {
             Shell(
@@ -156,10 +154,19 @@ fn root(
                 layout = layout,
                 status = Signal::derive(status_line(move || settings.and_then(|settings| settings.file()))),
             ) {
-                {centre()}
+                {centre(&spawn)}
             }
         }
     }
+}
+
+/// How every task of the binary is started: through the runtime's handle, never `tokio::spawn`.
+/// The UI thread is not inside the runtime (`install_handle` does not enter it), and the
+/// configuration watcher calls from its own thread: `tokio::spawn` panics in both (#185).
+fn spawner(handle: tokio::runtime::Handle) -> Spawn {
+    Arc::new(move |task| {
+        handle.spawn(task);
+    })
 }
 
 fn main() -> Result<(), zgui::Error> {
@@ -171,13 +178,9 @@ fn main() -> Result<(), zgui::Error> {
     // `shutdown_background`, abandoning agents still being stopped (ADR 0006).
     let _background = zgui::tokio::install_handle(runtime.handle().clone())
         .expect("the runtime is installed once");
-    // Through the handle: the configuration watcher reconfigures the agents from its own thread.
-    let handle = runtime.handle().clone();
-    let spawn: Spawn = Arc::new(move |task| {
-        handle.spawn(task);
-    });
+    let spawn = spawner(runtime.handle().clone());
     let (emitter, receiver) = channel::<CoreEvent>();
-    let application = Rc::new(application(Arc::new(emitter), spawn));
+    let application = Rc::new(application(Arc::new(emitter), spawn.clone()));
     let mut receiver = Some(receiver);
     let mut window = app()
         .with_title("Sidekicks")
@@ -190,10 +193,38 @@ fn main() -> Result<(), zgui::Error> {
         window = window.with_decorations(zgui::platform::Decorations::NoTitleBar);
     }
     let shown = application.clone();
-    let result = window.run(move || root(shown.as_ref().as_ref(), receiver.take()));
+    let result = window.run(move || root(shown.as_ref().as_ref(), receiver.take(), &spawn));
     // The window is closed: the agents stop before the runtime goes (ADR 0006).
     if let Some(application) = application.as_ref() {
         runtime.block_on(application.shutdown());
     }
     result
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// #185: a task started from a thread outside the runtime (the UI thread) runs, where
+    /// `tokio::spawn` panicked with "there is no reactor running".
+    #[test]
+    fn the_spawner_starts_tasks_from_outside_the_runtime() {
+        let runtime = tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(1)
+            .enable_all()
+            .build()
+            .expect("a runtime for the test");
+        let spawn = spawner(runtime.handle().clone());
+        let (sender, receiver) = std::sync::mpsc::channel();
+        assert!(
+            tokio::runtime::Handle::try_current().is_err(),
+            "the test thread is outside"
+        );
+        spawn(Box::pin(async move {
+            sender.send(()).expect("the test waits");
+        }));
+        receiver
+            .recv_timeout(std::time::Duration::from_secs(5))
+            .expect("the task ran on the runtime");
+    }
 }
